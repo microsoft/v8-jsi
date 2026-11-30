@@ -614,7 +614,7 @@
     {
       "path": "src/jsi/test/spill_slot_gc_repro.h",
       "origin": "src/jsi/test/spill_slot_gc_repro.h",
-      "revision": "working-tree",
+      "revision": "9b3c13b2226",
       "kind": "shared",
       "sha256": "55058f986ca6aa385539ec8df753fae79d003a3f31aff68830eed9783e72f27b"
     },
