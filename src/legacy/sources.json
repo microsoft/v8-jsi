@@ -556,7 +556,7 @@
       "revision": "6c0f70bdfd9",
       "kind": "test",
       "sha256": "df65f6c658ba8f4a7f61720a592f1b9e2a8a7e11d21a129ca18ae0ca3c8c2681",
-      "outputSha256": "696ff470f98b687f3152eba6dc44fcc7ad7ea339b827526dfc46a5dce533dfe2"
+      "outputSha256": "0159c9812276befbedbfc988e1d078ab10daad3e4382dd440deeae6f39fadbf3"
     },
     {
       "path": "src/legacy/node-api/test/child_process.cpp",
@@ -610,6 +610,13 @@
       "kind": "test",
       "sha256": "d17660865dc63f56618cd9021de2260664af2b18da0a3c47970f80ab30e40315",
       "outputSha256": "30079b12820628deec2319aa7e1b8a18883c4f84c307a7eac514ca8cbe7ebd50"
+    },
+    {
+      "path": "src/jsi/test/spill_slot_gc_repro.h",
+      "origin": "src/jsi/test/spill_slot_gc_repro.h",
+      "revision": "working-tree",
+      "kind": "shared",
+      "sha256": "55058f986ca6aa385539ec8df753fae79d003a3f31aff68830eed9783e72f27b"
     },
     {
       "path": "src/jsi/test/testlib.cpp",
