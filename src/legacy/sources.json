@@ -269,8 +269,8 @@
       "revision": "5424838ddaf",
       "kind": "ported",
       "sha256": "a6746e07b3456e7e00f1c6171b97d37264317cc8d9b364d9ec1606aa38a5487a",
-      "outputSha256": "99b6337dac157a5a2c55ef846ea2b683f6029d66631b518ba019d42ec16f6fa0",
-      "adaptations": "Drain the last inspector dispatch gate before isolate entry; use engine ETW stack-walking flags; replace rejected code caches after recompilation."
+      "outputSha256": "e730f45c0890c2f34754debfa2494dc8d6607043629f1f2c87cc52eb406b764a",
+      "adaptations": "Drain the last inspector dispatch gate before isolate entry; use engine ETW stack-walking flags; replace rejected code caches after recompilation; continue exception handler search after tracing."
     },
     {
       "path": "src/legacy/V8JsiRuntime_impl.h",
