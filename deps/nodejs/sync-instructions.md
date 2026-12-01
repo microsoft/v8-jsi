@@ -35,6 +35,15 @@ the API, compiler phase, or default that our patch originally extended.
   operation printing. The Maglev entry point in V8's
   `src/compiler/turboshaft/pipelines.h` is guarded by `V8_ENABLE_MAGLEV`,
   replacing the old phase stub with a disabled entry point.
+- **Spill-slot verification:** `deps/v8/src/execution/frames.cc` takes only
+  the verification-block removal from upstream V8 commit
+  `1f85cf066d98318b5825cf7efe57a312cd0e0bc5`
+  (`[execution] Remove manual verification in VisitSpillSlot()`).
+  Parallel scavenging makes manual verification of forwarded objects unsafe.
+  This does not take that commit's rewrite of `VisitSpillSlot` to visit a local
+  decompressed slot. Keep the removal of both the verification block and its unused
+  cage base; drop this local change once a future sync vendors V8 containing the
+  commit.
 - **Deterministic narrow profile:** v8-jsi configure disables Temporal before
   Rust detection and opts out of Node's LIEF/SEA tooling. An explicit Temporal
   opt-in is rejected; upstream Node builds retain their original defaults.

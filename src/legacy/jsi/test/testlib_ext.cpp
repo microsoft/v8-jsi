@@ -9,6 +9,7 @@
 
 #include <jsi/test/testlib.h>
 #include <jsi/test/testlib_abi.h>
+#include <jsi/test/spill_slot_gc_repro.h>
 
 #include <gtest/gtest.h>
 #include <jsi/decorator.h>
@@ -53,6 +54,10 @@ TEST_P(JSITestExt, StrictHostFunctionBindTest) {
 TEST_P(JSITestExt, DescriptionTest) {
   // Description is not empty
   EXPECT_NE(rt.description().size(), 0);
+}
+
+TEST_P(JSITestExt, ForwardedSpillSlotScavenge) {
+  EXPECT_EQ(eval(kForwardedSpillSlotScavenge).getNumber(), 10000);
 }
 
 TEST_P(JSITestExt, ArrayBufferTest) {

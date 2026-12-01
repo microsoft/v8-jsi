@@ -345,7 +345,9 @@ void V8Runtime::initializeV8() {
 
     v8::V8::SetUnhandledExceptionCallback([](_EXCEPTION_POINTERS *exception_pointers) -> int {
       TRACEV8RUNTIME_CRITICAL("V8::SetUnhandledExceptionCallback");
-      return 0;
+      // The generated-code handler returns this as EXCEPTION_DISPOSITION; 0 means ExceptionContinueExecution.
+      // ExceptionContinueSearch lets the fault reach normal process handling.
+      return ExceptionContinueSearch;
     });
 #endif
 

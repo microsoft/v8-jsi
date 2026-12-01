@@ -33,7 +33,7 @@ struct ContextEmbedderIndex {
 };
 
 /*static*/ std::mutex V8PlatformHolder::mutex_s_;
-/*static*/ std::unique_ptr<v8::Platform> V8PlatformHolder::platform_s_;
+/*static*/ v8::Platform *V8PlatformHolder::platform_s_{nullptr};
 /*static*/ bool V8PlatformHolder::is_initialized_s_{false};
 /*static*/ bool V8PlatformHolder::is_disposed_s_{false};
 
@@ -387,7 +387,9 @@ void V8Runtime::initializeV8() {
 
     v8::V8::SetUnhandledExceptionCallback([](_EXCEPTION_POINTERS *exception_pointers) -> int {
       TRACEV8RUNTIME_CRITICAL("V8::SetUnhandledExceptionCallback");
-      return 0;
+      // The generated-code handler returns this as EXCEPTION_DISPOSITION; 0 means ExceptionContinueExecution.
+      // ExceptionContinueSearch lets the fault reach normal process handling.
+      return ExceptionContinueSearch;
     });
 #endif
 
