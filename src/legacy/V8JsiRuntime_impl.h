@@ -53,8 +53,8 @@ class V8PlatformHolder {
     is_initialized_s_ = true;
     applyProcessFlagDefaults();
     init();
-    platform_s_ = v8::platform::NewDefaultPlatform(thread_pool_size);
-    v8::V8::InitializePlatform(platform_s_.get());
+    platform_s_ = v8::platform::NewDefaultPlatform(thread_pool_size).release();
+    v8::V8::InitializePlatform(platform_s_);
     v8::V8::Initialize();
   }
 
@@ -68,6 +68,7 @@ class V8PlatformHolder {
     is_disposed_s_ = true;
     v8::V8::Dispose();
     v8::V8::DisposePlatform();
+    delete platform_s_;
     platform_s_ = nullptr;
   }
 
@@ -77,7 +78,11 @@ class V8PlatformHolder {
 
  private:
   static std::mutex mutex_s_;
-  static std::unique_ptr<v8::Platform> platform_s_;
+  // Owned, but deleted only by disposePlatform(), never by a static
+  // destructor. If the process exits without disposing, ExitProcess has already
+  // killed the worker threads, possibly while they held the task runner's
+  // mutex, and ~DefaultPlatform would wait for it forever in DLL_PROCESS_DETACH.
+  static v8::Platform *platform_s_;
   static bool is_initialized_s_;
   static bool is_disposed_s_;
 }; // namespace v8runtime

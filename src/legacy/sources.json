@@ -269,8 +269,8 @@
       "revision": "5424838ddaf",
       "kind": "ported",
       "sha256": "a6746e07b3456e7e00f1c6171b97d37264317cc8d9b364d9ec1606aa38a5487a",
-      "outputSha256": "e730f45c0890c2f34754debfa2494dc8d6607043629f1f2c87cc52eb406b764a",
-      "adaptations": "Drain the last inspector dispatch gate before isolate entry; use engine ETW stack-walking flags; replace rejected code caches after recompilation; continue exception handler search after tracing."
+      "outputSha256": "bce9e34a91d5d8f9f6a8d17350ea1be57a3c1c78b0e784d90284673daf1ee4d5",
+      "adaptations": "Drain the last inspector dispatch gate before isolate entry; use engine ETW stack-walking flags; replace rejected code caches after recompilation; continue exception handler search after tracing; keep the platform out of static destruction."
     },
     {
       "path": "src/legacy/V8JsiRuntime_impl.h",
@@ -278,7 +278,8 @@
       "revision": "5424838ddaf",
       "kind": "ported",
       "sha256": "f3bc13d5e10dc5c20f165c71eead31823ddf1d00401e1799129bd737001d38d3",
-      "outputSha256": "cf44a418760e2e079e8f9038535701f6d53496b4ff3b498de7860876f8ffe201"
+      "outputSha256": "ed2be9f614fee0fb907543b5d7b0b0dcd61151de272e344845c973997a6e6f6b",
+      "adaptations": "Own the platform through a raw pointer that only disposePlatform() deletes, so process exit never runs ~DefaultPlatform."
     },
     {
       "path": "src/legacy/IsolateData.h",

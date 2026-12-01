@@ -33,7 +33,7 @@ struct ContextEmbedderIndex {
 };
 
 /*static*/ std::mutex V8PlatformHolder::mutex_s_;
-/*static*/ std::unique_ptr<v8::Platform> V8PlatformHolder::platform_s_;
+/*static*/ v8::Platform *V8PlatformHolder::platform_s_{nullptr};
 /*static*/ bool V8PlatformHolder::is_initialized_s_{false};
 /*static*/ bool V8PlatformHolder::is_disposed_s_{false};
 
