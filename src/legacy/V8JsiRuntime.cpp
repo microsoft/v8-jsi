@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cstdlib>
+#include <functional>
 #include <list>
 #include <locale>
 #include <mutex>
@@ -99,12 +100,43 @@ const char *ToCString(const v8::String::Utf8Value &value) {
 /*static*/ void *const V8Runtime::RuntimeContextTagPtr =
     const_cast<void *>(static_cast<const void *>(&V8Runtime::RuntimeContextTag));
 
-void V8Runtime::AddHostObjectLifetimeTracker(std::shared_ptr<HostObjectLifetimeTracker> hostObjectLifetimeTracker) {
-  // Note that we are letting the list grow in definitely as of now.. The list
-  // gets cleaned up when the runtime is teared down.
-  // TODO :: We should remove entries from the list as the objects are garbage
-  // collected.
-  host_object_lifetime_tracker_list_.push_back(hostObjectLifetimeTracker);
+void V8Runtime::AddHostObjectLifetimeTracker(std::unique_ptr<HostObjectLifetimeTracker> hostObjectLifetimeTracker) {
+  hostObjectLifetimeTracker->Track();
+  host_object_lifetime_tracker_list_.push_back(std::move(hostObjectLifetimeTracker));
+}
+
+namespace {
+
+class FunctionTask final : public JSITask {
+ public:
+  explicit FunctionTask(std::function<void()> task) : task_(std::move(task)) {}
+  void run() override {
+    task_();
+  }
+
+ private:
+  std::function<void()> task_;
+};
+
+} // namespace
+
+void V8Runtime::ScheduleHostObjectRelease(HostObjectLifetimeTracker *tracker) noexcept {
+  // Called inside the GC: only move the tracker and queue its release.
+  collected_host_object_trackers_.push_back(host_object_lifetime_tracker_list_.remove(tracker));
+  if (host_object_release_posted_) return;
+  host_object_release_posted_ = true;
+  runtime_task_runner_->postTask(std::make_unique<FunctionTask>([this] {
+    IsolateLocker isolate_locker(this);
+    ReleaseCollectedHostObjects();
+  }));
+}
+
+void V8Runtime::ReleaseCollectedHostObjects() {
+  host_object_release_posted_ = false;
+  while (!collected_host_object_trackers_.empty()) {
+    // Unlink before releasing captures: their destructors can reenter the runtime.
+    auto tracker = collected_host_object_trackers_.pop_front();
+  }
 }
 
 /*static */ void V8Runtime::OnMessage(v8::Local<v8::Message> message, v8::Local<v8::Value> error) {
@@ -519,15 +551,28 @@ V8Runtime::~V8Runtime() {
     }
 #endif
 
-    host_object_constructor_.Reset();
-    context_.Reset();
+    {
+      HostObjectLifetimeTrackers retiredTrackers;
+      host_object_lifetime_tracker_list_.for_each([](HostObjectLifetimeTracker &tracker) { tracker.ResetHandle(); });
 
-    for (std::shared_ptr<HostObjectLifetimeTracker> hostObjectLifetimeTracker : host_object_lifetime_tracker_list_) {
-      hostObjectLifetimeTracker->ResetHostObject(false /*isGC*/);
+      while (!host_object_lifetime_tracker_list_.empty() || !collected_host_object_trackers_.empty()) {
+        ReleaseCollectedHostObjects();
+        if (!host_object_lifetime_tracker_list_.empty()) {
+          auto tracker = host_object_lifetime_tracker_list_.pop_front();
+          tracker->ResetHandle();
+          auto &retired = *tracker;
+          retiredTrackers.push_back(std::move(tracker));
+          // Keep the proxy shells alive until every capture has been released:
+          // a capture's destructor can reenter another host function.
+          retired.ReleaseResources();
+        }
+      }
+
+      GetAndClearLastUnhandledPromiseRejection();
     }
 
-    host_object_lifetime_tracker_list_.clear();
-    GetAndClearLastUnhandledPromiseRejection();
+    host_object_constructor_.Reset();
+    context_.Reset();
   }
   isolate_owner_.reset();
 
@@ -1146,16 +1191,18 @@ jsi::Object V8Runtime::createObject() {
 
 jsi::Object V8Runtime::createObject(std::shared_ptr<jsi::HostObject> hostobject) {
   IsolateLocker isolate_locker(this);
-  HostObjectProxy *hostObjectProxy = new HostObjectProxy(*this, hostobject);
+  ReleaseCollectedHostObjects();
+  auto hostObjectProxy = std::make_unique<HostObjectProxy>(*this, hostobject);
   v8::Local<v8::Object> newObject;
   if (!host_object_constructor_.Get(GetIsolate())->NewInstance(GetContextLocal()).ToLocal(&newObject)) {
     throw jsi::JSError(*this, "HostObject construction failed!!");
   }
 
   newObject->SetInternalField(
-      0, v8::Local<v8::External>::New(GetIsolate(), v8::External::New(GetIsolate(), hostObjectProxy)));
+      0, v8::Local<v8::External>::New(GetIsolate(), v8::External::New(GetIsolate(), hostObjectProxy.get())));
 
-  AddHostObjectLifetimeTracker(std::make_shared<HostObjectLifetimeTracker>(*this, newObject, hostObjectProxy));
+  AddHostObjectLifetimeTracker(
+      std::make_unique<HostObjectLifetimeTracker>(*this, newObject, std::move(hostObjectProxy)));
 
   return make<jsi::Object>(V8ObjectValue::make(GetIsolate(), newObject));
 }
@@ -1257,14 +1304,8 @@ bool V8Runtime::isHostObject(const jsi::Object &obj) const {
 
   HostObjectProxy *hostObjectProxy = reinterpret_cast<HostObjectProxy *>(internalField->Value());
 
-  for (const std::shared_ptr<HostObjectLifetimeTracker> &hostObjectLifetimeTracker :
-       host_object_lifetime_tracker_list_) {
-    if (hostObjectLifetimeTracker->IsEqual(hostObjectProxy)) {
-      return true;
-    }
-  }
-
-  return false;
+  return host_object_lifetime_tracker_list_.any_of(
+      [hostObjectProxy](const HostObjectLifetimeTracker &tracker) { return tracker.IsEqual(hostObjectProxy); });
 }
 
 // Very expensive
@@ -1327,14 +1368,15 @@ jsi::Function V8Runtime::createFunctionFromHostFunction(
     unsigned int paramCount,
     jsi::HostFunctionType func) {
   IsolateLocker isolate_locker(this);
+  ReleaseCollectedHostObjects();
 
-  HostFunctionProxy *hostFunctionProxy = new HostFunctionProxy(*this, func);
+  auto hostFunctionProxy = std::make_unique<HostFunctionProxy>(*this, std::move(func));
 
   v8::Local<v8::Function> newFunction;
   if (!v8::Function::New(
            GetContextLocal(),
            HostFunctionProxy::HostFunctionCallback,
-           v8::Local<v8::External>::New(GetIsolate(), v8::External::New(GetIsolate(), hostFunctionProxy)),
+           v8::Local<v8::External>::New(GetIsolate(), v8::External::New(GetIsolate(), hostFunctionProxy.get())),
            paramCount)
            .ToLocal(&newFunction)) {
     throw jsi::JSError(*this, "Creation of HostFunction failed.");
@@ -1342,7 +1384,8 @@ jsi::Function V8Runtime::createFunctionFromHostFunction(
 
   newFunction->SetName(v8::Local<v8::String>::Cast(valueRef(name)));
 
-  AddHostObjectLifetimeTracker(std::make_shared<HostObjectLifetimeTracker>(*this, newFunction, hostFunctionProxy));
+  AddHostObjectLifetimeTracker(
+      std::make_unique<HostObjectLifetimeTracker>(*this, newFunction, std::move(hostFunctionProxy)));
 
   return make<jsi::Object>(V8ObjectValue::make(GetIsolate(), newFunction)).getFunction(*this);
 }

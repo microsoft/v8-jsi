@@ -9,6 +9,7 @@
 #include "public/ScriptStore.h"
 #include "public/V8JsiRuntime.h"
 #include "public/v8_api.h"
+#include <jsi/instrumentation.h>
 
 using namespace Microsoft::NodeApiJsi;
 
@@ -51,6 +52,261 @@ std::vector<facebook::jsi::RuntimeFactory> runtimeGenerators() {
 } // namespace facebook::jsi
 
 using namespace facebook::jsi;
+
+namespace {
+
+struct LifetimeStats {
+  int64_t proxiesAllocated;
+  int64_t proxiesFreed;
+  int64_t trackersAllocated;
+  int64_t trackersFreed;
+};
+
+// enableGCApi also enables the process-wide host proxy lifetime counters.
+std::unique_ptr<Runtime> MakeLifetimeRuntime() {
+  v8runtime::V8RuntimeArgs args;
+  args.flags.enableGCApi = true;
+  return v8runtime::makeV8Runtime(std::move(args));
+}
+
+// Reads the counters through a runtime that outlives the one under test.
+LifetimeStats LifetimeSnapshot(Runtime &observer) {
+  auto info = observer.instrumentation().getHeapInfo(false);
+  return {
+      info.at("v8jsi.hostProxiesAllocated"),
+      info.at("v8jsi.hostProxiesFreed"),
+      info.at("v8jsi.hostTrackersAllocated"),
+      info.at("v8jsi.hostTrackersFreed")};
+}
+
+void ExpectAllReclaimed(Runtime &observer, LifetimeStats before) {
+  auto after = LifetimeSnapshot(observer);
+  EXPECT_EQ(after.proxiesAllocated - before.proxiesAllocated, after.proxiesFreed - before.proxiesFreed);
+  EXPECT_EQ(after.trackersAllocated - before.trackersAllocated, after.trackersFreed - before.trackersFreed);
+}
+
+struct ReentrantCapture {
+  ReentrantCapture(Runtime &runtime, bool &destroyed) : runtime(runtime), destroyed(destroyed) {}
+  ~ReentrantCapture() {
+    runtime.global().setProperty(runtime, "captureReleased", true);
+    runtime.instrumentation().collectGarbage("reentrant capture release");
+    destroyed = true;
+  }
+  Runtime &runtime;
+  bool &destroyed;
+};
+
+void InstallReentrantFunction(Runtime &runtime, bool &destroyed) {
+  auto capture = std::make_shared<ReentrantCapture>(runtime, destroyed);
+  auto function = Function::createFromHostFunction(
+      runtime,
+      PropNameID::forAscii(runtime, "retained"),
+      0,
+      [capture](Runtime &, const Value &, const Value *, size_t) { return Value::undefined(); });
+  runtime.global().setProperty(runtime, "retained", function);
+}
+
+// Like a TurboModule, returns a new host function for every property read.
+struct FunctionFactory : HostObject {
+  Value get(Runtime &runtime, const PropNameID &) override {
+    return Function::createFromHostFunction(
+        runtime,
+        PropNameID::forAscii(runtime, "value"),
+        0,
+        [](Runtime &, const Value &, const Value *, size_t) { return Value(42); });
+  }
+};
+
+struct QueuedTaskRunner : v8runtime::JSITaskRunner {
+  void postTask(std::unique_ptr<v8runtime::JSITask> task) override {
+    tasks.push_back(std::move(task));
+  }
+  size_t runAll() {
+    size_t count = 0;
+    while (!tasks.empty()) {
+      auto task = std::move(tasks.front());
+      tasks.erase(tasks.begin());
+      task->run();
+      ++count;
+    }
+    return count;
+  }
+  std::vector<std::unique_ptr<v8runtime::JSITask>> tasks;
+};
+
+} // namespace
+
+TEST(HostProxyLifetime, CollectedCaptureMayReenterRuntime) {
+  auto observer = MakeLifetimeRuntime();
+  auto before = LifetimeSnapshot(*observer);
+  bool destroyed = false;
+  auto runtime = MakeLifetimeRuntime();
+  InstallReentrantFunction(*runtime, destroyed);
+  runtime->instrumentation().collectGarbage("retained capture");
+  EXPECT_FALSE(destroyed);
+  runtime->global().setProperty(*runtime, "retained", Value::undefined());
+  runtime->instrumentation().collectGarbage("unreachable capture");
+  EXPECT_TRUE(destroyed);
+  EXPECT_TRUE(runtime->global().getProperty(*runtime, "captureReleased").getBool());
+  ExpectAllReclaimed(*observer, before);
+}
+
+TEST(HostProxyLifetime, TeardownCaptureMayReenterRuntime) {
+  auto observer = MakeLifetimeRuntime();
+  auto before = LifetimeSnapshot(*observer);
+  bool destroyed = false;
+  auto runtime = MakeLifetimeRuntime();
+  InstallReentrantFunction(*runtime, destroyed);
+  runtime.reset();
+  EXPECT_TRUE(destroyed);
+  ExpectAllReclaimed(*observer, before);
+}
+
+TEST(HostProxyLifetime, TeardownKeepsReleasedFunctionShellsAlive) {
+  auto observer = MakeLifetimeRuntime();
+  auto before = LifetimeSnapshot(*observer);
+  bool calledReleasedFunction = false;
+  auto runtime = MakeLifetimeRuntime();
+  {
+    auto peer = Function::createFromHostFunction(
+        *runtime,
+        PropNameID::forAscii(*runtime, "peer"),
+        0,
+        [](Runtime &, const Value &, const Value *, size_t) { return Value(42); });
+    runtime->global().setProperty(*runtime, "peer", peer);
+    auto capture = std::shared_ptr<int>(new int(0), [rt = runtime.get(), &calledReleasedFunction](int *value) {
+      delete value;
+      calledReleasedFunction = rt->global().getPropertyAsFunction(*rt, "peer").call(*rt).isUndefined();
+    });
+    auto function = Function::createFromHostFunction(
+        *runtime,
+        PropNameID::forAscii(*runtime, "retained"),
+        0,
+        [capture](Runtime &, const Value &, const Value *, size_t) { return Value::undefined(); });
+    runtime->global().setProperty(*runtime, "retained", function);
+  }
+  runtime.reset();
+  EXPECT_TRUE(calledReleasedFunction);
+  ExpectAllReclaimed(*observer, before);
+}
+
+TEST(HostProxyLifetime, HostObjectsAreReclaimed) {
+  auto observer = MakeLifetimeRuntime();
+  auto before = LifetimeSnapshot(*observer);
+  auto runtime = MakeLifetimeRuntime();
+  auto host = std::make_shared<HostObject>();
+  std::weak_ptr<HostObject> weakHost = host;
+  {
+    auto object = Object::createFromHostObject(*runtime, host);
+    host.reset();
+    runtime->instrumentation().collectGarbage("retained host object");
+    EXPECT_FALSE(weakHost.expired());
+    EXPECT_TRUE(object.isHostObject(*runtime));
+  }
+  runtime->instrumentation().collectGarbage("unreachable host object");
+  EXPECT_TRUE(weakHost.expired());
+  ExpectAllReclaimed(*observer, before);
+}
+
+TEST(HostProxyLifetime, PropertyReadsReclaimProxiesAndTrackers) {
+  auto observer = MakeLifetimeRuntime();
+  auto baseline = LifetimeSnapshot(*observer);
+  auto runtime = MakeLifetimeRuntime();
+  {
+    auto module = Object::createFromHostObject(*runtime, std::make_shared<FunctionFactory>());
+    auto retained = module.getPropertyAsFunction(*runtime, "value");
+    runtime->instrumentation().collectGarbage("lifetime test warmup");
+
+    constexpr int64_t batchSize = 10000;
+    for (size_t batch = 0; batch != 10; ++batch) {
+      auto before = LifetimeSnapshot(*observer);
+      for (int64_t i = 0; i != batchSize; ++i) {
+        EXPECT_TRUE(module.getProperty(*runtime, "value").isObject());
+      }
+      runtime->instrumentation().collectGarbage("property read batch");
+      auto after = LifetimeSnapshot(*observer);
+      EXPECT_EQ(batchSize, after.proxiesAllocated - before.proxiesAllocated);
+      EXPECT_EQ(batchSize, after.trackersAllocated - before.trackersAllocated);
+      ExpectAllReclaimed(*observer, before);
+      EXPECT_EQ(42, retained.call(*runtime).getNumber());
+    }
+  }
+  runtime->instrumentation().collectGarbage("release retained module and function");
+  ExpectAllReclaimed(*observer, baseline);
+  runtime.reset();
+  ExpectAllReclaimed(*observer, baseline);
+}
+
+TEST(HostProxyLifetime, UnforcedCollectionsReclaimProxies) {
+  auto observer = MakeLifetimeRuntime();
+  auto baseline = LifetimeSnapshot(*observer);
+  auto taskRunner = std::make_shared<QueuedTaskRunner>();
+  v8runtime::V8RuntimeArgs args;
+  args.flags.enableGCApi = true;
+  args.foreground_task_runner = taskRunner;
+  auto runtime = v8runtime::makeV8Runtime(std::move(args));
+  size_t tasksRun = 0;
+  bool reclaimed = false;
+  {
+    auto module = Object::createFromHostObject(*runtime, std::make_shared<FunctionFactory>());
+    // Read until V8 collects on its own; heap sizing decides when that happens.
+    for (size_t i = 0; !reclaimed && i != 5000000; ++i) {
+      EXPECT_TRUE(module.getProperty(*runtime, "value").isObject());
+      if (i % 1000 == 999) {
+        tasksRun += taskRunner->runAll();
+        reclaimed = LifetimeSnapshot(*observer).proxiesFreed != baseline.proxiesFreed;
+      }
+    }
+  }
+  EXPECT_TRUE(reclaimed);
+  EXPECT_LT(0u, tasksRun);
+  runtime.reset();
+  ExpectAllReclaimed(*observer, baseline);
+}
+
+TEST(HostProxyLifetime, CaptureMayDestroyAnotherRuntime) {
+  auto observer = MakeLifetimeRuntime();
+  auto before = LifetimeSnapshot(*observer);
+  auto a = MakeLifetimeRuntime();
+  std::shared_ptr<Runtime> b = MakeLifetimeRuntime();
+  std::weak_ptr<Runtime> weakB = b;
+  {
+    auto module = Object::createFromHostObject(*b, std::make_shared<FunctionFactory>());
+    for (size_t i = 0; i != 100; ++i) {
+      EXPECT_TRUE(module.getProperty(*b, "value").isObject());
+    }
+  }
+  {
+    auto ownsB = Function::createFromHostFunction(
+        *a,
+        PropNameID::forAscii(*a, "ownsB"),
+        0,
+        [b](Runtime &, const Value &, const Value *, size_t) { return Value::undefined(); });
+  }
+  b.reset();
+  EXPECT_FALSE(weakB.expired());
+  // Collects B's wrappers and A's function together; releasing A's capture destroys B.
+  a->instrumentation().collectGarbage("capture owns another runtime");
+  EXPECT_TRUE(weakB.expired());
+  a.reset();
+  ExpectAllReclaimed(*observer, before);
+}
+
+TEST(HostProxyLifetime, RuntimeTeardownReclaimsReachableWrappers) {
+  auto observer = MakeLifetimeRuntime();
+  for (size_t iteration = 0; iteration != 5; ++iteration) {
+    auto baseline = LifetimeSnapshot(*observer);
+    auto runtime = MakeLifetimeRuntime();
+    {
+      auto module = Object::createFromHostObject(*runtime, std::make_shared<FunctionFactory>());
+      runtime->global().setProperty(*runtime, "retainedModule", module);
+      runtime->global().setProperty(*runtime, "retainedMethod", module.getProperty(*runtime, "value"));
+    }
+    EXPECT_EQ(2, LifetimeSnapshot(*observer).proxiesAllocated - baseline.proxiesAllocated);
+    runtime.reset();
+    ExpectAllReclaimed(*observer, baseline);
+  }
+}
 
 TEST(Basic, CreateOneRuntimes) {
   v8runtime::V8RuntimeArgs args;

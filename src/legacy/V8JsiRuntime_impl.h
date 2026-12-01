@@ -32,6 +32,17 @@
 
 namespace v8runtime {
 
+// Process-wide counts of host proxies and lifetime trackers created by runtimes
+// with enableGCApi; reported by their instrumentation().getHeapInfo().
+struct HostProxyLifetimeCounters {
+  std::atomic<uint64_t> proxiesAllocated{0};
+  std::atomic<uint64_t> proxiesFreed{0};
+  std::atomic<uint64_t> trackersAllocated{0};
+  std::atomic<uint64_t> trackersFreed{0};
+};
+
+inline HostProxyLifetimeCounters hostProxyLifetimeCounters;
+
 class NativeStateHolder;
 
 // This class is used to hold the V8 platform singleton.
@@ -206,45 +217,133 @@ class V8Runtime : public facebook::jsi::Runtime {
   }
 
  private:
+  bool CountsHostProxyLifetimes() const noexcept {
+    return args_.flags.enableGCApi;
+  }
+
   struct IHostProxy {
+    explicit IHostProxy(bool countLifetime) noexcept : countLifetime_(countLifetime) {
+      if (countLifetime_) ++hostProxyLifetimeCounters.proxiesAllocated;
+    }
+
+    virtual ~IHostProxy() {
+      if (countLifetime_) ++hostProxyLifetimeCounters.proxiesFreed;
+    }
+
     virtual void destroy() = 0;
+
+   private:
+    const bool countLifetime_;
   };
+
+  class HostObjectLifetimeTrackers;
 
   class HostObjectLifetimeTracker {
    public:
-    void ResetHostObject(bool isGC /*whether the call is coming from GC*/) {
-      assert(!isGC || !isReset_);
-      if (!isReset_) {
-        isReset_ = true;
-        hostProxy_->destroy();
-        objectTracker_.Reset();
-      }
+    void ResetHandle() noexcept {
+      objectTracker_.Reset();
     }
 
-    HostObjectLifetimeTracker(V8Runtime &runtime, v8::Local<v8::Object> obj, IHostProxy *hostProxy)
-        : hostProxy_(hostProxy) {
+    void ReleaseResources() {
+      hostProxy_->destroy();
+    }
+
+    HostObjectLifetimeTracker(
+        V8Runtime &runtime, v8::Local<v8::Object> obj, std::unique_ptr<IHostProxy> hostProxy)
+        : runtime_(runtime), hostProxy_(std::move(hostProxy)), countLifetime_(runtime.CountsHostProxyLifetimes()) {
       objectTracker_.Reset(runtime.GetIsolate(), obj);
+      if (countLifetime_) ++hostProxyLifetimeCounters.trackersAllocated;
+    }
+
+    void Track() {
       objectTracker_.SetWeak(this, HostObjectLifetimeTracker::Destroyed, v8::WeakCallbackType::kParameter);
     }
 
-    // Useful for debugging.
     ~HostObjectLifetimeTracker() {
-      assert(isReset_);
+      ResetHandle();
+      if (countLifetime_) ++hostProxyLifetimeCounters.trackersFreed;
     }
 
     bool IsEqual(IHostProxy *hostProxy) const noexcept {
-      return hostProxy_ == hostProxy;
+      return hostProxy_.get() == hostProxy;
     }
 
    private:
+    V8Runtime &runtime_;
+    std::unique_ptr<IHostProxy> hostProxy_;
     v8::Global<v8::Object> objectTracker_;
-    std::atomic<bool> isReset_{false};
-    IHostProxy *hostProxy_;
+    const bool countLifetime_;
+    HostObjectLifetimeTracker *prev_{nullptr};
+    HostObjectLifetimeTracker *next_{nullptr};
+
+    friend class HostObjectLifetimeTrackers;
 
     static void Destroyed(const v8::WeakCallbackInfo<HostObjectLifetimeTracker> &data) {
-      v8::HandleScope handle_scope(v8::Isolate::GetCurrent());
-      data.GetParameter()->ResetHostObject(true /*isGC*/);
+      auto tracker = data.GetParameter();
+      // V8's first pass permits only resetting the handle, not destroying
+      // captured resources that may reenter V8. The runtime releases them later,
+      // outside the GC, so V8 never retains the tracker after this callback.
+      tracker->ResetHandle();
+      tracker->runtime_.ScheduleHostObjectRelease(tracker);
     }
+  };
+
+  // Intrusive list: unlinking is O(1) and never allocates, including inside GC
+  // callbacks and with MSVC iterator debugging, which makes std::list iterators
+  // held per element quadratic to splice or erase.
+  class HostObjectLifetimeTrackers {
+   public:
+    HostObjectLifetimeTrackers() = default;
+    HostObjectLifetimeTrackers(const HostObjectLifetimeTrackers &) = delete;
+    HostObjectLifetimeTrackers &operator=(const HostObjectLifetimeTrackers &) = delete;
+
+    ~HostObjectLifetimeTrackers() {
+      while (!empty()) {
+        pop_front();
+      }
+    }
+
+    bool empty() const noexcept {
+      return head_ == nullptr;
+    }
+
+    void push_back(std::unique_ptr<HostObjectLifetimeTracker> tracker) noexcept {
+      auto *node = tracker.release();
+      node->prev_ = tail_;
+      node->next_ = nullptr;
+      (tail_ ? tail_->next_ : head_) = node;
+      tail_ = node;
+    }
+
+    std::unique_ptr<HostObjectLifetimeTracker> remove(HostObjectLifetimeTracker *node) noexcept {
+      (node->prev_ ? node->prev_->next_ : head_) = node->next_;
+      (node->next_ ? node->next_->prev_ : tail_) = node->prev_;
+      node->prev_ = node->next_ = nullptr;
+      return std::unique_ptr<HostObjectLifetimeTracker>(node);
+    }
+
+    std::unique_ptr<HostObjectLifetimeTracker> pop_front() noexcept {
+      return remove(head_);
+    }
+
+    template <typename Function>
+    void for_each(Function function) const {
+      for (auto *node = head_; node; node = node->next_) {
+        function(*node);
+      }
+    }
+
+    template <typename Predicate>
+    bool any_of(Predicate predicate) const {
+      for (auto *node = head_; node; node = node->next_) {
+        if (predicate(*node)) return true;
+      }
+      return false;
+    }
+
+   private:
+    HostObjectLifetimeTracker *head_{nullptr};
+    HostObjectLifetimeTracker *tail_{nullptr};
   };
 
   class HostObjectProxy : public IHostProxy {
@@ -432,17 +531,14 @@ class V8Runtime : public facebook::jsi::Runtime {
     }
 
     HostObjectProxy(V8Runtime &rt, const std::shared_ptr<facebook::jsi::HostObject> &hostObject)
-        : runtime_(rt), hostObject_(hostObject) {}
+        : IHostProxy(rt.CountsHostProxyLifetimes()), runtime_(rt), hostObject_(hostObject) {}
     std::shared_ptr<facebook::jsi::HostObject> getHostObject() {
       return hostObject_;
     }
 
    private:
-    friend class HostObjectLifetimeTracker;
     void destroy() override {
       hostObject_.reset();
-
-      // TODO: remove this from host_object_lifetime_tracker_list_ (same for HostFunctionProxy)
     }
 
     V8Runtime &runtime_;
@@ -509,12 +605,11 @@ class V8Runtime : public facebook::jsi::Runtime {
     }
 
     HostFunctionProxy(V8Runtime &runtime, facebook::jsi::HostFunctionType func)
-        : func_(std::move(func)), runtime_(runtime) {}
+        : IHostProxy(runtime.CountsHostProxyLifetimes()), func_(std::move(func)), runtime_(runtime) {}
 
    private:
-    friend class HostObjectLifetimeTracker;
     void destroy() override {
-      func_ = [](Runtime &rt, const facebook::jsi::Value &thisVal, const facebook::jsi::Value *args, size_t count) {
+      func_ = [](Runtime &, const facebook::jsi::Value &, const facebook::jsi::Value *, size_t) {
         return facebook::jsi::Value::undefined();
       };
     }
@@ -734,7 +829,9 @@ class V8Runtime : public facebook::jsi::Runtime {
 #endif
 
  private:
-  void AddHostObjectLifetimeTracker(std::shared_ptr<HostObjectLifetimeTracker> hostObjectLifetimeTracker);
+  void AddHostObjectLifetimeTracker(std::unique_ptr<HostObjectLifetimeTracker> hostObjectLifetimeTracker);
+  void ScheduleHostObjectRelease(HostObjectLifetimeTracker *tracker) noexcept;
+  void ReleaseCollectedHostObjects();
 
   static void OnMessage(v8::Local<v8::Message> message, v8::Local<v8::Value> error);
   static size_t NearHeapLimitCallback(void *raw_state, size_t current_heap_limit, size_t initial_heap_limit);
@@ -769,7 +866,7 @@ class V8Runtime : public facebook::jsi::Runtime {
   // V8 14.6: instrumentation calls have no surrounding JSI operation scope.
   class ScopedInstrumentation final : public V8Instrumentation {
    public:
-    explicit ScopedInstrumentation(const V8Runtime *runtime)
+    explicit ScopedInstrumentation(V8Runtime *runtime)
         : V8Instrumentation(runtime->GetIsolate()), runtime_(runtime) {}
     std::string getRecordedGCStats() override {
       IsolateLocker locker(runtime_);
@@ -777,11 +874,19 @@ class V8Runtime : public facebook::jsi::Runtime {
     }
     std::unordered_map<std::string, int64_t> getHeapInfo(bool includeExpensive) override {
       IsolateLocker locker(runtime_);
-      return V8Instrumentation::getHeapInfo(includeExpensive);
+      auto info = V8Instrumentation::getHeapInfo(includeExpensive);
+      if (runtime_->CountsHostProxyLifetimes()) {
+        info["v8jsi.hostProxiesAllocated"] = static_cast<int64_t>(hostProxyLifetimeCounters.proxiesAllocated.load());
+        info["v8jsi.hostProxiesFreed"] = static_cast<int64_t>(hostProxyLifetimeCounters.proxiesFreed.load());
+        info["v8jsi.hostTrackersAllocated"] = static_cast<int64_t>(hostProxyLifetimeCounters.trackersAllocated.load());
+        info["v8jsi.hostTrackersFreed"] = static_cast<int64_t>(hostProxyLifetimeCounters.trackersFreed.load());
+      }
+      return info;
     }
     void collectGarbage(std::string cause) override {
       IsolateLocker locker(runtime_);
       V8Instrumentation::collectGarbage(std::move(cause));
+      runtime_->ReleaseCollectedHostObjects();
     }
     void startHeapSampling(size_t samplingInterval) override {
       IsolateLocker locker(runtime_);
@@ -800,7 +905,7 @@ class V8Runtime : public facebook::jsi::Runtime {
       V8Instrumentation::createSnapshotToStream(os, options);
     }
    private:
-    const V8Runtime *runtime_;
+    V8Runtime *runtime_;
   };
 
   v8::Local<v8::Context> CreateContext(v8::Isolate *isolate);
@@ -854,7 +959,10 @@ class V8Runtime : public facebook::jsi::Runtime {
 
   v8::Persistent<v8::Function> host_object_constructor_;
 
-  std::list<std::shared_ptr<HostObjectLifetimeTracker>> host_object_lifetime_tracker_list_;
+  HostObjectLifetimeTrackers host_object_lifetime_tracker_list_;
+  // Trackers whose objects were collected, awaiting release outside the GC.
+  HostObjectLifetimeTrackers collected_host_object_trackers_;
+  bool host_object_release_posted_{false};
 
   std::string desc_;
 
