@@ -28,6 +28,8 @@
 //   --snapshot-reject <blob>   feed an INCOMPATIBLE (cross-engine) blob; assert
 //                              the engine rejects it and falls back to a normal
 //                              runtime (global absent), never crashing.
+//   --cet-compatible          combine with a scenario to opt into CET-compatible
+//                              code generation before any engine operation.
 // The same exe serves both engines: default links v8jsi2.dll; SMOKE_SANDBOX
 // redirects to v8jsi2sb.dll — so each snapshot scenario runs against whichever
 // engine this build targets.
@@ -348,6 +350,7 @@ int main(int argc, char **argv) {
   // Scenario dispatch. Snapshot modes return before the default smoke checks.
   const char *snapshotPath = nullptr;
   bool expectMarker = true;
+  bool cetCompatible = false;
   for (int i = 1; i < argc; ++i) {
     if (std::strcmp(argv[i], "--snapshot") == 0 && i + 1 < argc) {
       snapshotPath = argv[++i];
@@ -355,10 +358,19 @@ int main(int argc, char **argv) {
     } else if (std::strcmp(argv[i], "--snapshot-reject") == 0 && i + 1 < argc) {
       snapshotPath = argv[++i];
       expectMarker = false;
+    } else if (std::strcmp(argv[i], "--cet-compatible") == 0) {
+      cetCompatible = true;
     }
   }
 
   try {
+    if (cetCompatible) {
+      char program[] = "consumer", flag[] = "--cet-compatible";
+      char *flags[] = {program, flag};
+      size_t count = 2;
+      if (v8_jsi_abi_set_v8_flags(&count, flags, false) != jsi_status_ok)
+        FAIL("--cet-compatible rejected before initialization");
+    }
     if (argc == 2 && std::strcmp(argv[1], "--jitless") == 0)
       return runJitlessScenario();
     if (snapshotPath)
