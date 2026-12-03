@@ -70,8 +70,9 @@ the API, compiler phase, or default that our patch originally extended.
   pruning, but newly introduced build inputs still need explicit review.
 - **Dragonbox licenses:** preserve `deps/v8/third_party/dragonbox/LICENSE-Apache2-LLVM`
   and `LICENSE-Boost`, copied byte-for-byte from jk-jeon/dragonbox revision
-  `6c7c925b571d54486b9ffae8d9d18a822801cbda`. Refresh them from the recorded
-  upstream revision when updating Dragonbox.
+  `6c7c925b571d54486b9ffae8d9d18a822801cbda`. The revision follows
+  `deps/v8/third_party/dragonbox/README.v8`, rather than the V8 `DEPS` pin.
+  Refresh them from the recorded upstream revision when updating Dragonbox.
 - **No eMudhra roots:** `src/node_root_certs.h` and `tools/certdata.txt` omit
   "emSign Root CA - G1", which upstream still ships after removing the other
   eMudhra roots. Keep it removed when a sync touches either file.

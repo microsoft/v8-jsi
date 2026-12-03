@@ -1993,7 +1993,7 @@ DEALINGS IN THE SOFTWARE.
 ------------------------------------------------------------------------------
 
 Component: HdrHistogram
-License: BSD-2-Clause
+License: CC0-1.0 OR BSD-2-Clause
 
 License file: deps/nodejs/deps/histogram/LICENSE.txt
 

@@ -1507,7 +1507,7 @@ License file: deps/nodejs/deps/LIEF/third-party/frozen/LICENSE
 ------------------------------------------------------------------------------
 
 Component: HdrHistogram
-License: BSD-2-Clause
+License: CC0-1.0 OR BSD-2-Clause
 
 License file: deps/nodejs/deps/histogram/LICENSE.txt
 

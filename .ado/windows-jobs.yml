@@ -494,7 +494,7 @@ extends:
                   if ($LASTEXITCODE -ne 0) {
                     throw "Prerequisite, CET header, and legacy tooling tests FAILED (exit $LASTEXITCODE)"
                   }
-                displayName: C ABI header and native RID gates (Stela vendor check, Stela tests, header, layout, lint, ABI diff, and native RID checks)
+                displayName: C ABI header, native RID, and notice gates (Stela vendor check, Stela tests, header, layout, lint, ABI diff, and native RID checks)
                 workingDirectory: $(Build.SourcesDirectory)
 
               # The vendored Node.js root store must not trust an eMudhra root,

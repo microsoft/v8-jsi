@@ -659,7 +659,7 @@
     {
       "id": "histogram",
       "name": "HdrHistogram",
-      "license": "BSD-2-Clause",
+      "license": "CC0-1.0 OR BSD-2-Clause",
       "paths": [
         "deps/nodejs/deps/histogram/"
       ],
