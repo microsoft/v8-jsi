@@ -747,7 +747,6 @@ function packNuGet(outputPath: string, platforms: string[], configurations: stri
     const ridDir = path.join(pkgStagingPath, "build", "native", rid);
     if (platforms.map(platformToRid).includes(rid) || fs.existsSync(ridDir)) {
       checkV8JsiPayload(ridDir, names);
-      checkPackageBinaries(fs.readdirSync(ridDir, { recursive: true }).map(String), `Microsoft.JavaScript.V8.${rid}`);
     }
   }
 

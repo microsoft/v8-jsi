@@ -144,7 +144,7 @@ export function classifySources(manifest: Manifest, sources: readonly string[]):
     const owner = sourceOwner(manifest, source);
     if (owner && typeof owner !== "string") components.add(owner);
     else if (!owner && /^deps\/|(?:^|\/)third_party\//i.test(source)) {
-      findings.push(`unlisted third-party source: ${source}`);
+      findings.push(`unlisted third-party source: ${source}; list its component (or an ignore with a reason) in scripts/notices/notices.json`);
     }
   }
   return { components: [...components], findings };
@@ -217,12 +217,12 @@ export function checkPackageBinaries(
   const pkg = manifest.packages.find(pkg => pkg.id === packageId) ?? fail(`Unknown package: ${packageId}`);
   const expected = expand(manifest, pkg.contents).filter(name => /\.(dll|exe|so|dylib)$/i.test(name)).map(name => name.toLowerCase());
   const actual = files.filter(file => /\.(dll|exe|so|dylib)$/i.test(file))
-    .map(file => path.posix.basename(file.replaceAll("\\", "/")).toLowerCase());
+    .map(file => path.posix.basename(file.replaceAll("\\", "/")));
   for (const file of actual) {
-    if (!expected.includes(file)) fail(`Unexpected binary ${file} in ${packageId}`);
+    if (!expected.includes(file.toLowerCase())) fail(`Unexpected binary ${file} in ${packageId}`);
   }
   for (const file of expected) {
-    if (!actual.includes(file)) warn(`Warning: ${packageId} is missing optional binary ${file}`);
+    if (!actual.some(name => name.toLowerCase() === file)) warn(`Warning: ${packageId} is missing optional binary ${file}`);
   }
 }
 export function readPackage(file: string): Package {

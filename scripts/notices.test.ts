@@ -146,7 +146,8 @@ test("binary audits require linked membership and evidence and exempt documented
   assert.deepEqual(auditBinary(manifest, "v8jsi.dll.pdb", ["src/jsi/a.h"]),
     { binary: "v8jsi.dll", components: ["a", "z"], findings: [] });
   assert.deepEqual(classifySources(manifest, ["deps/new/a.c", "other/third_party/new/a.c"]).findings,
-    ["unlisted third-party source: deps/new/a.c", "unlisted third-party source: other/third_party/new/a.c"]);
+    ["deps/new/a.c", "other/third_party/new/a.c"].map(source =>
+      `unlisted third-party source: ${source}; list its component (or an ignore with a reason) in scripts/notices/notices.json`));
   manifest.projectOwned.push("deps/own/");
   manifest.ignore.push({ path: "deps/unlinked/", reason: "No retained implementation" });
   assert.deepEqual(classifySources(manifest, ["deps/own/a.c", "deps/unlinked/a.c"]),
@@ -286,29 +287,6 @@ test("shipped source coverage requires the selected owner's source membership", 
   assert.throws(() => validate(manifest, root), /Uncovered shipped source/);
 }));
 
-test("notice CLI check returns fresh stale and invalid statuses without writing", () => fixture((root, manifest) => {
-  save(root, manifest);
-  assert.equal(cli(root, false).status, 0);
-  const output = path.join(root, "NOTICE.txt");
-  const fresh = fs.readFileSync(output);
-  const timestamp = fs.statSync(output).mtimeMs;
-  assert.equal(cli(root).status, 0);
-  assert.equal(fs.statSync(output).mtimeMs, timestamp);
-  fs.writeFileSync(output, "stale\r\n");
-  assert.equal(cli(root).status, 1);
-  assert.equal(fs.readFileSync(output, "utf8"), "stale\r\n");
-  fs.writeFileSync(output, fresh);
-  manifest.components[0].texts[0].file = "missing";
-  save(root, manifest);
-  assert.equal(cli(root).status, 1);
-  assert.deepEqual(fs.readFileSync(output), fresh);
-  manifest.components[0].texts[0].file = "LICENSE";
-  save(root, manifest);
-  fs.unlinkSync(output);
-  assert.equal(cli(root).status, 1);
-  assert.equal(fs.existsSync(output), false);
-}));
-
 function zip(root: string, entries: Record<string, string>): string {
   const file = path.join(root, "test.nupkg");
   fs.rmSync(file, { force: true });
@@ -364,16 +342,6 @@ test("packed ZIP legal guard rejects missing stale duplicate directory and metad
   }
 }));
 
-test("legacy manifest contains the inventoried engine families and shipped source rights", () => {
-  const manifest = loadManifest();
-  assert.deepEqual(componentsFor(manifest, ["v8jsi.dll"]).map(c => c.id).sort(), [
-    "abseil", "asio", "dragonbox", "fast-float", "fdlibm", "fp16", "highway", "inspector-protocol", "jsi",
-    "llhttp", "node", "python-timsort", "rapidhash", "simdutf", "siphash", "strongtalk", "utf8-decoder", "v8", "v8-fp16-codegen", "zlib-v8",
-  ].sort());
-  assert.deepEqual(componentsFor(manifest, ["legacy-sources"]).map(c => c.id).sort(), ["jsi", "node"]);
-  for (const pkg of manifest.packages) assert.doesNotMatch(render(manifest, pkg.id), /\ufffd/);
-});
-
 test("RID notices are the exact unions of engines sandbox sources and embedded dependencies", () => {
   const manifest = loadManifest();
   const engine = ["abseil", "asio", "dragonbox", "fast-float", "fdlibm", "fp16", "highway",
@@ -406,12 +374,14 @@ test("RID notices are the exact unions of engines sandbox sources and embedded d
     } else expected = engine;
     assert.deepEqual(componentsFor(manifest, pkg.contents).map(c => c.id).sort(), expected.sort(), pkg.id);
     const notice = render(manifest, pkg.id);
+    assert.doesNotMatch(notice, /\ufffd/, pkg.id);
     assert.deepEqual(notice.split("\n").filter(line => line.startsWith("Component: ")).sort(),
       componentsFor(manifest, pkg.contents).map(c => `Component: ${c.name}`).sort(), pkg.id);
     assert.equal(fs.readFileSync(path.join(repoRoot, pkg.notice), "utf8"), notice, pkg.id);
     if (!pkg.contents.length) assert.match(notice, /contains no third-party code.*dependency package/);
   }
   assert.equal(manifest.packages.length, 12);
+  assert.deepEqual(componentsFor(manifest, ["legacy-sources"]).map(c => c.id).sort(), ["jsi", "node"]);
   assert.deepEqual(componentsFor(manifest, ["v8-sources"]).map(c => c.id).sort(), ["jsi", "node"]);
   assert.deepEqual(componentsFor(manifest, ["libnode-headers"]).map(c => c.id), ["node-runtime"]);
   assert.deepEqual(componentsFor(manifest, ["mkv8snapshot.exe"]), []);
@@ -440,7 +410,8 @@ test("binary membership guards reject every unknown staged implementation and wa
   checkPackageBinaries(["v8jsi2.dll"], id, repoRoot, message => warnings.push(message));
   assert.equal(warnings.length, 4);
   for (const name of ["unknown.dll", "sub/UNKNOWN.EXE", "nested\\other.DLL", "libnode.so"]) {
-    assert.throws(() => checkPackageBinaries(["v8jsi2.dll", name], id), /Unexpected binary/);
+    assert.throws(() => checkPackageBinaries(["v8jsi2.dll", name], id),
+      { message: `Unexpected binary ${path.posix.basename(name.replaceAll("\\", "/"))} in ${id}` });
   }
   assert.throws(() => checkPackageBinaries(["sbox.exe"], "Microsoft.JavaScript.V8.win-x86"), /Unexpected binary sbox\.exe/);
   assert.throws(() => checkPackageBinaries(["v8jsi2sb.dll"], "Microsoft.JavaScript.V8.win-x86"), /Unexpected binary/);
@@ -451,6 +422,14 @@ test("binary membership guards reject every unknown staged implementation and wa
     checkPackageBinaries([binary, "include/header.h"], `Microsoft.JavaScript.LibNode.${rid}`, repoRoot, message => assert.fail(message));
   }
 });
+
+test("packed archive binary guard rejects an unlisted binary with its original name", () => fixture((root, manifest) => {
+  save(root, manifest);
+  const entries = { "native/v8jsi.dll": "", "native/v8jsi2.dll": "" };
+  checkPackageBinaries(readPackage(zip(root, entries)).files, "Test", root, message => assert.fail(message));
+  assert.throws(() => checkPackageBinaries(readPackage(zip(root, { ...entries, "native/Unlisted.DLL": "" })).files, "Test", root),
+    { message: "Unexpected binary Unlisted.DLL in Test" });
+}));
 
 test("LibNode packages require Node's LICENSE while V8 packages require the repository LICENSE", () => fixture((root, manifest) => {
   fs.mkdirSync(path.join(root, "deps/nodejs"), { recursive: true });
@@ -475,24 +454,35 @@ test("LibNode packages require Node's LICENSE while V8 packages require the repo
   }
 }));
 
-test("notice CLI checks every family output without rewriting stale or missing files", () => fixture((root, manifest) => {
+test("notice CLI checks every family output without writing fresh stale missing or invalid files", () => fixture((root, manifest) => {
   // Tiny texts with the production output paths exercise all twelve outputs without a large fixture.
   manifest.packages = loadManifest().packages.map(pkg => ({ ...pkg, contents: manifest.packages[0].contents }));
   save(root, manifest);
   assert.equal(cli(root, false).status, 0);
+  const outputs = manifest.packages.map(pkg => ({ ...pkg, file: path.join(root, pkg.notice) }));
+  const originals = outputs.map(pkg => fs.readFileSync(pkg.file));
+  const timestamps = outputs.map(pkg => fs.statSync(pkg.file).mtimeMs);
   assert.equal(cli(root).status, 0);
-  for (const pkg of manifest.packages) {
-    const file = path.join(root, pkg.notice);
-    const original = fs.readFileSync(file);
-    fs.writeFileSync(file, "stale");
+  outputs.forEach((pkg, index) => assert.equal(fs.statSync(pkg.file).mtimeMs, timestamps[index], pkg.id));
+  // Batch mutations retain per-output diagnostics while checking the CLI's complete traversal.
+  for (const missing of [false, true]) {
+    for (const pkg of outputs) {
+      if (missing) fs.unlinkSync(pkg.file);
+      else fs.writeFileSync(pkg.file, "stale\r\n");
+    }
     const result = cli(root);
-    assert.equal(result.status, 1, pkg.id);
-    assert.ok(result.stderr.includes(`${pkg.notice} is STALE`));
-    assert.equal(fs.readFileSync(file, "utf8"), "stale");
-    fs.unlinkSync(file);
-    assert.equal(cli(root).status, 1, pkg.id);
-    assert.equal(fs.existsSync(file), false);
-    fs.writeFileSync(file, original);
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    for (const pkg of outputs) {
+      assert.ok(result.stderr.includes(`${pkg.notice} is STALE`), pkg.id);
+      if (missing) assert.equal(fs.existsSync(pkg.file), false, pkg.id);
+      else assert.equal(fs.readFileSync(pkg.file, "utf8"), "stale\r\n", pkg.id);
+    }
   }
+  outputs.forEach((pkg, index) => fs.writeFileSync(pkg.file, originals[index]));
   assert.equal(cli(root).status, 0);
+  manifest.components[0].texts[0].file = "missing";
+  save(root, manifest);
+  const invalid = cli(root);
+  assert.equal(invalid.status, 1, invalid.stdout + invalid.stderr);
+  outputs.forEach((pkg, index) => assert.deepEqual(fs.readFileSync(pkg.file), originals[index], pkg.id));
 }));

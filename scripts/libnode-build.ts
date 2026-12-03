@@ -749,7 +749,6 @@ function pack(stageRoot: string, outputDir: string): void {
     const ridDir = path.join(staging, "build", "native", rid);
     ensureDir(ridDir);
     const stageDir = path.join(stageRoot, rid);
-    checkPackageBinaries(fs.readdirSync(stageDir, { recursive: true }).map(String), `${packageId}.${rid}`);
     const libraryName = packageLibraryName(rid);
     fs.copyFileSync(path.join(stageDir, libraryName), path.join(ridDir, libraryName));
     if (rid.startsWith("win-")) {
