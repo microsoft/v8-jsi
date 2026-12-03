@@ -61,7 +61,7 @@ and other flags. To ship one blob to x64 hosts with or without shadow stacks:
 1. Use the packaged x64 tool with the **exact target engine DLL**:
 
    ```powershell
-   mkv8snapshot.exe --engine v8jsi2.dll --builder builder.js --out startup.bin --cet-compatible
+   .\mkv8snapshot.exe --engine v8jsi2.dll --builder builder.js --out startup.bin --cet-compatible
    ```
 
    The DLL is alongside the tool, or selected with `--engine-dir`. For example,
@@ -84,6 +84,9 @@ and other flags. To ship one blob to x64 hosts with or without shadow stacks:
    `argv[0]` is the program name, not a flag. This process-global setting also
    applies before the legacy `makeV8Runtime` path, which has no CET option in
    `V8RuntimeArgs`. Match the builder's other flags, including jitless.
+   Setting `--cet-compatible` process-wide changes V8's flag hash, so code
+   caches and snapshot blobs made without it are rejected (and regenerated
+   where the host regenerates them); build blobs and caches with the same flags.
 
 3. Check the **trusted** blob with `v8_jsi_abi_snapshot_check`. Require
    `v8_jsi_abi_snapshot_compat_ok`, or choose an explicit fallback without the

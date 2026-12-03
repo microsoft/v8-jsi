@@ -472,7 +472,6 @@ function runTests(platform: string, configuration: string): void {
 }
 
 function runCetTests(outDir: string, sandbox: boolean, requireCet: boolean): void {
-  requireCet ||= process.env.CETRUN_REQUIRE_CET === "1";
   const cetEnv = { ...process.env };
   // Never re-add ambient CETRUN_* passthrough to strict CI evidence rows
   // (including nested node_lite launches); set their controls explicitly.

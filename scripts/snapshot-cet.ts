@@ -17,8 +17,7 @@ export function runSnapshotCetTests(
   for (const key of Object.keys(env)) {
     if (/^(CETRUN_|V8JSI_TEST_|GTEST_)/i.test(key)) delete env[key];
   }
-  if (cetAvailable || environment.CETRUN_REQUIRE_CET === "1") env.CETRUN_REQUIRE_CET = "1";
-  if (!cetAvailable && env.CETRUN_REQUIRE_CET) throw new Error("User CET is required for snapshot rows");
+  if (cetAvailable) env.CETRUN_REQUIRE_CET = "1";
   env.CETRUN_TIMEOUT_MS = "60000";
   const root = mkdtempSync(path.join(tmpdir(), "v8jsi-snapshot-cet-"));
   try {

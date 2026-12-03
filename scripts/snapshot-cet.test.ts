@@ -14,15 +14,6 @@ test("snapshot rows require the staged tool", () => {
   finally { rmSync(out, { recursive: true, force: true }); }
 });
 
-test("required snapshot rows fail without user CET before launching", () => {
-  const out = mkdtempSync(path.join(tmpdir(), "snapshot-required-"));
-  try {
-    writeFileSync(path.join(out, "mkv8snapshot.exe"), "");
-    assert.throws(() => runSnapshotCetTests(out, false, false, { CETRUN_REQUIRE_CET: "1" },
-      () => assert.fail("must not launch")), /User CET is required/);
-  } finally { rmSync(out, { recursive: true, force: true }); }
-});
-
 test("without user CET off snapshot rows pass without policy diagnostics and shadow-stack rows skip", (t) => {
   const out = mkdtempSync(path.join(tmpdir(), "snapshot-no-cet-"));
   const messages: string[] = [];
