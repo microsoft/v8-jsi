@@ -162,6 +162,30 @@ the API, compiler phase, or default that our patch originally extended.
   each crate's own dev/test graph, and Cargo builds `node_crates` from
   `deps/crates/Cargo.lock` only.
 
+## After-sync notice checklist
+
+Paths and commands below are relative to the v8-jsi repository root.
+
+- Review third-party membership and license texts in `scripts/notices/notices.json`.
+  Review the JS/Wasm bundles under `deps/nodejs/deps/` that Node embeds as
+  `internal/deps/*` modules (such as acorn, undici, minimatch, and amaro);
+  PDB source records do not cover these resources.
+- When Amaro changes, refresh `scripts/notices/texts/swc-wasm-crates.txt` from
+  the SWC source and `Cargo.lock` pinned by that Amaro version. Its header records
+  the revisions, lockfile hash, and `cargo tree` command for the Wasm runtime
+  closure. Update crate attributions, license texts, and manifest evidence.
+- When `deps/nodejs/deps/crates` changes, run
+  `cargo tree --locked -e normal,no-proc-macro --target <triple>` from that
+  directory for each supported LibNode target. Review the linked Temporal runtime
+  closure and refresh the manifest's `rust-*` entries and license references.
+- When GCC or Rust changes, review the runtime pieces retained in LibNode,
+  including platform-specific Rust dependencies. Update manifest membership and
+  evidence and `scripts/notices/texts/gcc-runtime.txt` or `rust-std.txt` as needed.
+- Run `node scripts/gen-notice.ts` and commit the manifest, text, and generated
+  NOTICE changes; `node scripts/gen-notice.ts --check` must pass.
+- Audit locally built Windows PDBs for shipped binaries with
+  `node scripts/source-link-check.ts --notices <pdb>...` (see AGENTS.md).
+
 ## When to call human
 
 - Upstream removed something we patched against (e.g. the `cctest` keyword

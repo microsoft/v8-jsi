@@ -26,6 +26,11 @@
 // --strict. Locally they are warnings: an incremental build after a commit
 // keeps the previous map, and uncommitted edits differ from Git.
 //
+// --notices also audits third-party component membership against
+// scripts/notices/notices.json using the same repository-relative source records.
+// The PDB filename identifies the binary; notice findings always fail.
+// Embedded resources and toolchain runtimes rely on manifest evidence instead.
+//
 //   node scripts/source-link-check.ts [--commit <sha>] [--strict] [--notices] <pdb>...
 
 import { execFileSync } from "node:child_process";
