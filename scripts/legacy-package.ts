@@ -7,6 +7,7 @@ import { execFileSync } from "node:child_process";
 import { repoRoot, dumpbinExportNames, findDumpbin } from "./build-common.ts";
 import { checkSourceLink, findPdbUtil } from "./source-link-check.ts";
 import { checkLegacyExports, checkLegacySources, normalizedHash, checkLegacyIdentity } from "./legacy-checks.ts";
+import { readPackage, checkPackedLegal } from "./notices.ts";
 
 const configurations = ["Release", "Debug"];
 const platforms = ["x64", "x86", "arm64"];
@@ -41,10 +42,8 @@ export function stageLegacy(output: string, destination: string, platform: strin
     fs.copyFileSync(path.join(repoRoot, file.path), dest);
   }
   fs.copyFileSync(path.join(repoRoot, "ReactNative.V8Jsi.Windows.targets"), path.join(destination, "build/native/ReactNative.V8Jsi.Windows.targets"));
-  fs.mkdirSync(path.join(destination, "license"), { recursive: true });
-  for (const file of ["LICENSE.jsi.md", "LICENSE.napi.md", "LICENSE.v8.md"]) {
-    fs.copyFileSync(path.join(repoRoot, file), path.join(destination, "license", file));
-  }
+  fs.copyFileSync(path.join(repoRoot, "LICENSE"), path.join(destination, "LICENSE"));
+  fs.copyFileSync(path.join(repoRoot, "scripts/nuget-legacy/NOTICE.txt"), path.join(destination, "NOTICE.txt"));
   console.log(`Staged ${platform} ${configuration}; symbols are separate from the package payload`);
 }
 
@@ -114,7 +113,9 @@ export function packLegacy(stage: string, output: string, diagnostic: boolean): 
     "-NoPackageAnalysis", "-NonInteractive"], { stdio: "inherit" });
   const pkg = path.join(output, `ReactNative.V8Jsi.Windows.${version}.nupkg`);
   if (fs.statSync(pkg).size >= 500 * 1024 * 1024) throw new Error("Legacy package exceeds 500 MiB");
-  const packedFiles = zipFiles(pkg);
+  const packed = readPackage(pkg);
+  checkPackedLegal(packed, "ReactNative.V8Jsi.Windows");
+  const packedFiles = packed.files;
   legacyCells(packedFiles, diagnostic);
   checkLegacyFileList(legacyPayloadFiles(packedFiles), files);
   console.log(`Packed ${pkg}${diagnostic ? " (diagnostic)" : ""}`);
@@ -130,7 +131,7 @@ export function expectedLegacyFiles(cells: readonly string[]): string[] {
   return [...manifest.files.filter((file: { packagePath?: string }) => file.packagePath)
     .map((file: { packagePath: string }) => file.packagePath),
     "build/native/ReactNative.V8Jsi.Windows.targets",
-    ...["LICENSE.jsi.md", "LICENSE.napi.md", "LICENSE.v8.md"].map(file => `license/${file}`),
+    "LICENSE", "NOTICE.txt",
     ...cells.flatMap(cell => ["v8jsi.dll", "v8jsi.dll.lib"].map(file => `lib/win32/${cell}/${file}`))];
 }
 
@@ -145,12 +146,6 @@ export function checkLegacyFileList(actual: readonly string[], expected: readonl
 export function legacyPayloadFiles(files: readonly string[]): string[] {
   return files.filter(file => !/^(?:_rels\/|package\/|\[Content_Types\]\.xml$|\.signature\.p7s$)/.test(file) &&
     !/^[^/]+\.nuspec$/.test(file));
-}
-
-function zipFiles(file: string): string[] {
-  const escaped = path.resolve(file).replaceAll("'", "''");
-  return JSON.parse(execFileSync("pwsh", ["-NoProfile", "-Command",
-    `Add-Type -AssemblyName System.IO.Compression; $z = [IO.Compression.ZipFile]::OpenRead('${escaped}'); try { ConvertTo-Json -InputObject @($z.Entries | Where-Object { !$_.FullName.EndsWith('/') } | ForEach-Object { $_.FullName }) -Compress } finally { $z.Dispose() }`], { encoding: "utf8" }));
 }
 
 export function aggregateLegacy(inputs: readonly string[], destination: string): void {

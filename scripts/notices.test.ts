@@ -1,0 +1,263 @@
+// Copyright (c) Microsoft Corporation.
+// Licensed under the MIT license.
+
+import assert from "node:assert/strict";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { tmpdir } from "node:os";
+import { spawnSync, execFileSync } from "node:child_process";
+import { test } from "node:test";
+import { loadManifest, validate, componentsFor, render, sourceOwner, readPackage, checkPackedLegal } from "./notices.ts";
+import type { Manifest } from "./notices.ts";
+import { repoRoot } from "./build-common.ts";
+
+function fixture(action: (root: string, manifest: Manifest) => void): void {
+  const root = fs.mkdtempSync(path.join(tmpdir(), "notices-"));
+  const manifest: Manifest = {
+    aliases: { "@engines": ["v8jsi.dll", "v8jsi2.dll"] }, projectOwned: ["src/"], ignore: [],
+    components: [
+      { id: "z", name: "Zulu", license: "MIT", paths: ["deps/z/"], texts: [{ file: "LICENSE" }], in: ["@engines"] },
+      { id: "a", name: "alpha", license: "MIT", paths: ["src/jsi/"],
+        texts: [{ file: "excerpt", start: "BEGIN", end: "END" }], in: ["v8jsi.dll", "legacy-sources"] },
+    ],
+    packages: [
+      { id: "Test", notice: "NOTICE.txt", contents: ["@engines", "legacy-sources"] },
+      { id: "Meta", notice: "meta.txt", contents: [] },
+    ],
+  };
+  fs.mkdirSync(path.join(root, "scripts/notices"), { recursive: true });
+  fs.mkdirSync(path.join(root, "src/legacy"), { recursive: true });
+  fs.writeFileSync(path.join(root, "src/legacy/sources.json"), JSON.stringify({
+    files: [{ path: "src/jsi/jsi.h", packagePath: "build/jsi.h" }],
+  }));
+  fs.writeFileSync(path.join(root, "LICENSE"), "Copyright test\r\nMIT\r\n");
+  fs.writeFileSync(path.join(root, "excerpt"), "outside\r\nBEGIN attribution\r\nTerms\r\nEND\r\noutside\r\n");
+  try { action(root, manifest); } finally { fs.rmSync(root, { recursive: true, force: true }); }
+}
+const save = (root: string, manifest: Manifest) =>
+  fs.writeFileSync(path.join(root, "scripts/notices/notices.json"), JSON.stringify(manifest));
+const cli = (root: string, check = true) => spawnSync(process.execPath,
+  [path.join(repoRoot, "scripts/gen-notice.ts"), "--root", root, ...(check ? ["--check"] : [])],
+  { encoding: "utf8", timeout: 30000 });
+
+test("package unions expand aliases once and render excerpts in ordinal order with LF", () => fixture((root, manifest) => {
+  validate(manifest, root);
+  assert.deepEqual(componentsFor(manifest, ["@engines", "legacy-sources"]).map(c => c.id), ["a", "z"]);
+  const notice = render(manifest, "Test", root);
+  assert.ok(notice.indexOf("Component: alpha") < notice.indexOf("Component: Zulu"));
+  assert.equal((notice.match(/Component: alpha/g) ?? []).length, 1);
+  assert.ok(notice.includes("License: MIT\n"));
+  assert.ok(notice.includes("License file: excerpt (excerpt)\n\nBEGIN attribution\nTerms\nEND\n"));
+  assert.ok(!notice.includes("outside") && !notice.includes("\r"));
+  assert.match(render(manifest, "Meta", root), /no third-party code.*dependency package/);
+  assert.doesNotMatch(render(manifest, "Meta", root), /Component:/);
+  assert.throws(() => render(manifest, "Unknown", root), /Unknown package/);
+}));
+
+test("Windows-1252 license text preserves quotation marks in UTF-8 notices", () => fixture((root, manifest) => {
+  fs.writeFileSync(path.join(root, "license-1252"), Buffer.from('The \x93Software\x94 is provided \x93AS IS.\x94', "latin1"));
+  manifest.components[0].texts = [{ file: "license-1252", encoding: "windows-1252" }];
+  save(root, manifest);
+  const loaded = loadManifest(root);
+  assert.match(render(loaded, "Test", root), /The “Software” is provided “AS IS.”/);
+  assert.equal(cli(root, false).status, 0);
+  assert.doesNotMatch(fs.readFileSync(path.join(root, "NOTICE.txt"), "utf8"), /\ufffd/);
+  delete manifest.components[0].texts[0].encoding;
+  assert.throws(() => validate(manifest, root), /encoded data was not valid for encoding utf-8/);
+  fs.writeFileSync(path.join(root, "license-1252"), "\ufffd");
+  assert.throws(() => validate(manifest, root), /Replacement character in text/);
+}));
+
+test("manifest rejects invalid identities targets texts ownership and coverage", () => fixture((root, base) => {
+  // Each mutation isolates one schema or completeness rule with the same minimal valid manifest.
+  const cases: [string, RegExp, (m: Manifest) => void][] = [
+    ["duplicate component", /Invalid component: z/, m => m.components.push(structuredClone(m.components[0]))],
+    ["invalid id", /Invalid component: \.\.\/z/, m => m.components[0].id = "../z"],
+    ["empty name", /Invalid component: z/, m => m.components[0].name = ""],
+    ["empty license", /Invalid component: z/, m => m.components[0].license = ""],
+    ["alias cycle", /Invalid alias: @engines/, m => m.aliases["@engines"] = ["@engines"]],
+    ["empty alias", /Invalid alias: @empty/, m => m.aliases["@empty"] = []],
+    ["invalid alias name", /Invalid alias: engines/, m => m.aliases.engines = ["v8jsi.dll"]],
+    ["invalid aliases type", /Invalid manifest structure/, m => { m.aliases = 3 as unknown as Manifest["aliases"]; }],
+    ["duplicate alias member", /Invalid alias: @engines/, m => m.aliases["@engines"].push("v8jsi.dll")],
+    ["unknown membership", /Invalid membership: z/, m => m.components[0].in = ["unknown.dll"]],
+    ["empty membership", /Invalid membership: z/, m => m.components[0].in = []],
+    ["duplicate membership", /Invalid membership: z/, m => m.components[0].in = ["v8jsi.dll", "v8jsi.dll"]],
+    ["no provenance", /Missing paths\/evidence: z/, m => m.components[0].paths = []],
+    ["empty evidence", /Missing paths\/evidence: z/, m => m.components[0].evidence = ""],
+    ["no texts", /Missing texts: z/, m => m.components[0].texts = []],
+    ["missing file", /ENOENT.*missing/, m => m.components[0].texts = [{ file: "missing" }]],
+    ["traversal", /Invalid text: z/, m => m.components[0].texts = [{ file: "../LICENSE" }]],
+    ["absolute", /Invalid text: z/, m => m.components[0].texts = [{ file: "C:/LICENSE" }]],
+    ["invalid encoding", /Invalid text: z/, m => m.components[0].texts = [JSON.parse('{"file":"LICENSE","encoding":"unknown"}')]],
+    ["partial excerpt", /Invalid text: z/, m => m.components[0].texts = [{ file: "excerpt", start: "BEGIN" }]],
+    ["absent marker", /Missing excerpt markers: excerpt/, m => m.components[0].texts = [{ file: "excerpt", start: "missing", end: "END" }]],
+    ["reversed markers", /Missing excerpt markers: excerpt/, m => m.components[0].texts = [{ file: "excerpt", start: "END", end: "BEGIN" }]],
+    ["duplicate package", /Invalid package: Test/, m => m.packages.push(structuredClone(m.packages[0]))],
+    ["case duplicate package", /Invalid package: test/, m => m.packages[1].id = "test"],
+    ["invalid package id", /Invalid package: invalid id/, m => m.packages[1].id = "invalid id"],
+    ["duplicate output", /Invalid package: Meta/, m => m.packages[1].notice = "notice.TXT"],
+    ["unknown contents", /Invalid package: Test/, m => m.packages[0].contents = ["unknown"]],
+    ["uncovered target", /Uncovered target: sbox\.exe/, m => m.packages[0].contents.push("sbox.exe")],
+    ["unpackaged target", /Unpackaged target: sbox\.exe/, m => m.components[0].in.push("sbox.exe")],
+    ["ambiguous paths", /Invalid or ambiguous ownership paths/, m => m.projectOwned.push("SRC/JSI/")],
+    ["invalid ignore", /Invalid ignore rule/, m => m.ignore.push({ path: "deps/unused/", reason: "" })],
+    ["invalid path", /Invalid or ambiguous ownership paths/, m => m.projectOwned = ["../src/"]],
+  ];
+  for (const [name, error, mutate] of cases) {
+    const manifest = structuredClone(base);
+    mutate(manifest);
+    assert.throws(() => validate(manifest, root), error, name);
+  }
+  fs.writeFileSync(path.join(root, "empty"), "");
+  const empty = structuredClone(base);
+  empty.components[0].texts = [{ file: "empty" }];
+  assert.throws(() => validate(empty, root), /Empty text/);
+}));
+
+test("Apache components retain upstream NOTICE files", () => fixture((root, manifest) => {
+  fs.mkdirSync(path.join(root, "deps/z"), { recursive: true });
+  fs.writeFileSync(path.join(root, "deps/z/NOTICE"), "Upstream attribution\n");
+  manifest.components[0].license = "Apache-2.0";
+  assert.throws(() => validate(manifest, root), /Missing Apache NOTICE/);
+  manifest.components[0].texts.push({ file: "deps/z/NOTICE" });
+  validate(manifest, root);
+  assert.match(render(manifest, "Test", root), /Upstream attribution/);
+}));
+
+test("most specific ownership wins over broader project component and ignore rules and ties fail", () => fixture((_root, manifest) => {
+  manifest.components[1].paths!.push("src/inspector/llhttp", "deps/LIEF/");
+  manifest.ignore.push({ path: "deps/", reason: "Unlinked inputs" });
+  manifest.projectOwned.push("deps/LIEF/own/");
+  assert.equal(sourceOwner(manifest, "src/jsi/jsi.h"), manifest.components[1]);
+  assert.equal(sourceOwner(manifest, "src/inspector/llhttp.c"), manifest.components[1]);
+  assert.equal(sourceOwner(manifest, "deps/LIEF/third-party/a.h"), manifest.components[1]);
+  assert.equal(sourceOwner(manifest, "deps/LIEF/own/a.h"), "project");
+  assert.equal(sourceOwner(manifest, "deps/z/a.h"), manifest.components[0]);
+  assert.equal(sourceOwner(manifest, "deps/other/a.h"), "ignore");
+  assert.equal(sourceOwner(manifest, "other/a.h"), undefined);
+  assert.equal(sourceOwner(manifest, "other/src/jsi/jsi.h"), undefined);
+  assert.equal(sourceOwner(manifest, "deps/nodejs/deps/uv/src/x.c"), "ignore");
+  manifest.ignore.push({ path: "src/inspector/llhttp", reason: "conflicting" });
+  assert.throws(() => sourceOwner(manifest, "src/inspector/llhttp.c"), /Ambiguous/);
+}));
+
+test("legacy ownership leaves unlisted dependencies unmatched", () => {
+  const manifest = loadManifest();
+  assert.equal(sourceOwner(manifest, "deps/nodejs/deps/uv/src/x.c"), undefined);
+  assert.equal(sourceOwner(manifest, "deps/nodejs/deps/v8/third_party/unlisted/x.cc"), undefined);
+  assert.equal(sourceOwner(manifest, "deps/nodejs/deps/v8/src/objects/objects.cc"), manifest.components.find(c => c.id === "v8"));
+  assert.equal(sourceOwner(manifest, "deps/nodejs/deps/v8/include/v8.h"), manifest.components.find(c => c.id === "v8"));
+  assert.equal(sourceOwner(manifest, "deps/nodejs/deps/v8/third_party/dragonbox/src/x.cc"), manifest.components.find(c => c.id === "dragonbox"));
+});
+
+test("legacy source packages require the shipped-source manifest even through aliases", () => fixture((root, manifest) => {
+  fs.unlinkSync(path.join(root, "src/legacy/sources.json"));
+  assert.throws(() => validate(manifest, root), /Missing shipped-source manifest: src\/legacy\/sources\.json/);
+  manifest.aliases["@sources"] = ["legacy-sources"];
+  manifest.packages[0].contents = ["@engines", "@sources"];
+  assert.throws(() => validate(manifest, root), /Missing shipped-source manifest: src\/legacy\/sources\.json/);
+  manifest.components[1].in = ["v8jsi.dll"];
+  manifest.packages[0].contents = ["@engines"];
+  validate(manifest, root);
+}));
+
+test("shipped source coverage requires the selected owner's source membership", () => fixture((root, manifest) => {
+  fs.mkdirSync(path.join(root, "src/legacy"), { recursive: true });
+  fs.writeFileSync(path.join(root, "src/legacy/sources.json"), JSON.stringify({
+    files: [{ path: "src/jsi/jsi.h", packagePath: "build/jsi.h" }],
+  }));
+  validate(manifest, root);
+  manifest.components[1].in = ["v8jsi.dll"];
+  manifest.packages[0].contents = ["@engines"];
+  manifest.packages.push({ id: "Sources", notice: "sources.txt", contents: ["legacy-sources"] });
+  manifest.components[0].in.push("legacy-sources");
+  assert.throws(() => validate(manifest, root), /Uncovered shipped source/);
+}));
+
+test("notice CLI check returns fresh stale and invalid statuses without writing", () => fixture((root, manifest) => {
+  save(root, manifest);
+  assert.equal(cli(root, false).status, 0);
+  const output = path.join(root, "NOTICE.txt");
+  const fresh = fs.readFileSync(output);
+  const timestamp = fs.statSync(output).mtimeMs;
+  assert.equal(cli(root).status, 0);
+  assert.equal(fs.statSync(output).mtimeMs, timestamp);
+  fs.writeFileSync(output, "stale\r\n");
+  assert.equal(cli(root).status, 1);
+  assert.equal(fs.readFileSync(output, "utf8"), "stale\r\n");
+  fs.writeFileSync(output, fresh);
+  manifest.components[0].texts[0].file = "missing";
+  save(root, manifest);
+  assert.equal(cli(root).status, 1);
+  assert.deepEqual(fs.readFileSync(output), fresh);
+  manifest.components[0].texts[0].file = "LICENSE";
+  save(root, manifest);
+  fs.unlinkSync(output);
+  assert.equal(cli(root).status, 1);
+  assert.equal(fs.existsSync(output), false);
+}));
+
+function zip(root: string, entries: Record<string, string>): string {
+  const file = path.join(root, "test.nupkg");
+  fs.rmSync(file, { force: true });
+  const json = Buffer.from(JSON.stringify(entries)).toString("base64");
+  execFileSync("pwsh", ["-NoProfile", "-NonInteractive", "-Command", `
+    $ErrorActionPreference = 'Stop'
+    $entries = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${json}')) | ConvertFrom-Json -AsHashtable
+    $z = [IO.Compression.ZipFile]::Open('${file.replaceAll("'", "''")}', 'Create')
+    try { foreach ($name in $entries.Keys) {
+      $stream = $z.CreateEntry($name).Open()
+      try { $bytes = [Text.Encoding]::UTF8.GetBytes($entries[$name]); $stream.Write($bytes) } finally { $stream.Dispose() }
+    } } finally { $z.Dispose() }
+  `]);
+  return file;
+}
+test("packed ZIP legal guard rejects missing stale duplicate directory and metadata defects", () => fixture((root, manifest) => {
+  save(root, manifest);
+  fs.writeFileSync(path.join(root, "NOTICE.txt"), render(manifest, "Test", root));
+  const entries = {
+    LICENSE: fs.readFileSync(path.join(root, "LICENSE"), "utf8"),
+    "NOTICE.txt": fs.readFileSync(path.join(root, "NOTICE.txt"), "utf8"),
+    "Test.nuspec": `\ufeff<?xml version="1.0" encoding="utf-8"?>
+      <package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd"><metadata>
+      <id>Test</id><license type="expression">MIT</license><licenseUrl>https://licenses.nuget.org/MIT</licenseUrl>
+      <copyright>&#169; Microsoft Corporation. All rights reserved.</copyright></metadata></package>`,
+  };
+  const packed = readPackage(zip(root, entries));
+  assert.deepEqual(packed.files.sort(), ["LICENSE", "NOTICE.txt", "Test.nuspec"]);
+  assert.deepEqual(packed.texts.LICENSE, fs.readFileSync(path.join(root, "LICENSE")));
+  checkPackedLegal(packed, "Test", root);
+  // Separate malformed ZIPs exercise the actual archive/XML boundary, not just parsed objects.
+  const mutations: [RegExp, (e: Record<string, string>) => void][] = [
+    [/Missing, duplicate, or stale NOTICE\.txt/, e => { delete e["NOTICE.txt"]; }],
+    [/Missing, duplicate, or stale NOTICE\.txt/, e => { e["NOTICE.txt"] = "stale"; }],
+    [/Missing, duplicate, or stale LICENSE/, e => { delete e.LICENSE; }],
+    [/Missing, duplicate, or stale LICENSE/, e => { e.LICENSE = "stale"; }],
+    [/Duplicate legal entry: notice\.TXT/, e => { e["notice.TXT"] = e["NOTICE.txt"]; }],
+    [/Unexpected license\/ entry/, e => { e["LiCeNsE/"] = ""; }],
+    [/Unexpected license\/ entry/, e => { e["license/old.md"] = ""; }],
+    [/Invalid nuspec legal metadata/, e => { e["Other.nuspec"] = e["Test.nuspec"]; }],
+    [/Invalid nuspec legal metadata/, e => { e["Test.nuspec"] = e["Test.nuspec"].replace('type="expression"', 'type="file"'); }],
+    [/Invalid nuspec legal metadata/, e => { e["Test.nuspec"] = e["Test.nuspec"].replace(">MIT<", ">Apache-2.0<"); }],
+    [/Expected one nuspec copyright/, e => { e["Test.nuspec"] = e["Test.nuspec"].replace(/<copyright>.*?<\/copyright>/, ""); }],
+    [/Invalid nuspec legal metadata/, e => { e["Test.nuspec"] = e["Test.nuspec"].replace("https://licenses.nuget.org/MIT", "https://example.com"); }],
+    [/Invalid nuspec legal metadata/, e => { e["Test.nuspec"] = e["Test.nuspec"].replace("<id>Test</id>", "<id>Other</id>"); }],
+    [/Unexpected end of file while parsing Name/, e => { e["Test.nuspec"] = "<invalid"; }],
+  ];
+  for (const [error, mutate] of mutations) {
+    const broken = { ...entries };
+    mutate(broken);
+    assert.throws(() => checkPackedLegal(readPackage(zip(root, broken)), "Test", root), error);
+  }
+}));
+
+test("legacy manifest contains the inventoried engine families and shipped source rights", () => {
+  const manifest = loadManifest();
+  assert.deepEqual(componentsFor(manifest, ["v8jsi.dll"]).map(c => c.id).sort(), [
+    "abseil", "asio", "dragonbox", "fast-float", "fdlibm", "fp16", "highway", "inspector-protocol", "jsi",
+    "llhttp", "node", "python-timsort", "rapidhash", "simdutf", "siphash", "strongtalk", "utf8-decoder", "v8", "v8-fp16-codegen", "zlib-v8",
+  ].sort());
+  assert.deepEqual(componentsFor(manifest, ["legacy-sources"]).map(c => c.id).sort(), ["jsi", "node"]);
+  for (const pkg of manifest.packages) assert.doesNotMatch(render(manifest, pkg.id), /\ufffd/);
+});

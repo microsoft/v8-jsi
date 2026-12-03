@@ -1,0 +1,236 @@
+{
+  "aliases": {
+    "@engines": ["v8jsi.dll"]
+  },
+  "projectOwned": ["src/"],
+  "ignore": [],
+  "components": [
+    {
+      "id": "abseil",
+      "name": "Abseil",
+      "license": "Apache-2.0",
+      "paths": ["deps/nodejs/deps/v8/third_party/abseil-cpp/"],
+      "texts": [
+        { "file": "deps/nodejs/deps/v8/third_party/abseil-cpp/LICENSE" }
+      ],
+      "in": ["@engines"]
+    },
+    {
+      "id": "asio",
+      "name": "Asio",
+      "license": "BSL-1.0",
+      "paths": ["deps/asio/"],
+      "texts": [
+        { "file": "deps/asio/COPYING" },
+        { "file": "deps/asio/LICENSE_1_0.txt" }
+      ],
+      "in": ["@engines"]
+    },
+    {
+      "id": "dragonbox",
+      "name": "Dragonbox",
+      "license": "Apache-2.0 WITH LLVM-exception OR BSL-1.0",
+      "paths": ["deps/nodejs/deps/v8/third_party/dragonbox/"],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/v8/third_party/dragonbox/src/include/dragonbox/dragonbox.h",
+          "start": "// Copyright 2020-2025 Junekey Jeon",
+          "end": "// Copyright 2020-2025 Junekey Jeon"
+        },
+        { "file": "deps/nodejs/deps/v8/third_party/dragonbox/LICENSE-Apache2-LLVM" },
+        { "file": "deps/nodejs/deps/v8/third_party/dragonbox/LICENSE-Boost" }
+      ],
+      "in": ["@engines"]
+    },
+    {
+      "id": "fast-float",
+      "name": "fast_float",
+      "license": "MIT",
+      "paths": ["deps/nodejs/deps/v8/third_party/fast_float/"],
+      "texts": [
+        { "file": "deps/nodejs/deps/v8/third_party/fast_float/src/LICENSE-MIT" }
+      ],
+      "in": ["@engines"]
+    },
+    {
+      "id": "fdlibm",
+      "name": "fdlibm",
+      "license": "SunPro",
+      "paths": ["deps/nodejs/deps/v8/src/base/ieee754.cc"],
+      "texts": [
+        { "file": "deps/nodejs/deps/v8/LICENSE.fdlibm" }
+      ],
+      "evidence": "V8's ieee754 implementation incorporates fdlibm math routines.",
+      "in": ["@engines"]
+    },
+    {
+      "id": "fp16",
+      "name": "FP16",
+      "license": "MIT",
+      "paths": ["deps/nodejs/deps/v8/third_party/fp16/"],
+      "texts": [
+        { "file": "deps/nodejs/deps/v8/third_party/fp16/LICENSE" }
+      ],
+      "in": ["@engines"]
+    },
+    {
+      "id": "highway",
+      "name": "Highway",
+      "license": "Apache-2.0",
+      "paths": ["deps/nodejs/deps/v8/third_party/highway/"],
+      "texts": [
+        { "file": "deps/nodejs/deps/v8/third_party/highway/LICENSE" }
+      ],
+      "in": ["@engines"]
+    },
+    {
+      "id": "inspector-protocol",
+      "name": "inspector_protocol",
+      "license": "BSD-3-Clause",
+      "paths": ["deps/nodejs/deps/v8/third_party/inspector_protocol/"],
+      "texts": [
+        { "file": "deps/nodejs/deps/v8/third_party/inspector_protocol/LICENSE" }
+      ],
+      "in": ["@engines"]
+    },
+    {
+      "id": "jsi",
+      "name": "JSI (Meta/Hermes)",
+      "license": "MIT",
+      "paths": ["src/jsi/", "src/legacy/jsi/"],
+      "texts": [
+        { "file": "LICENSE.jsi.md" }
+      ],
+      "in": ["@engines", "legacy-sources"]
+    },
+    {
+      "id": "llhttp",
+      "name": "llhttp (inspector copy)",
+      "license": "MIT",
+      "paths": ["src/inspector/llhttp", "src/legacy/inspector/llhttp"],
+      "texts": [
+        { "file": "src/inspector/LICENSE_LLHTTP", "encoding": "windows-1252" }
+      ],
+      "in": ["@engines"]
+    },
+    {
+      "id": "node",
+      "name": "Node.js (Node-API and inspector)",
+      "license": "MIT",
+      "paths": [
+        "src/node-api/",
+        "src/inspector/",
+        "src/legacy/node-api/",
+        "src/legacy/inspector/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/LICENSE",
+          "start": "Node.js is licensed for use as follows:",
+          "end": "maintained libraries."
+        }
+      ],
+      "in": ["@engines", "legacy-sources"]
+    },
+    {
+      "id": "python-timsort",
+      "name": "Python (V8 TimSort)",
+      "license": "Python-2.0",
+      "paths": ["deps/nodejs/deps/v8/third_party/v8/builtins/"],
+      "texts": [
+        { "file": "deps/nodejs/deps/v8/third_party/v8/builtins/LICENSE" }
+      ],
+      "evidence": "V8's ArrayTimSort builtins incorporate Python-derived sorting code.",
+      "in": ["@engines"]
+    },
+    {
+      "id": "rapidhash",
+      "name": "rapidhash",
+      "license": "BSD-2-Clause",
+      "paths": ["deps/nodejs/deps/v8/third_party/rapidhash-v8/"],
+      "texts": [
+        { "file": "deps/nodejs/deps/v8/third_party/rapidhash-v8/LICENSE" }
+      ],
+      "in": ["@engines"]
+    },
+    {
+      "id": "simdutf",
+      "name": "simdutf",
+      "license": "MIT",
+      "paths": ["deps/nodejs/deps/v8/third_party/simdutf/"],
+      "texts": [
+        { "file": "deps/nodejs/deps/v8/third_party/simdutf/LICENSE" }
+      ],
+      "in": ["@engines"]
+    },
+    {
+      "id": "siphash",
+      "name": "SipHash",
+      "license": "CC0-1.0",
+      "paths": ["deps/nodejs/deps/v8/third_party/siphash/"],
+      "texts": [
+        { "file": "deps/nodejs/deps/v8/third_party/siphash/LICENSE" }
+      ],
+      "in": ["@engines"]
+    },
+    {
+      "id": "strongtalk",
+      "name": "Strongtalk",
+      "license": "BSD-3-Clause",
+      "texts": [
+        { "file": "deps/nodejs/deps/v8/LICENSE.strongtalk" }
+      ],
+      "evidence": "V8's assembler implementations derive from the Strongtalk assembler.",
+      "in": ["@engines"]
+    },
+    {
+      "id": "utf8-decoder",
+      "name": "utf8-decoder",
+      "license": "MIT",
+      "paths": ["deps/nodejs/deps/v8/third_party/utf8-decoder/"],
+      "texts": [
+        { "file": "deps/nodejs/deps/v8/third_party/utf8-decoder/LICENSE" }
+      ],
+      "in": ["@engines"]
+    },
+    {
+      "id": "v8",
+      "name": "V8",
+      "license": "BSD-3-Clause",
+      "paths": ["deps/nodejs/deps/v8/src/", "deps/nodejs/deps/v8/include/"],
+      "texts": [
+        { "file": "deps/nodejs/deps/v8/LICENSE" },
+        { "file": "deps/nodejs/deps/v8/LICENSE.v8" }
+      ],
+      "in": ["@engines"]
+    },
+    {
+      "id": "v8-fp16-codegen",
+      "name": "V8 FP16 code generation",
+      "license": "MIT",
+      "paths": ["deps/nodejs/deps/v8/third_party/v8/codegen/"],
+      "texts": [
+        { "file": "deps/nodejs/deps/v8/third_party/v8/codegen/LICENSE" }
+      ],
+      "evidence": "V8's half-conversion builtins derive from third_party/v8/codegen/fp16-inl.h.",
+      "in": ["@engines"]
+    },
+    {
+      "id": "zlib-v8",
+      "name": "zlib (V8 copy)",
+      "license": "Zlib",
+      "paths": ["deps/nodejs/deps/v8/third_party/zlib/"],
+      "texts": [
+        { "file": "deps/nodejs/deps/v8/third_party/zlib/LICENSE" }
+      ],
+      "in": ["@engines"]
+    }
+  ],
+  "packages": [
+    {
+      "id": "ReactNative.V8Jsi.Windows",
+      "notice": "scripts/nuget-legacy/NOTICE.txt",
+      "contents": ["v8jsi.dll", "legacy-sources"]
+    }
+  ]
+}

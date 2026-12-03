@@ -65,9 +65,13 @@ the API, compiler phase, or default that our patch originally extended.
 - **`v8jsi_source_link_json`** in configure.py: an absolute path to the
   generated SourceLink map used by our GYP linker options.
 - **Local metadata and licenses:** preserve `.syncignore`, these instructions,
-  the SQLite and fast_float license additions, and the Git-ignore exceptions
+  the SQLite, fast_float, and dragonbox license additions, and the Git-ignore exceptions
   that keep them trackable. Snapshot mode with `keepLocalDeletions` preserves
   pruning, but newly introduced build inputs still need explicit review.
+- **Dragonbox licenses:** preserve `deps/v8/third_party/dragonbox/LICENSE-Apache2-LLVM`
+  and `LICENSE-Boost`, copied byte-for-byte from jk-jeon/dragonbox revision
+  `6c7c925b571d54486b9ffae8d9d18a822801cbda`. Refresh them from the recorded
+  upstream revision when updating Dragonbox.
 - **No eMudhra roots:** `src/node_root_certs.h` and `tools/certdata.txt` omit
   "emSign Root CA - G1", which upstream still ships after removing the other
   eMudhra roots. Keep it removed when a sync touches either file.

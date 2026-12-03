@@ -5,7 +5,7 @@ import { test } from "node:test";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
-import { repoRoot } from "./build-common.ts";
+import { repoRoot, dumpbinExportNames } from "./build-common.ts";
 import { tmpdir } from "node:os";
 import { aggregateLegacy, expectedLegacyFiles, checkLegacyFileList, legacyCells,
   legacyPayloadFiles, checkLegacyPdbIdentity, checkLegacyDllIdentity, packLegacy, legacyVersionDetails } from "./legacy-package.ts";
@@ -76,14 +76,21 @@ test("symbol pairing requires matching GUID and age", () => {
   }
 });
 
-function resourceDll(root: string, name: string, version: string): string {
+function resourceDll(root: string, name: string, version: string, exports: string[] = []): string {
   const vswhere = path.join(process.env["ProgramFiles(x86)"]!, "Microsoft Visual Studio/Installer/vswhere.exe");
   const vs = execFileSync(vswhere, ["-latest", "-prerelease", "-products", "*", "-property", "installationPath"], { encoding: "utf8" }).trim();
   const config = path.join(root, name + ".json");
   fs.writeFileSync(config, JSON.stringify({ version }));
   execFileSync(process.execPath, [path.join(repoRoot, "src/generate_version_rc.ts"),
     "--config", config, "--output", path.join(root, name + ".rc")]);
-  const result = spawnSync(process.env.ComSpec!, ["/c", `call "${vs}\\VC\\Auxiliary\\Build\\vcvarsall.bat" x64 && rc /nologo ${name}.rc && link /nologo /dll /noentry /out:${name}.dll ${name}.res`], { cwd: root, encoding: "utf8", windowsVerbatimArguments: true });
+  if (exports.length) {
+    // All exports share one unused stub; packaging checks names, not engine behavior.
+    fs.writeFileSync(path.join(root, name + ".c"), "void fixture_stub(void) {}\n");
+    fs.writeFileSync(path.join(root, name + ".def"),
+      "EXPORTS\n" + exports.map(symbol => `${symbol}=fixture_stub`).join("\n"));
+  }
+  const compile = exports.length ? `cl /nologo /c /GS- /Zl ${name}.c && ` : "";
+  const result = spawnSync(process.env.ComSpec!, ["/c", `call "${vs}\\VC\\Auxiliary\\Build\\vcvarsall.bat" x64 && ${compile}rc /nologo ${name}.rc && link /nologo /dll /noentry /out:${name}.dll ${name}.res${exports.length ? ` ${name}.obj /def:${name}.def` : ""}`], { cwd: root, encoding: "utf8", windowsVerbatimArguments: true });
   assert.equal(result.status, 0, result.stdout + result.stderr);
   return path.join(root, name + ".dll");
 }
@@ -113,6 +120,27 @@ test("packing checks every cell version against the package version before invok
   assert.equal(fs.existsSync(output), false);
 }));
 
+test("packing rejects a stale legal entry in the actual NuGet archive", () => fixture((root, inputs) => {
+  const stage = inputs[cells.indexOf("Release/x64")];
+  const version = JSON.parse(fs.readFileSync(path.join(repoRoot, "config.json"), "utf8")).version;
+  const exports = JSON.parse(fs.readFileSync(path.join(repoRoot, "src/legacy/exports.json"), "utf8"));
+  const dll = resourceDll(root, "pack", version, [...exports.common, ...exports.platforms.x64]);
+  assert.deepEqual(dumpbinExportNames(dll).sort(), [...exports.common, ...exports.platforms.x64].sort());
+  fs.copyFileSync(dll, path.join(stage, "lib/win32/Release/x64/v8jsi.dll"));
+  const sources = JSON.parse(fs.readFileSync(path.join(repoRoot, "src/legacy/sources.json"), "utf8"));
+  for (const file of sources.files) {
+    if (file.packagePath) fs.copyFileSync(path.join(repoRoot, file.path), path.join(stage, file.packagePath));
+  }
+  fs.copyFileSync(path.join(repoRoot, "ReactNative.V8Jsi.Windows.targets"),
+    path.join(stage, "build/native/ReactNative.V8Jsi.Windows.targets"));
+  fs.copyFileSync(path.join(repoRoot, "LICENSE"), path.join(stage, "LICENSE"));
+  fs.copyFileSync(path.join(repoRoot, "scripts/nuget-legacy/NOTICE.txt"), path.join(stage, "NOTICE.txt"));
+  packLegacy(stage, path.join(root, "valid"), true);
+  fs.writeFileSync(path.join(stage, "NOTICE.txt"), "stale notice");
+  assert.throws(() => packLegacy(stage, path.join(root, "invalid"), true), /Missing, duplicate, or stale NOTICE\.txt/);
+  assert.ok(fs.existsSync(path.join(root, "invalid", `ReactNative.V8Jsi.Windows.${version}.nupkg`)));
+}));
+
 test("aggregation requires an explicit output directory", () => {
   const result = spawnSync(process.execPath, [path.join(repoRoot, "scripts/legacy-build.ts"), "--aggregate", "missing-cell"], { encoding: "utf8" });
   assert.notEqual(result.status, 0);
@@ -125,3 +153,32 @@ test("package version details follow the vendored V8 major and minor", () => {
     assert.throws(() => legacyVersionDetails(header), /Missing V8_/);
   }
 });
+
+test("legacy legal payload is root LICENSE and NOTICE with unchanged consumer metadata", () => fixture((root, inputs) => {
+  const expected = expectedLegacyFiles(cells);
+  assert.ok(expected.includes("LICENSE"));
+  assert.ok(expected.includes("NOTICE.txt"));
+  assert.equal(expected.filter(file => /^license\//i.test(file)).length, 0);
+  for (const input of inputs) {
+    fs.copyFileSync(path.join(repoRoot, "LICENSE"), path.join(input, "LICENSE"));
+    fs.copyFileSync(path.join(repoRoot, "scripts/nuget-legacy/NOTICE.txt"), path.join(input, "NOTICE.txt"));
+  }
+  const output = path.join(root, "legal");
+  aggregateLegacy(inputs, output);
+  assert.deepEqual(fs.readFileSync(path.join(output, "LICENSE")), fs.readFileSync(path.join(repoRoot, "LICENSE")));
+  const notice = fs.readFileSync(path.join(output, "NOTICE.txt"), "utf8");
+  assert.equal(notice, fs.readFileSync(path.join(repoRoot, "scripts/nuget-legacy/NOTICE.txt"), "utf8"));
+  assert.match(notice, /Component: Dragonbox\n/);
+  assert.equal(fs.statSync(path.join(output, "LICENSE")).isDirectory(), false);
+  const nuspec = fs.readFileSync(path.join(repoRoot, "ReactNative.V8Jsi.Windows.nuspec"), "utf8");
+  assert.match(nuspec, /packaging\/2013\/05\/nuspec.xsd/);
+  assert.match(nuspec, /<license type="expression">MIT<\/license>/);
+  assert.match(nuspec, /<licenseUrl>https:\/\/licenses.nuget.org\/MIT<\/licenseUrl>/);
+  assert.match(nuspec, /<copyright>&#169; Microsoft Corporation. All rights reserved.<\/copyright>/);
+  assert.match(nuspec, /<authors>Facebook, Google, Microsoft<\/authors>/);
+  assert.ok(nuspec.includes('<file src="$nugetroot$\\LICENSE" target="LICENSE" />'));
+  assert.ok(nuspec.includes('<file src="$nugetroot$\\NOTICE.txt" target="NOTICE.txt" />'));
+  assert.doesNotMatch(nuspec, /src="[^"]*\\license\\/i);
+  assert.ok(nuspec.includes('target="lib\\win32"'));
+  assert.ok(nuspec.includes('target="build"'));
+}));
