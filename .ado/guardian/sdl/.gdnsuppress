@@ -105,7 +105,7 @@
       "memberOf": [
         "default"
       ],
-      "justification": "The x64 snapshot tool intentionally links /CETCOMPAT:NO to create blobs for ordinary hosts. V8 includes the CET mode in the blob version tag; hosts with shadow stacks create matching blobs in-process. Scoped to the packaged tool scanned by CI; the x64 engine is not suppressed.",
+      "justification": "The x64 snapshot tool intentionally links /CETCOMPAT:NO so default blobs do not depend on host shadow-stack availability. V8 includes CET mode in the blob version tag; --cet-compatible explicitly creates code for shadow-stack hosts. Scoped to the packaged tool scanned by CI; the x64 engine is not suppressed.",
       "createdDate": "2026-11-20 19:25:26Z",
       "target": "out/pkg-staging/build/native/win-x64/mkv8snapshot.exe",
       "tool": "binskim",

@@ -36,7 +36,7 @@ test("runtime-only entry rejects missing and failing launchers without build inp
     mkdirSync(path.join(root, "scripts"));
     writeFileSync(path.join(root, "scripts/package.json"), '{"type":"module"}');
     // Copy product sources (not fixtures) to exercise a real sparse checkout without build inputs.
-    for (const file of ["build.ts", "build-common.ts", "source-link-check.ts", "cetrun.test.ts"]) {
+    for (const file of ["build.ts", "build-common.ts", "source-link-check.ts", "cetrun.test.ts", "snapshot-cet.ts"]) {
       copyFileSync(path.join(repoRoot, "scripts", file), path.join(root, "scripts", file));
     }
     const payload = path.join(root, "payload");

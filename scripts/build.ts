@@ -30,6 +30,7 @@ import {
   shouldDeferCetTests,
 } from "./build-common.ts";
 import { checkSourceLink, pdbOf } from "./source-link-check.ts";
+import { runSnapshotCetTests } from "./snapshot-cet.ts";
 
 // =============================================================================
 // Constants
@@ -471,6 +472,7 @@ function runTests(platform: string, configuration: string): void {
 }
 
 function runCetTests(outDir: string, sandbox: boolean, requireCet: boolean): void {
+  requireCet ||= process.env.CETRUN_REQUIRE_CET === "1";
   const cetEnv = { ...process.env };
   // Never re-add ambient CETRUN_* passthrough to strict CI evidence rows
   // (including nested node_lite launches); set their controls explicitly.
@@ -532,9 +534,10 @@ function runCetTests(outDir: string, sandbox: boolean, requireCet: boolean): voi
   console.log("\n=== Strict CET: per-child Node-API suite ===");
   passed = runCetSuite(path.join(outDir, "node_api_tests.exe"), ["--gtest_brief=1"],
     { ...cetEnv, V8JSI_TEST_CET: "strict" }) && passed;
+  runSnapshotCetTests(outDir, sandbox, cetAvailable, cetEnv);
   if (!passed) throw new Error("CET tests failed");
-  const summary = cetAvailable ? "Strict CET summary: JSI and Node-API rows passed" :
-    "Strict CET summary: JSI and Node-API rows SKIPPED (SKIP: user CET not available)";
+  const summary = cetAvailable ? "Strict CET summary: JSI, Node-API, and snapshot rows passed" :
+    "Strict CET summary: JSI, Node-API, and snapshot rows SKIPPED (SKIP: user CET not available)";
   console.log(summary);
   if (!cetAvailable) console.log(`##vso[task.logissue type=warning]${summary}`);
 }

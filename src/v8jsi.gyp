@@ -615,9 +615,9 @@
           },
         }],
         ['OS=="win" and target_arch=="x64"', {
-          # The blob's version tag includes CET mode: produce blobs for ordinary
-          # hosts. Shadow-stack hosts can create matching blobs in-process via
-          # the snapshot-create ABI. Override target_defaults' /CETCOMPAT.
+          # Keep the default blob independent of host shadow-stack availability.
+          # --cet-compatible explicitly selects compatible code generation.
+          # Override target_defaults' /CETCOMPAT.
           'msvs_settings': {
             'VCLinkerTool': { 'AdditionalOptions': [ '/CETCOMPAT:NO' ] },
           },
