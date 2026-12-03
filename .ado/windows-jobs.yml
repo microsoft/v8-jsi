@@ -456,6 +456,13 @@ extends:
               version: '24.x'
 
           - ${{ if eq(parameters.fakeBuild, false) }}:
+              # The legacy packaging test packs a real archive with NuGet;
+              # BinSkim also uses it to restore from the react-native-public ADO feed.
+            - task: NuGetToolInstaller@1
+              displayName: Install NuGet tools
+              inputs:
+                versionSpec: ">=4.6.0"
+
               # C ABI header gates, before the long builds so they fail fast.
               # x64 only: the checks cross-compile for x64, x86, and arm64. The
               # generated <lib>_stela.h files must be current, Stela's tests
@@ -513,13 +520,7 @@ extends:
                 displayName: Node.js root certificate check
                 workingDirectory: $(Build.SourcesDirectory)
 
-              # BinSkim (run by --check) installs from the react-native-public ADO
-              # feed; authenticate the NuGet client for that restore.
-            - task: NuGetToolInstaller@1
-              displayName: Install NuGet tools
-              inputs:
-                versionSpec: ">=4.6.0"
-
+              # Authenticate the NuGet client for BinSkim's feed restore.
             - task: NuGetAuthenticate@1
               displayName: Authenticate NuGet (BinSkim feed)
 
