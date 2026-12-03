@@ -60,13 +60,16 @@ function Run-Consumer([string]$Exe, [string[]]$Arguments, [string]$ExpectedFailu
     if (!$child.Start()) { throw 'Consumer did not start' }
     $stdout = $child.StandardOutput.ReadToEndAsync()
     $stderr = $child.StandardError.ReadToEndAsync()
-    $exited = $child.WaitForExit(60000)
-    if (!$exited) { Stop-Process -Id $child.Id; $child.WaitForExit() }
+    if (!$child.WaitForExit(60000)) {
+      # A consumer stuck in process exit can't be stopped and keeps its output pipes open.
+      try { $child.Kill() } catch { Write-Host "Could not stop the consumer: $($_.Exception.Message)" }
+      foreach ($stream in $stdout, $stderr) { if ($stream.Wait(10000)) { Write-Host $stream.Result -NoNewline } }
+      throw "Consumer timed out: $Exe $Arguments"
+    }
     $output = $stdout.GetAwaiter().GetResult()
     $errors = $stderr.GetAwaiter().GetResult()
     Write-Host $output -NoNewline
     Write-Host $errors -NoNewline
-    if (!$exited) { throw 'Consumer timed out' }
     if ($ExpectedFailureMessage) {
       if ($child.ExitCode -ne 1 -or !($errors -split '\r?\n' -contains $ExpectedFailureMessage)) {
         throw "Negative control did not report '$ExpectedFailureMessage' (exit $($child.ExitCode))"
