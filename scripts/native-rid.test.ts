@@ -71,7 +71,7 @@ test("pack CLI rejects stale pre-staged aggregator payload before packaging", ()
   const dir = mkdtempSync(path.join(os.tmpdir(), "v8jsi-pack-"));
   try {
     // Relocate the real CLI and its imports so local build outputs cannot mask the aggregator path.
-    for (const file of ["scripts/build.ts", "scripts/build-common.ts", "scripts/source-link-check.ts",
+    for (const file of ["scripts/build.ts", "scripts/build-common.ts", "scripts/source-link-check.ts", "scripts/notices.ts",
       "config.json", "src/public/v8jsi_names.h"]) {
       const dest = path.join(dir, file);
       mkdirSync(path.dirname(dest), { recursive: true });
@@ -98,7 +98,7 @@ for (const header of [undefined, "#define V8JSI_SB_DLL_NAME OTHER_NAME"]) {
   test(`help works but size checks reject a ${header === undefined ? "missing" : "malformed"} names header`, () => {
     const dir = mkdtempSync(path.join(os.tmpdir(), "v8jsi-help-"));
     try {
-      for (const file of ["build.ts", "build-common.ts", "source-link-check.ts"]) {
+      for (const file of ["build.ts", "build-common.ts", "source-link-check.ts", "notices.ts"]) {
         mkdirSync(path.join(dir, "scripts"), { recursive: true });
         copyFileSync(path.join(repoRoot, "scripts", file), path.join(dir, "scripts", file));
       }

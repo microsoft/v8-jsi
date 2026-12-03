@@ -30,6 +30,7 @@ import {
   shouldDeferCetTests,
 } from "./build-common.ts";
 import { checkSourceLink, pdbOf } from "./source-link-check.ts";
+import { checkPackageBinaries, checkPackedLegal, readPackage } from "./notices.ts";
 
 // =============================================================================
 // Constants
@@ -746,6 +747,7 @@ function packNuGet(outputPath: string, platforms: string[], configurations: stri
     const ridDir = path.join(pkgStagingPath, "build", "native", rid);
     if (platforms.map(platformToRid).includes(rid) || fs.existsSync(ridDir)) {
       checkV8JsiPayload(ridDir, names);
+      checkPackageBinaries(fs.readdirSync(ridDir, { recursive: true }).map(String), `Microsoft.JavaScript.V8.${rid}`);
     }
   }
 
@@ -866,7 +868,7 @@ function packNuGet(outputPath: string, platforms: string[], configurations: stri
   runStela(["baseline", "--config", stelaConfig, "--model", stelaModel, "--out", path.join(pkgStagingPath, "build", "native", "stela"), ...shippedStelaLibraries]);
 
   // Root assets (LICENSE, NOTICE.txt, README.md, _._ placeholder)
-  for (const file of ["LICENSE", "NOTICE.txt", "README.md", "_._"]) {
+  for (const file of ["LICENSE", "README.md", "_._", ...fs.readdirSync(nugetSourceDir).filter(file => /^NOTICE(?:\..+)?\.txt$/.test(file))]) {
     copyFile(file, nugetSourceDir, pkgStagingPath);
   }
 
@@ -952,7 +954,7 @@ function packNuGet(outputPath: string, platforms: string[], configurations: stri
     .split("\n")[0]
     .trim();
 
-  function packOne(nuspecFileName: string, extraProperties: string = ""): void {
+  function packOne(nuspecFileName: string, packageId: string, extraProperties: string = ""): void {
     const props =
       [
         `nugetroot=${pkgStagingPath}`,
@@ -969,12 +971,16 @@ function packNuGet(outputPath: string, platforms: string[], configurations: stri
       "-OutputDirectory",
       `"${pkgPath}"`,
     ]);
+    const packed = readPackage(path.join(pkgPath, `${packageId}.${version}.nupkg`));
+    checkPackedLegal(packed, packageId);
+    checkPackageBinaries(packed.files, packageId);
   }
 
   // Per-RID packages.
   for (const rid of stagedRids) {
     packOne(
       "Microsoft.JavaScript.V8.rid.nuspec",
+      `Microsoft.JavaScript.V8.${rid}`,
       `;rid=${rid};v8jsiName=${v8jsiName}`,
     );
   }
@@ -988,7 +994,7 @@ function packNuGet(outputPath: string, platforms: string[], configurations: stri
     ),
   );
   if (allRidsPresent) {
-    packOne("Microsoft.JavaScript.V8.nuspec");
+    packOne("Microsoft.JavaScript.V8.nuspec", "Microsoft.JavaScript.V8");
   } else {
     const missing = ALL_WINDOWS_RIDS.filter(
       (r) =>

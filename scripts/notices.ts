@@ -111,7 +111,9 @@ export function validate(manifest: Manifest, root = repoRoot): void {
         outputs.has(pkg.notice.toLowerCase()) || !membership(pkg.contents)) fail(`Invalid package: ${pkg?.id}`);
     packages.add(pkg.id.toLowerCase()); outputs.add(pkg.notice.toLowerCase());
     for (const target of expand(manifest, pkg.contents)) {
-      if (!manifest.components.some(component => expand(manifest, component.in).includes(target))) fail(`Uncovered target: ${target}`);
+      // The snapshot tool loads the engine dynamically and has no third-party implementation.
+      if (target !== "mkv8snapshot.exe" &&
+          !manifest.components.some(component => expand(manifest, component.in).includes(target))) fail(`Uncovered target: ${target}`);
     }
   }
   for (const component of manifest.components) {
@@ -168,6 +170,20 @@ export interface Package {
   texts: Record<string, Buffer>;
   metadata: Record<string, string>;
 }
+export function checkPackageBinaries(
+  files: readonly string[], packageId: string, root = repoRoot, warn: (message: string) => void = console.warn,
+): void {
+  const manifest = loadManifest(root);
+  const pkg = manifest.packages.find(pkg => pkg.id === packageId) ?? fail(`Unknown package: ${packageId}`);
+  const expected = expand(manifest, pkg.contents).filter(name => /\.(dll|exe|so|dylib)$/.test(name));
+  const actual = files.filter(file => /\.(dll|exe|so|dylib)$/i.test(file)).map(file => path.posix.basename(file.replaceAll("\\", "/")));
+  for (const file of actual) {
+    if (!expected.includes(file)) fail(`Unexpected binary ${file} in ${packageId}`);
+  }
+  for (const file of expected) {
+    if (!actual.includes(file)) warn(`Warning: ${packageId} is missing optional binary ${file}`);
+  }
+}
 export function readPackage(file: string): Package {
   const escaped = path.resolve(file).replaceAll("'", "''");
   const data = JSON.parse(execFileSync("pwsh", ["-NoProfile", "-NonInteractive", "-Command", `
@@ -195,7 +211,7 @@ export function readPackage(file: string): Package {
           }
         }
       }
-      @{ files = $files; texts = $texts; metadata = $metadata } | ConvertTo-Json -Compress
+      @{ files = $files; texts = $texts; metadata = $metadata } | ConvertTo-Json -Compress -EscapeHandling EscapeNonAscii
     } finally { $z.Dispose() }
   `], { encoding: "utf8", stdio: "pipe", maxBuffer: 8 * 1024 * 1024 }));
   return { ...data, texts: Object.fromEntries(Object.entries(data.texts as Record<string, string>)
@@ -205,7 +221,8 @@ export function readPackage(file: string): Package {
 export function checkPackedLegal(pkg: Package, packageId: string, root = repoRoot): void {
   const manifest = loadManifest(root);
   const notice = manifest.packages.find(item => item.id === packageId)?.notice ?? fail(`Unknown package: ${packageId}`);
-  for (const [name, source] of [["LICENSE", "LICENSE"], ["NOTICE.txt", notice]]) {
+  const license = /^Microsoft\.JavaScript\.LibNode(?:\.|$)/.test(packageId) ? "deps/nodejs/LICENSE" : "LICENSE";
+  for (const [name, source] of [["LICENSE", license], ["NOTICE.txt", notice]]) {
     const matches = pkg.files.filter(file => file.toLowerCase() === name.toLowerCase());
     if (matches.length !== 1 || matches[0] !== name ||
         !pkg.texts[name]?.equals(fs.readFileSync(path.join(root, source)))) fail(`Missing, duplicate, or stale ${name}`);

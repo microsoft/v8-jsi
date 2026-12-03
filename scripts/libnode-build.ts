@@ -43,6 +43,7 @@ import {
   vswhereExe,
 } from "./build-common.ts";
 import { checkSourceLink } from "./source-link-check.ts";
+import { checkPackageBinaries, checkPackedLegal, readPackage } from "./notices.ts";
 
 // =============================================================================
 // Constants
@@ -748,6 +749,7 @@ function pack(stageRoot: string, outputDir: string): void {
     const ridDir = path.join(staging, "build", "native", rid);
     ensureDir(ridDir);
     const stageDir = path.join(stageRoot, rid);
+    checkPackageBinaries(fs.readdirSync(stageDir, { recursive: true }).map(String), `${packageId}.${rid}`);
     const libraryName = packageLibraryName(rid);
     fs.copyFileSync(path.join(stageDir, libraryName), path.join(ridDir, libraryName));
     if (rid.startsWith("win-")) {
@@ -764,7 +766,7 @@ function pack(stageRoot: string, outputDir: string): void {
     `repoBranch=${gitValue("rev-parse --abbrev-ref HEAD")}`,
     `repoCommit=${gitValue("rev-parse HEAD")}`,
   ];
-  const packOne = (nuspec: string, extraProperties: string[] = []) => {
+  const packOne = (nuspec: string, id: string, extraProperties: string[] = []) => {
     run(`"${nuget}"`, [
       "pack",
       `"${path.join(staging, nuspec)}"`,
@@ -774,16 +776,19 @@ function pack(stageRoot: string, outputDir: string): void {
       `"${outputDir}"`,
       "-NonInteractive",
     ]);
+    const packed = readPackage(path.join(outputDir, `${id}.${version}.nupkg`));
+    checkPackedLegal(packed, id);
+    checkPackageBinaries(packed.files, id);
   };
 
   for (const rid of rids) {
-    packOne(`${packageId}.rid.nuspec`, [`rid=${rid}`, `libnodeName=${packageLibraryName(rid)}`]);
+    packOne(`${packageId}.rid.nuspec`, `${packageId}.${rid}`, [`rid=${rid}`, `libnodeName=${packageLibraryName(rid)}`]);
   }
   // The meta package depends on all platform packages; without all of them,
   // restoring it would fail.
   const missing = allRids.filter((rid) => !rids.includes(rid));
   if (missing.length === 0) {
-    packOne(`${packageId}.nuspec`);
+    packOne(`${packageId}.nuspec`, packageId);
   } else {
     console.log(`\nSkipping the ${packageId} meta package: not staged: ${missing.join(", ")}.`);
   }

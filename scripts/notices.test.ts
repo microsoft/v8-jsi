@@ -7,7 +7,7 @@ import * as path from "node:path";
 import { tmpdir } from "node:os";
 import { spawnSync, execFileSync } from "node:child_process";
 import { test } from "node:test";
-import { loadManifest, validate, componentsFor, render, sourceOwner, readPackage, checkPackedLegal } from "./notices.ts";
+import { loadManifest, validate, componentsFor, render, sourceOwner, readPackage, checkPackedLegal, checkPackageBinaries } from "./notices.ts";
 import type { Manifest } from "./notices.ts";
 import { repoRoot } from "./build-common.ts";
 
@@ -142,9 +142,10 @@ test("most specific ownership wins over broader project component and ignore rul
   assert.throws(() => sourceOwner(manifest, "src/inspector/llhttp.c"), /Ambiguous/);
 }));
 
-test("legacy ownership leaves unlisted dependencies unmatched", () => {
+test("engine ownership distinguishes LibNode dependencies from unlisted third parties", () => {
   const manifest = loadManifest();
-  assert.equal(sourceOwner(manifest, "deps/nodejs/deps/uv/src/x.c"), undefined);
+  assert.equal(sourceOwner(manifest, "deps/nodejs/deps/uv/src/x.c"), manifest.components.find(c => c.id === "uv"));
+  assert.ok(!componentsFor(manifest, ["v8jsi.dll"]).some(c => c.id === "uv"));
   assert.equal(sourceOwner(manifest, "deps/nodejs/deps/v8/third_party/unlisted/x.cc"), undefined);
   assert.equal(sourceOwner(manifest, "deps/nodejs/deps/v8/src/objects/objects.cc"), manifest.components.find(c => c.id === "v8"));
   assert.equal(sourceOwner(manifest, "deps/nodejs/deps/v8/include/v8.h"), manifest.components.find(c => c.id === "v8"));
@@ -163,10 +164,6 @@ test("legacy source packages require the shipped-source manifest even through al
 }));
 
 test("shipped source coverage requires the selected owner's source membership", () => fixture((root, manifest) => {
-  fs.mkdirSync(path.join(root, "src/legacy"), { recursive: true });
-  fs.writeFileSync(path.join(root, "src/legacy/sources.json"), JSON.stringify({
-    files: [{ path: "src/jsi/jsi.h", packagePath: "build/jsi.h" }],
-  }));
   validate(manifest, root);
   manifest.components[1].in = ["v8jsi.dll"];
   manifest.packages[0].contents = ["@engines"];
@@ -225,6 +222,7 @@ test("packed ZIP legal guard rejects missing stale duplicate directory and metad
       <copyright>&#169; Microsoft Corporation. All rights reserved.</copyright></metadata></package>`,
   };
   const packed = readPackage(zip(root, entries));
+  assert.equal(packed.metadata.copyright, "© Microsoft Corporation. All rights reserved.");
   assert.deepEqual(packed.files.sort(), ["LICENSE", "NOTICE.txt", "Test.nuspec"]);
   assert.deepEqual(packed.texts.LICENSE, fs.readFileSync(path.join(root, "LICENSE")));
   checkPackedLegal(packed, "Test", root);
@@ -261,3 +259,124 @@ test("legacy manifest contains the inventoried engine families and shipped sourc
   assert.deepEqual(componentsFor(manifest, ["legacy-sources"]).map(c => c.id).sort(), ["jsi", "node"]);
   for (const pkg of manifest.packages) assert.doesNotMatch(render(manifest, pkg.id), /\ufffd/);
 });
+
+test("RID notices are the exact unions of engines sandbox sources and embedded dependencies", () => {
+  const manifest = loadManifest();
+  const engine = ["abseil", "asio", "dragonbox", "fast-float", "fdlibm", "fp16", "highway",
+    "inspector-protocol", "jsi", "llhttp", "node", "python-timsort", "rapidhash", "simdutf",
+    "siphash", "strongtalk", "utf8-decoder", "v8", "v8-fp16-codegen", "zlib-v8"];
+  const sandbox = ["abseil-chromium", "boringssl", "chromium", "cityhash", "double-conversion",
+    "fiat", "partition-alloc", "perfetto", "simdutf-chromium", "zlib-chromium"];
+  const native = ["node-runtime", "ada", "brotli", "cares", "histogram", "icu", "inspector-protocol-node", "libffi",
+    "llhttp-node", "merve", "nbytes", "nghttp2", "openssl", "postject", "simdjson", "sqlite", "uv",
+    "uvwasi", "zlib-node", "zstd", "lief", "expected", "frozen", "spdlog", "utfcpp", "mbedtls",
+    "tf-psa", "span", "fmt", "sfparse", "xxhash"];
+  const temporal = ["calendrical-calculations", "core-maths", "diplomat-runtime", "icu-calendar",
+    "icu-calendar-data", "icu-collections", "icu-locale", "icu-locale-core", "icu-locale-data",
+    "icu-provider", "ixdtf", "libm", "litemap", "num-traits", "potential-utf", "resb", "serde",
+    "serde-core", "stable-deref-trait", "temporal-capi", "temporal-rs", "timezone-provider", "tinystr",
+    "utf8-iter", "writeable", "yoke", "zerofrom", "zerotrie", "zerovec", "zoneinfo64"].map(id => `rust-${id}`);
+  const embedded = ["acorn", "acorn-walk", "minimatch", "undici", "fetch", "amaro", "formdata-polyfill", "ws", "swc-wasm"];
+  const posix = ["rust-addr2line", "rust-gimli", "rust-memchr", "rust-object"];
+  // Every RID is checked independently so platform-only licenses cannot leak through a family union.
+  for (const pkg of manifest.packages) {
+    let expected: string[];
+    if (!pkg.contents.length) expected = [];
+    else if (pkg.id.startsWith("Microsoft.JavaScript.V8.")) {
+      expected = [...engine, "libcxx", ...(pkg.id.endsWith("x86") ? [] : sandbox)];
+    } else if (pkg.id.startsWith("Microsoft.JavaScript.LibNode.")) {
+      expected = [...engine.filter(id => !["asio", "jsi", "llhttp", "node"].includes(id)), ...native,
+        ...temporal, "rust-std", ...embedded,
+        ...(pkg.id.includes(".win-") ? [] : posix),
+        ...(pkg.id.includes(".linux-") ? ["gcc-runtime", "rust-miniz-oxide", "rust-adler2"] : [])];
+    } else expected = engine;
+    assert.deepEqual(componentsFor(manifest, pkg.contents).map(c => c.id).sort(), expected.sort(), pkg.id);
+    const notice = render(manifest, pkg.id);
+    assert.deepEqual(notice.split("\n").filter(line => line.startsWith("Component: ")).sort(),
+      componentsFor(manifest, pkg.contents).map(c => `Component: ${c.name}`).sort(), pkg.id);
+    assert.equal(fs.readFileSync(path.join(repoRoot, pkg.notice), "utf8"), notice, pkg.id);
+    if (!pkg.contents.length) assert.match(notice, /contains no third-party code.*dependency package/);
+  }
+  assert.equal(manifest.packages.length, 12);
+  assert.deepEqual(componentsFor(manifest, ["v8-sources"]).map(c => c.id).sort(), ["jsi", "node"]);
+  assert.deepEqual(componentsFor(manifest, ["libnode-headers"]).map(c => c.id), ["node-runtime"]);
+  assert.deepEqual(componentsFor(manifest, ["mkv8snapshot.exe"]), []);
+});
+
+test("SWC notice records the pinned Wasm runtime closure rather than the string-derived lower bound", () => {
+  const notice = fs.readFileSync(path.join(repoRoot, "scripts/notices/texts/swc-wasm-crates.txt"), "utf8");
+  assert.match(notice, /Amaro v1\.1\.11/);
+  assert.match(notice, /73f0f386da64fe432975183f9ccf28429b52638a/);
+  assert.match(notice, /Cargo\.lock SHA-256 \(LF file as published by upstream\): 66577eee2bb8381b9093f89ad20303983a15ae0a1751dedd88c878b9b77617a2/);
+  assert.equal((notice.match(/^Crate: /gm) ?? []).length, 127);
+  assert.match(notice, /Crate: smartstring 1\.0\.1\nLicense: MPL-2\.0\+/);
+  assert.match(notice, /smartstring source availability/);
+  assert.match(notice, /Crate: swc_ecma_transforms_typescript /);
+  assert.doesNotMatch(notice, /^Crate: (syn|quote|proc-macro2|wasm-bindgen-macro) /m);
+});
+
+test("binary membership guards reject every unknown staged implementation and warn for optional omissions", () => {
+  const warnings: string[] = [];
+  const id = "Microsoft.JavaScript.V8.win-x64";
+  checkPackageBinaries(["v8jsi2.dll", "v8sbhost.dll", "sbox.exe", "v8jsi2sb.dll", "mkv8snapshot.exe",
+    "v8jsi2.dll.pdb", "v8jsi2.dll.lib"], id, repoRoot, message => warnings.push(message));
+  assert.deepEqual(warnings, []);
+  checkPackageBinaries(["v8jsi2.dll"], id, repoRoot, message => warnings.push(message));
+  assert.equal(warnings.length, 4);
+  for (const name of ["unknown.dll", "sub/UNKNOWN.EXE", "nested\\other.DLL", "libnode.so"]) {
+    assert.throws(() => checkPackageBinaries(["v8jsi2.dll", name], id), /Unexpected binary/);
+  }
+  assert.throws(() => checkPackageBinaries(["sbox.exe"], "Microsoft.JavaScript.V8.win-x86"), /Unexpected binary sbox\.exe/);
+  assert.throws(() => checkPackageBinaries(["v8jsi2sb.dll"], "Microsoft.JavaScript.V8.win-x86"), /Unexpected binary/);
+  assert.throws(() => checkPackageBinaries(["libnode.dll"], "Microsoft.JavaScript.LibNode"), /Unexpected binary/);
+  assert.throws(() => checkPackageBinaries(["v8jsi2.dll"], "Unknown"), /Unknown package/);
+  checkPackageBinaries([], "Microsoft.JavaScript.V8", repoRoot, message => assert.fail(message));
+  for (const [rid, binary] of [["win-x64", "libnode.dll"], ["linux-x64", "libnode.so"], ["osx-arm64", "libnode.dylib"]]) {
+    checkPackageBinaries([binary, "include/header.h"], `Microsoft.JavaScript.LibNode.${rid}`, repoRoot, message => assert.fail(message));
+  }
+});
+
+test("LibNode packages require Node's LICENSE while V8 packages require the repository LICENSE", () => fixture((root, manifest) => {
+  fs.mkdirSync(path.join(root, "deps/nodejs"), { recursive: true });
+  fs.writeFileSync(path.join(root, "deps/nodejs/LICENSE"), "Node.js primary license\n");
+  // The same minimal archive exercises the meta and RID family-specific expectations.
+  for (const id of ["Microsoft.JavaScript.LibNode", "Microsoft.JavaScript.LibNode.win-x64", "Microsoft.JavaScript.V8"]) {
+    manifest.packages[0].id = id;
+    save(root, manifest);
+    fs.writeFileSync(path.join(root, "NOTICE.txt"), render(manifest, id, root));
+    const nodeLicense = id.startsWith("Microsoft.JavaScript.LibNode");
+    const entries = {
+      LICENSE: fs.readFileSync(path.join(root, nodeLicense ? "deps/nodejs/LICENSE" : "LICENSE"), "utf8"),
+      "NOTICE.txt": fs.readFileSync(path.join(root, "NOTICE.txt"), "utf8"),
+      "Test.nuspec": `<package><metadata><id>${id}</id><license type="expression">MIT</license>
+        <licenseUrl>https://licenses.nuget.org/MIT</licenseUrl>
+        <copyright>© Microsoft Corporation. All rights reserved.</copyright></metadata></package>`,
+    };
+    const packed = readPackage(zip(root, entries));
+    checkPackedLegal(packed, id, root);
+    entries.LICENSE = fs.readFileSync(path.join(root, nodeLicense ? "LICENSE" : "deps/nodejs/LICENSE"), "utf8");
+    assert.throws(() => checkPackedLegal(readPackage(zip(root, entries)), id, root), /stale LICENSE/);
+  }
+}));
+
+test("notice CLI checks every family output without rewriting stale or missing files", () => fixture((root, manifest) => {
+  // Tiny texts with the production output paths exercise all twelve outputs without a large fixture.
+  manifest.packages = loadManifest().packages.map(pkg => ({ ...pkg, contents: manifest.packages[0].contents }));
+  save(root, manifest);
+  assert.equal(cli(root, false).status, 0);
+  assert.equal(cli(root).status, 0);
+  for (const pkg of manifest.packages) {
+    const file = path.join(root, pkg.notice);
+    const original = fs.readFileSync(file);
+    fs.writeFileSync(file, "stale");
+    const result = cli(root);
+    assert.equal(result.status, 1, pkg.id);
+    assert.ok(result.stderr.includes(`${pkg.notice} is STALE`));
+    assert.equal(fs.readFileSync(file, "utf8"), "stale");
+    fs.unlinkSync(file);
+    assert.equal(cli(root).status, 1, pkg.id);
+    assert.equal(fs.existsSync(file), false);
+    fs.writeFileSync(file, original);
+  }
+  assert.equal(cli(root).status, 0);
+}));
