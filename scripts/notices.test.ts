@@ -7,9 +7,11 @@ import * as path from "node:path";
 import { tmpdir } from "node:os";
 import { spawnSync, execFileSync } from "node:child_process";
 import { test } from "node:test";
-import { loadManifest, validate, componentsFor, render, sourceOwner, readPackage, checkPackedLegal, checkPackageBinaries } from "./notices.ts";
+import { loadManifest, validate, componentsFor, render, sourceOwner, classifySources, binaryForPdb, auditBinary,
+  readPackage, checkPackedLegal, checkPackageBinaries } from "./notices.ts";
 import type { Manifest } from "./notices.ts";
 import { repoRoot } from "./build-common.ts";
+import { findPdbUtil } from "./source-link-check.ts";
 
 function fixture(action: (root: string, manifest: Manifest) => void): void {
   const root = fs.mkdtempSync(path.join(tmpdir(), "notices-"));
@@ -51,6 +53,8 @@ test("package unions expand aliases once and render excerpts in ordinal order wi
   assert.ok(!notice.includes("outside") && !notice.includes("\r"));
   assert.match(render(manifest, "Meta", root), /no third-party code.*dependency package/);
   assert.doesNotMatch(render(manifest, "Meta", root), /Component:/);
+  assert.equal(render(manifest, "Meta", root),
+    "This package contains no third-party code. Each dependency package carries its own notices.\n");
   assert.throws(() => render(manifest, "Unknown", root), /Unknown package/);
 }));
 
@@ -124,6 +128,116 @@ test("Apache components retain upstream NOTICE files", () => fixture((root, mani
   validate(manifest, root);
   assert.match(render(manifest, "Test", root), /Upstream attribution/);
 }));
+
+test("snapshot tools may be packaged without a third-party component", () => fixture((root, manifest) => {
+  manifest.packages[0].contents.push("mkv8snapshot.exe");
+  validate(manifest, root);
+  manifest.packages[0].contents.push("sbox.exe");
+  assert.throws(() => validate(manifest, root), /Uncovered target: sbox\.exe/);
+}));
+
+test("binary audits require linked membership and evidence and exempt documented non-PDB origins", () => fixture((_root, manifest) => {
+  const sources = ["deps\\z\\a.c", "src/jsi/a.h", "src/own.c", "other/own.c"];
+  assert.deepEqual(auditBinary(manifest, "v8jsi.dll.pdb", sources),
+    { binary: "v8jsi.dll", components: ["a", "z"], findings: [] });
+  assert.match(auditBinary(manifest, "v8jsi2.dll.pdb", sources).findings.join("\n"), /a: linked but not listed/);
+  assert.match(auditBinary(manifest, "v8jsi.dll.pdb", []).findings.join("\n"), /z: listed without evidence/);
+  manifest.components[0].evidence = "Generated implementation has no source records.";
+  assert.deepEqual(auditBinary(manifest, "v8jsi.dll.pdb", ["src/jsi/a.h"]),
+    { binary: "v8jsi.dll", components: ["a", "z"], findings: [] });
+  assert.deepEqual(classifySources(manifest, ["deps/new/a.c", "other/third_party/new/a.c"]).findings,
+    ["unlisted third-party source: deps/new/a.c", "unlisted third-party source: other/third_party/new/a.c"]);
+  manifest.projectOwned.push("deps/own/");
+  manifest.ignore.push({ path: "deps/unlinked/", reason: "No retained implementation" });
+  assert.deepEqual(classifySources(manifest, ["deps/own/a.c", "deps/unlinked/a.c"]),
+    { components: [], findings: [] });
+  manifest.ignore.push({ path: "deps/z/", reason: "Conflicting rule" });
+  assert.throws(() => auditBinary(manifest, "v8jsi.dll.pdb", sources), /Ambiguous ownership/);
+}));
+
+test("dragonbox removal and bogus binary membership fail the dependency evidence audit", () => {
+  const manifest = loadManifest();
+  const sources = ["deps/nodejs/deps/v8/third_party/dragonbox/src/include/dragonbox/dragonbox.h"];
+  const dragonbox = manifest.components.find(c => c.id === "dragonbox")!;
+  dragonbox.in = ["libnode.dll"];
+  assert.match(auditBinary(manifest, "v8jsi.dll.pdb", sources).findings.join("\n"), /dragonbox: linked but not listed/);
+  manifest.components = manifest.components.filter(c => c !== dragonbox);
+  assert.match(auditBinary(manifest, "v8jsi.dll.pdb", sources).findings.join("\n"), /unlisted third-party source: .*dragonbox/);
+  manifest.components.push({ ...dragonbox, id: "bogus", paths: ["deps/bogus/"], in: ["v8jsi.dll"] });
+  assert.match(auditBinary(manifest, "v8jsi.dll.pdb", sources).findings.join("\n"), /bogus: listed without evidence/);
+});
+
+test("PDB names select exact binaries or unique stems and reject unknown or ambiguous names", () => {
+  const manifest = loadManifest();
+  assert.equal(binaryForPdb(manifest, "dir\\V8JSI2.DLL.PDB"), "v8jsi2.dll");
+  assert.equal(binaryForPdb(manifest, "dir/libnode.pdb"), "libnode.dll");
+  assert.equal(binaryForPdb(manifest, "dir/mkv8snapshot.pdb"), "mkv8snapshot.exe");
+  assert.throws(() => binaryForPdb(manifest, "unknown.pdb"), /Unknown or ambiguous/);
+  assert.throws(() => binaryForPdb(manifest, "v8jsi2.dll"), /Unknown or ambiguous/);
+  manifest.packages[0].contents.push("v8jsi2.exe");
+  assert.throws(() => binaryForPdb(manifest, "v8jsi2.pdb"), /Unknown or ambiguous/);
+  assert.equal(binaryForPdb(manifest, "v8jsi2.dll.pdb"), "v8jsi2.dll");
+});
+
+test("Source Link notice auditing preserves strictness and excludes generated and foreign sources", () => {
+  const root = fs.mkdtempSync(path.join(tmpdir(), "source-link-"));
+  try {
+    const mapped = path.join(root, "mapped");
+    const pdb = path.join(root, "mkv8snapshot.exe.pdb");
+    const llvm = path.dirname(findPdbUtil());
+    const commit = execFileSync("git", ["-C", repoRoot, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+    const map = path.join(root, "map.json");
+    fs.writeFileSync(map, JSON.stringify({ documents: {
+      [mapped + "\\*"]: `https://raw.githubusercontent.com/microsoft/v8-jsi/${commit}/*`,
+    } }));
+    const build = (files: string[], withMap = true) => {
+      const objects = files.map((file, index) => {
+        const source = path.resolve(mapped, file), object = path.join(root, `${index}.obj`);
+        fs.mkdirSync(path.dirname(source), { recursive: true });
+        fs.writeFileSync(source, `int fixture${index}(void) { return ${index}; }\n`);
+        execFileSync(path.join(llvm, "clang-cl.exe"), ["/nologo", "/c", "/TC", "/Z7", "/Zl", "/GS-", `/Fo${object}`, source],
+          { stdio: "pipe" });
+        return object;
+      });
+      execFileSync(path.join(llvm, "lld-link.exe"), ["/dll", "/noentry", "/nodefaultlib", "/debug",
+        `/out:${path.join(root, "fixture.dll")}`, `/pdb:${pdb}`,
+        ...(withMap ? [`/pdbstream:sourcelink=${map}`] : []),
+        ...files.map((_file, index) => `/export:fixture${index}`), ...objects], { stdio: "pipe" });
+    };
+    const check = (...args: string[]) => spawnSync(process.execPath,
+      [path.join(repoRoot, "scripts/source-link-check.ts"), "--commit", commit, ...args, pdb],
+      { encoding: "utf8", timeout: 30000, env: { ...process.env, TF_BUILD: "false" } });
+    // Tiny compiled sources deliberately differ from Git to exercise the real checksum severity boundary.
+    build(["src/v8jsi.cpp", "deps/nodejs/out/generated.c", "deps/chromium/out/generated.c", "../toolchain/third_party/crt.c"]);
+    const local = check("--notices");
+    assert.equal(local.status, 0, local.stdout + local.stderr);
+    assert.match(local.stdout, /warn sources that differ from Git/);
+    assert.match(local.stdout, /notices: mkv8snapshot\.exe, 0 findings; components: \(none\)/);
+    const strict = check("--notices", "--strict");
+    assert.equal(strict.status, 1, strict.stdout + strict.stderr);
+    assert.match(strict.stdout, /FAIL sources that differ from Git/);
+    assert.equal(check("--strict").status, 1);
+    const stale = check("--commit", "0".repeat(40));
+    assert.equal(stale.status, 0, stale.stdout + stale.stderr);
+    assert.match(stale.stdout, /warn the map names commit/);
+    build(["deps/nodejs/deps/v8/third_party/dragonbox/src/include/dragonbox/dragonbox.h"]);
+    assert.equal(check().status, 0);
+    const linked = check("--notices");
+    assert.equal(linked.status, 1, linked.stdout + linked.stderr);
+    assert.match(linked.stdout, /dragonbox: linked but not listed/);
+    // Tracking and case failures remain unconditional, independent of notice auditing.
+    for (const file of ["src/untracked.c", "src/V8JSI.cpp"]) {
+      build([file]);
+      const result = check();
+      assert.equal(result.status, 1, result.stdout + result.stderr);
+      assert.match(result.stdout, /FAIL sources (not tracked in Git|whose case differs from Git)/);
+    }
+    build(["src/v8jsi.cpp"], false);
+    const missing = check("--notices");
+    assert.match(missing.stdout, /FAIL no Source Link map/);
+    assert.equal(missing.status, 1);
+  } finally { fs.rmSync(root, { recursive: true, force: true }); }
+});
 
 test("most specific ownership wins over broader project component and ignore rules and ties fail", () => fixture((_root, manifest) => {
   manifest.components[1].paths!.push("src/inspector/llhttp", "deps/LIEF/");
@@ -320,7 +434,9 @@ test("binary membership guards reject every unknown staged implementation and wa
   const id = "Microsoft.JavaScript.V8.win-x64";
   checkPackageBinaries(["v8jsi2.dll", "v8sbhost.dll", "sbox.exe", "v8jsi2sb.dll", "mkv8snapshot.exe",
     "v8jsi2.dll.pdb", "v8jsi2.dll.lib"], id, repoRoot, message => warnings.push(message));
-  assert.deepEqual(warnings, []);
+  assert.equal(warnings.length, 0);
+  checkPackageBinaries(["NATIVE\\V8JSI2.DLL", "V8SBHOST.DLL", "SBOX.EXE", "V8JSI2SB.DLL", "MKV8SNAPSHOT.EXE"],
+    id, repoRoot, message => assert.fail(message));
   checkPackageBinaries(["v8jsi2.dll"], id, repoRoot, message => warnings.push(message));
   assert.equal(warnings.length, 4);
   for (const name of ["unknown.dll", "sub/UNKNOWN.EXE", "nested\\other.DLL", "libnode.so"]) {

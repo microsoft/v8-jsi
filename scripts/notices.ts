@@ -138,6 +138,46 @@ export function componentsFor(manifest: Manifest, contents: readonly string[]): 
     .sort((a, b) => ordinal(a.name.toLowerCase(), b.name.toLowerCase()) || ordinal(a.id, b.id));
 }
 
+export function classifySources(manifest: Manifest, sources: readonly string[]): { components: Component[]; findings: string[] } {
+  const components = new Set<Component>(), findings: string[] = [];
+  for (const source of new Set(sources.map(source => source.replaceAll("\\", "/")))) {
+    const owner = sourceOwner(manifest, source);
+    if (owner && typeof owner !== "string") components.add(owner);
+    else if (!owner && /^deps\/|(?:^|\/)third_party\//i.test(source)) {
+      findings.push(`unlisted third-party source: ${source}`);
+    }
+  }
+  return { components: [...components], findings };
+}
+
+export function binaryForPdb(manifest: Manifest, pdb: string): string {
+  const name = path.posix.basename(pdb.replaceAll("\\", "/")).replace(/\.pdb$/i, "").toLowerCase();
+  const binaries = [...new Set(expand(manifest, manifest.packages.flatMap(pkg => pkg.contents))
+    .filter(target => /\.(dll|exe)$/i.test(target)))];
+  const candidates = binaries.filter(binary => binary.toLowerCase() === name ||
+    (!/\.(dll|exe)$/.test(name) && path.posix.parse(binary).name.toLowerCase() === name));
+  if (!/\.pdb$/i.test(pdb) || candidates.length !== 1) fail(`Unknown or ambiguous PDB binary: ${pdb}`);
+  return candidates[0];
+}
+
+export function auditBinary(manifest: Manifest, pdb: string, sources: readonly string[]): {
+  binary: string; components: string[]; findings: string[];
+} {
+  const binary = binaryForPdb(manifest, pdb);
+  const expected = componentsFor(manifest, [binary]);
+  const { components, findings } = classifySources(manifest, sources);
+  for (const component of components) {
+    if (!expected.includes(component)) findings.push(`${component.id}: linked but not listed for ${binary}`);
+  }
+  for (const component of expected) {
+    if (!component.evidence && !components.includes(component)) findings.push(`${component.id}: listed without evidence for ${binary}`);
+  }
+  return { binary, findings, components: [...new Set([
+    ...components.map(component => component.id),
+    ...expected.filter(component => component.evidence).map(component => component.id),
+  ])].sort(ordinal) };
+}
+
 export const HEADER = `NOTICES AND INFORMATION
 Do Not Translate or Localize
 
@@ -159,7 +199,7 @@ GNU Lesser General Public License.
 
 export function render(manifest: Manifest, packageId: string, root = repoRoot): string {
   const pkg = manifest.packages.find(pkg => pkg.id === packageId) ?? fail(`Unknown package: ${packageId}`);
-  if (!pkg.contents.length) return HEADER + "\nThis package contains no third-party code. Each dependency package carries its own notices.\n";
+  if (!pkg.contents.length) return "This package contains no third-party code. Each dependency package carries its own notices.\n";
   return HEADER + componentsFor(manifest, pkg.contents).map(component =>
     `\n${"-".repeat(78)}\n\nComponent: ${component.name}\nLicense: ${component.license}\n\n` +
     component.texts.map(text => `License file: ${text.file}${text.start === undefined ? "" : " (excerpt)"}\n\n${textAt(root, text).trimEnd()}\n`).join("\n")).join("");
@@ -175,8 +215,9 @@ export function checkPackageBinaries(
 ): void {
   const manifest = loadManifest(root);
   const pkg = manifest.packages.find(pkg => pkg.id === packageId) ?? fail(`Unknown package: ${packageId}`);
-  const expected = expand(manifest, pkg.contents).filter(name => /\.(dll|exe|so|dylib)$/.test(name));
-  const actual = files.filter(file => /\.(dll|exe|so|dylib)$/i.test(file)).map(file => path.posix.basename(file.replaceAll("\\", "/")));
+  const expected = expand(manifest, pkg.contents).filter(name => /\.(dll|exe|so|dylib)$/i.test(name)).map(name => name.toLowerCase());
+  const actual = files.filter(file => /\.(dll|exe|so|dylib)$/i.test(file))
+    .map(file => path.posix.basename(file.replaceAll("\\", "/")).toLowerCase());
   for (const file of actual) {
     if (!expected.includes(file)) fail(`Unexpected binary ${file} in ${packageId}`);
   }

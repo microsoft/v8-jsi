@@ -26,7 +26,7 @@
 // --strict. Locally they are warnings: an incremental build after a commit
 // keeps the previous map, and uncommitted edits differ from Git.
 //
-//   node scripts/source-link-check.ts [--commit <sha>] [--strict] <pdb>...
+//   node scripts/source-link-check.ts [--commit <sha>] [--strict] [--notices] <pdb>...
 
 import { execFileSync } from "node:child_process";
 import * as crypto from "node:crypto";
@@ -36,6 +36,8 @@ import * as path from "node:path";
 import { parseArgs } from "node:util";
 
 import { repoRoot, vswhereExe } from "./build-common.ts";
+import { auditBinary, loadManifest } from "./notices.ts";
+import type { Manifest } from "./notices.ts";
 
 const githubPrefix = "https://raw.githubusercontent.com/microsoft/v8-jsi/";
 
@@ -44,6 +46,8 @@ export interface SourceLinkOptions {
   commit?: string;
   // Fail, rather than warn, on a stale map commit or a checksum mismatch.
   strict?: boolean;
+  // Audit third-party component membership using the same PDB source records.
+  notices?: boolean;
 }
 
 interface PdbSource {
@@ -190,7 +194,7 @@ function report(kind: "error" | "warning", message: string, examples: string[]):
   if (examples.length > 5) console.log(`         ... and ${examples.length - 5} more`);
 }
 
-function checkPdb(pdbUtil: string, pdb: string, commit: string, strict: boolean): boolean {
+function checkPdb(pdbUtil: string, pdb: string, commit: string, strict: boolean, notices?: Manifest): boolean {
   console.log(`\n${pdb}`);
   if (!fs.existsSync(pdb)) {
     console.log("  FAIL the PDB doesn't exist");
@@ -235,6 +239,7 @@ function checkPdb(pdbUtil: string, pdb: string, commit: string, strict: boolean)
   const relativeChromium = new Set<string>();
   const generated = new Set<string>();
   const foreign = new Set<string>();
+  const noticeSources = new Set<string>();
   for (const source of readSources(pdbUtil, pdb)) {
     const lower = source.path.toLowerCase();
     if (lower.startsWith("o:\\")) {
@@ -251,6 +256,7 @@ function checkPdb(pdbUtil: string, pdb: string, commit: string, strict: boolean)
       continue;
     }
     const file = relative.replace(/\\/g, "/");
+    noticeSources.add(file);
     const trackedFile = tracked.get(file.toLowerCase());
     if (!trackedFile) notTracked.add(file);
     else if (trackedFile !== file) wrongCase.add(`${file} (Git: ${trackedFile})`);
@@ -285,6 +291,15 @@ function checkPdb(pdbUtil: string, pdb: string, commit: string, strict: boolean)
   strictOrWarn("sources built with CRLF line endings (Git has LF; check .gitattributes and core.autocrlf)", [...crlf]);
   strictOrWarn("sources that differ from Git", [...differs]);
   if (own.length === 0) fail("no sources under the repository root", [pdb]);
+  if (notices) {
+    try {
+      const audit = auditBinary(notices, pdb, [...noticeSources]);
+      console.log(`  notices: ${audit.binary}, ${audit.findings.length} findings; components: ${audit.components.join(", ") || "(none)"}`);
+      fail("third-party notices", audit.findings);
+    } catch (error) {
+      fail("third-party notices", [(error as Error).message]);
+    }
+  }
   if (!failed) console.log("  ok");
   return !failed;
 }
@@ -294,10 +309,11 @@ export function checkSourceLink(pdbs: string[], options: SourceLinkOptions = {})
   const pdbUtil = findPdbUtil();
   const commit = options.commit ?? git(["rev-parse", "HEAD"]).toString("utf-8").trim();
   const strict = options.strict ?? /^true$/i.test(process.env.TF_BUILD ?? "");
+  const notices = options.notices ? loadManifest() : undefined;
   console.log(`Source Link: commit ${commit}${strict ? " (strict)" : ""}`);
   let ok = true;
   for (const pdb of pdbs) {
-    if (!checkPdb(pdbUtil, pdb, commit, strict)) ok = false;
+    if (!checkPdb(pdbUtil, pdb, commit, strict, notices)) ok = false;
   }
   return ok;
 }
@@ -316,12 +332,13 @@ if (import.meta.filename === path.resolve(process.argv[1] ?? "")) {
     options: {
       commit: { type: "string" },
       strict: { type: "boolean" },
+      notices: { type: "boolean" },
     },
     allowPositionals: true,
   });
   if (positionals.length === 0) {
-    console.error("Usage: node scripts/source-link-check.ts [--commit <sha>] [--strict] <pdb>...");
+    console.error("Usage: node scripts/source-link-check.ts [--commit <sha>] [--strict] [--notices] <pdb>...");
     process.exit(2);
   }
-  process.exit(checkSourceLink(positionals, { commit: values.commit, strict: values.strict }) ? 0 : 1);
+  process.exit(checkSourceLink(positionals, { commit: values.commit, strict: values.strict, notices: values.notices }) ? 0 : 1);
 }

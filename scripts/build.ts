@@ -439,7 +439,7 @@ function runTests(platform: string, configuration: string): void {
   const pdbs = [pdbOf(engine)];
   const snapshotTool = path.join(buildOutputDir(configuration), "mkv8snapshot.exe");
   pdbs.push(pdbOf(snapshotTool)); // Required by the header gate above.
-  if (!checkSourceLink(pdbs)) {
+  if (!checkSourceLink(pdbs, { notices: true })) {
     console.error("Source Link check FAILED.");
     process.exit(1);
   }

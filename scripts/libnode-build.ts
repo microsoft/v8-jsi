@@ -520,7 +520,7 @@ async function runWindowsChecks(
   runStela(["check", library, "--config", stelaConfig]);
 
   console.log(`\n=== Source Link (${rid} ${configuration}) ===\n`);
-  if (!checkSourceLink([path.join(buildOutputDir(configuration), "libnode.pdb")])) failed = true;
+  if (!checkSourceLink([path.join(buildOutputDir(configuration), "libnode.pdb")], { notices: true })) failed = true;
 
   console.log(`\n=== BinSkim (${rid} ${configuration}) ===\n`);
   const binskim = await ensureBinSkimExe(toolsPath);

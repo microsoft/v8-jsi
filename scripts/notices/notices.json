@@ -25,7 +25,36 @@
     "deps/chromium/v8sbhost/",
     "deps/nodejs/src/node_embedding"
   ],
-  "ignore": [],
+  "ignore": [
+    {
+      "path": "deps/chromium/base/third_party/cityhash_v103/",
+      "reason": "No retained sections or live inline sites from this obsolete copy."
+    },
+    {
+      "path": "deps/chromium/base/third_party/superfasthash/",
+      "reason": "No retained sections or live inline sites."
+    },
+    {
+      "path": "deps/chromium/third_party/compiler-rt/src/lib/builtins/atomic.c",
+      "reason": "The atomic object has no retained sections."
+    },
+    {
+      "path": "deps/chromium/third_party/llvm-libc/src/src/__support/",
+      "reason": "libc++ charconv headers have no retained code or live inline sites from LLVM libc."
+    },
+    {
+      "path": "deps/chromium/third_party/re2/",
+      "reason": "Only the generic 11-byte operator-> string survives; no RE2 implementation is retained."
+    },
+    {
+      "path": "deps/nodejs/tools/msvs/pch/v8_pch.cc",
+      "reason": "Precompiled-header translation unit; included implementations are classified by their own paths."
+    },
+    {
+      "path": "deps/nodejs/tools/msvs/pch/node_pch.cc",
+      "reason": "Precompiled-header translation unit; included implementations are classified by their own paths."
+    }
+  ],
   "components": [
     {
       "id": "abseil",
@@ -648,7 +677,8 @@
       "name": "ICU",
       "license": "Unicode-3.0",
       "paths": [
-        "deps/nodejs/deps/icu-small/"
+        "deps/nodejs/deps/icu-small/",
+        "deps/nodejs/tools/icu/patches/"
       ],
       "texts": [
         {
@@ -763,7 +793,8 @@
       "name": "OpenSSL",
       "license": "Apache-2.0",
       "paths": [
-        "deps/nodejs/deps/openssl/openssl/"
+        "deps/nodejs/deps/openssl/openssl/",
+        "deps/nodejs/deps/openssl/config/archs/"
       ],
       "texts": [
         {

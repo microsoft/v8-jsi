@@ -187,7 +187,7 @@ function checkLegacySymbols(output: string): void {
   const pdb = path.join(output, "v8jsi.dll.pdb");
   checkLegacyPdbIdentity(execFileSync(findDumpbin(), ["/headers", path.join(output, "v8jsi.dll")], { encoding: "utf8" }),
     execFileSync(findPdbUtil(), ["dump", "--summary", pdb], { encoding: "utf8" }));
-  if (!checkSourceLink([pdb], { strict: true })) throw new Error("Legacy strict Source Link failed");
+  if (!checkSourceLink([pdb], { strict: true, notices: true })) throw new Error("Legacy strict Source Link failed");
 }
 
 export function checkLegacyDllIdentity(dll: string, version: string): void {
