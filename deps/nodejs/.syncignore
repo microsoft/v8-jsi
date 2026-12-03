@@ -185,6 +185,10 @@
 # report the packages they pin as if we shipped them.
 /deps/undici/src/package-lock.json
 /deps/minimatch/package-lock.json
+# Vendored crates' development lockfiles are not used by node_crates.
+# Keep deps/crates/Cargo.lock, which pins the actual Rust build dependencies.
+/deps/crates/vendor/syn-v2/Cargo.lock
+/deps/crates/vendor/icu_calendar-v2/Cargo.lock
 # NOTE: deps/merve/ stays — it has merve.gyp which node.gypi:230
 #   references as a libnode dep. Pruning it would break gyp configure
 #   even though merve never compiles in narrow mode.
