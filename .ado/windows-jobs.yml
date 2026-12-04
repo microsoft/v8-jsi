@@ -154,7 +154,7 @@ extends:
             $sha = $env:BUILD_SOURCEVERSION
             $main = $branch -ceq 'refs/heads/main'
             $state = if ($sign) { 'on' } else { 'off' }
-            $reason = if (-not $publish) { 'non-publishing pipeline' } elseif ($main) { 'main CI' } else { 'not the release branch' }
+            $reason = if (-not $publish) { 'non-publishing pipeline' } elseif ($main) { 'main CI' } else { 'not main' }
             $shortSha = $sha -replace '^(.{8}).*$', '$1'
             Write-Host "Code signing: $state ($branch at $shortSha): $reason"
             if ($sign -ne ($publish -and $main)) { throw 'Signing must be enabled exactly for main CI' }

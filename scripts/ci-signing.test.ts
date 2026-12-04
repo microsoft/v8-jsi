@@ -11,8 +11,10 @@ import { test } from "node:test";
 test("code signing requires publishing CI on main and a commit on origin/main", () => {
   const jobs = readFileSync(new URL("../.ado/windows-jobs.yml", import.meta.url), "utf8").replaceAll("\r\n", "\n");
   const script = jobs.match(/- pwsh: \|\n((?: {12}[^\n]*\n)+) {10}displayName: Signing policy\n/)![1];
+  // Git hooks can point git at their own repository regardless of cwd.
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.toUpperCase().startsWith("GIT_")));
   const cwd = mkdtempSync(path.join(tmpdir(), "ci-signing-"));
-  const options = { cwd, encoding: "utf8", timeout: 30_000 } as const;
+  const options = { cwd, encoding: "utf8", timeout: 30_000, env } as const;
   const git = (...args: string[]) => {
     const result = spawnSync("git", ["-c", "user.name=CI Test", "-c", "user.email=ci@example.invalid",
       "-c", "commit.gpgsign=false", ...args], options);
@@ -33,11 +35,12 @@ test("code signing requires publishing CI on main and a commit on origin/main", 
     const mainRef = "refs/heads/main", topicRef = "refs/heads/topic";
     const policy = /Signing must be enabled exactly for main CI/;
     const ancestry = /Cannot verify that the source commit is on origin\/main/;
-    // Cover both policy mismatches and git's distinct not-an-ancestor and missing-ref failures.
+    // Cover exact ref spelling, policy mismatches, and git's distinct ancestry failures.
     for (const [name, branch, sha, publish, sign, error] of [
       ["main ancestor", mainRef, ancestor, "True", "True", null],
       ["off-main commit", mainRef, topic, "True", "True", ancestry],
       ["signed topic", topicRef, ancestor, "True", "True", policy],
+      ["signed case-variant main", "refs/heads/Main", ancestor, "True", "True", policy],
       ["unsigned main CI", mainRef, ancestor, "True", "False", policy],
       ["unsigned topic CI", topicRef, topic, "True", "False", null],
       ["unsigned PR", "refs/pull/1/merge", topic, "False", "False", null],
@@ -47,7 +50,7 @@ test("code signing requires publishing CI on main and a commit on origin/main", 
       if (name === "missing main ref") git("update-ref", "-d", "refs/remotes/origin/main");
       const result = spawnSync("pwsh", ["-NoProfile", "-NonInteractive", "-Command", script], {
         ...options,
-        env: { ...process.env, SIGN: sign, IS_PUBLISH: publish, BUILD_SOURCEBRANCH: branch, BUILD_SOURCEVERSION: sha },
+        env: { ...env, SIGN: sign, IS_PUBLISH: publish, BUILD_SOURCEBRANCH: branch, BUILD_SOURCEVERSION: sha },
       });
       assert.ifError(result.error);
       assert.equal(result.status, error ? 1 : 0, `${name}: ${result.stderr}`);
