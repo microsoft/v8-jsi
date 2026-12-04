@@ -3,9 +3,8 @@ parameters:
   type: string
 - name: buildConfiguration
   type: string
-- name: isPublish
+- name: sign
   type: boolean
-  default: false
 
 steps:
 - template: /.ado/overlay-version-config.yml@self
@@ -21,7 +20,7 @@ steps:
     node scripts/legacy-build.ts --no-build --stage "$(Build.StagingDirectory)\out\pkg-staging" --platform ${{ parameters.buildPlatform }} --configuration ${{ lower(parameters.buildConfiguration) }}
   displayName: Stage legacy DLL, import library, and separate full PDB
   workingDirectory: $(Build.SourcesDirectory)
-- ${{ if parameters.isPublish }}:
+- ${{ if eq(parameters.sign, true) }}:
   - template: /.ado/templates/esrp-codesign-binaries.yml@self
     parameters:
       folderPath: $(Build.StagingDirectory)\out\pkg-staging
