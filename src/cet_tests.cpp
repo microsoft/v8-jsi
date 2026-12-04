@@ -3,6 +3,7 @@
 
 #include "jsi/test/testlib.h"
 #include "jsi_abi/v8_jsi_abi.h"
+#include "jsi_abi/JsiAbiRuntime.h"
 #include <cwchar>
 #include <thread>
 #include <algorithm>
@@ -13,6 +14,8 @@
 #include <iostream>
 #include <sstream>
 #include <string>
+#include <fstream>
+#include <iterator>
 #if defined(_WIN32) && defined(_M_X64)
 #include <intrin.h>
 #include <windows.h>
@@ -985,6 +988,18 @@ TEST(CetStartupFlags, SnapshotFirstOffMatchesExplicitOptOut) {
 TEST(CetStartupFlags, SnapshotFirstStrictMatchesExplicitOptIn) {
   CheckSnapshotFirstDefault(L"strict", L"--cet-compatible", "--cet-compatible");
 }
+TEST(CetStartupFlags, SnapshotCompatMatchesStrictAndDiffersFromOff) {
+  uint32_t off = 0, compat = 0, strict = 0;
+  CheckStartupFlags(L"off", L"", "--no-cet-compatible", L"SnapshotFirst", &off, true);
+  if (testing::Test::IsSkipped() || testing::Test::HasFatalFailure()) return;
+  CheckStartupFlags(L"compat", L"", "--cet-compatible", L"SnapshotFirst", &compat, true);
+  if (testing::Test::IsSkipped() || testing::Test::HasFatalFailure()) return;
+  CheckStartupFlags(L"strict", L"", "--cet-compatible", L"SnapshotFirst", &strict, true);
+  if (testing::Test::IsSkipped() || testing::Test::HasFatalFailure()) return;
+  EXPECT_EQ(compat, strict);
+  EXPECT_NE(off, strict);
+  std::cout << "snapshot-tags off=" << off << " compat=" << compat << " strict=" << strict << '\n';
+}
 TEST(CetStartupFlags, SnapshotBeforeRuntimeKeepsHostOverride) {
   CheckStartupFlags(L"off", L"--cet-compatible", "--cet-compatible", L"SnapshotFirst");
 }
@@ -1023,6 +1038,30 @@ TEST(CetShadowStack, SnapshotFirst) {
   EXPECT_EQ(v8_jsi_abi_set_v8_flags(&argc, argv, false), jsi_status_invalid_arg);
 }
 #endif
+
+TEST(CetShadowStack, SnapshotFromFile) {
+  if (!std::getenv("V8JSI_TEST_CET_CHILD"))
+    GTEST_SKIP() << "Requires an explicitly launched fresh child; custom snapshots cannot follow other runtimes";
+  const char* path = std::getenv("V8JSI_TEST_SNAPSHOT_BLOB");
+  ASSERT_TRUE(path && *path) << "V8JSI_TEST_SNAPSHOT_BLOB is required in explicit fixture mode";
+  std::ifstream input(path, std::ios::binary);
+  ASSERT_TRUE(input.is_open()) << path;
+  std::vector<uint8_t> blob{std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
+  ASSERT_FALSE(input.bad());
+  ASSERT_FALSE(blob.empty());
+  ASSERT_EQ(v8_jsi_abi_snapshot_check(blob.data(), blob.size()), v8_jsi_abi_snapshot_compat_ok);
+  auto runtime = jsi::abi::makeJsiAbiRuntime(
+      v8_jsi_abi_runtime_create,
+      [](void* data, jsi_config config) {
+        const auto& bytes = *static_cast<std::vector<uint8_t>*>(data);
+        return v8_jsi_abi_config_set_startup_snapshot(
+            config, bytes.data(), bytes.size(), nullptr, nullptr);
+      }, &blob);
+  const auto marker = runtime->global().getProperty(*runtime, "snapshotMarker");
+  ASSERT_TRUE(marker.isNumber());
+  ASSERT_EQ(marker.getNumber(), 42);
+  std::cout << "snapshot-file compatible; marker=42 before eval\n";
+}
 
 // Hand-assembled: (import "m" "s" (func (result i32))), f() = s() + 1.
 const char* kJspiModule = R"JS(

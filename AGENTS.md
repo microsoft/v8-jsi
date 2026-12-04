@@ -174,6 +174,10 @@ The per-child strict Node-API suite follows, without JSI V8 flags. The jitless
 sandbox engine runs its full JSI suite once under `off` and once under
 `strict`, plus its per-child strict Node-API suite once, not the normal-engine
 flag matrix.
+Snapshot rows build default and `--cet-compatible` blobs with `mkv8snapshot.exe`
+and load them in fresh `v8jsi_test.exe` children: normal-engine default/off,
+opted/compat, opted/strict, and opted/off with host `--cet-compatible`; the
+sandbox loads both blobs under off/compat/strict.
 
 ## Symbols and Source Link
 

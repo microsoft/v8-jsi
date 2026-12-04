@@ -11,7 +11,7 @@
 // — the blob is only loadable by an engine built identically. The same tool
 // therefore serves both engines; pick with --engine.
 //
-// This program has NO V8 or v8jsi link dependency: it resolves the two C exports
+// This program has NO V8 or v8jsi link dependency: it resolves the C exports
 // at runtime, so it is a tiny standalone executable.
 //
 // Usage:
@@ -19,6 +19,7 @@
 //                [--engine <dll>]        (default: v8jsi2sb.dll)
 //                [--engine-dir <dir>]    (default: this exe's directory)
 //                [--jitless | --no-jitless]
+//                [--cet-compatible]     (x64 only)
 //
 // --jitless forwards V8's --jitless to the snapshot creator so it matches a
 // jitless consumer (the Untrusted sandbox tier runs v8jsi2sb jitless). When not
@@ -44,6 +45,7 @@ using CreateSnapshotFn = int(__cdecl*)(
     uint8_t** out_data,
     size_t* out_size);
 using FreeSnapshotFn = void(__cdecl*)(uint8_t* data);
+using SetV8FlagsFn = int(__cdecl*)(size_t* argc, char** argv, bool remove_flags);
 
 std::wstring Widen(const std::string& s) {
   if (s.empty()) return std::wstring();
@@ -87,7 +89,12 @@ void Usage() {
       "Usage: mkv8snapshot --builder <file.js> --out <file.bin>\n"
       "                    [--engine <dll>]       (default v8jsi2sb.dll)\n"
       "                    [--engine-dir <dir>]   (default this exe's dir)\n"
-      "                    [--jitless | --no-jitless]\n");
+      "                    [--jitless | --no-jitless]\n"
+      "                    [--cet-compatible]     (x64 only)\n"
+      "  --cet-compatible creates code compatible with CET shadow stacks.\n"
+      "  Sandbox engines already use it; setting it again is harmless.\n"
+      "  Hosts without shadow stacks must also set --cet-compatible through\n"
+      "  v8_jsi_abi_set_v8_flags before V8 initializes to load this blob.\n");
 }
 
 } // namespace
@@ -95,6 +102,7 @@ void Usage() {
 int main(int argc, char** argv) {
   std::string builderPath, outPath, engineName = "v8jsi2sb.dll", engineDir;
   int jitlessOpt = -1; // -1 = derive from engine name
+  bool cetCompatible = false;
 
   for (int i = 1; i < argc; ++i) {
     std::string a = argv[i];
@@ -105,9 +113,17 @@ int main(int argc, char** argv) {
     else if (a == "--engine-dir") engineDir = next();
     else if (a == "--jitless") jitlessOpt = 1;
     else if (a == "--no-jitless") jitlessOpt = 0;
+    else if (a == "--cet-compatible") cetCompatible = true;
     else if (a == "-h" || a == "--help") { Usage(); return 0; }
     else { std::fprintf(stderr, "[mkv8snapshot] unknown arg: %s\n", a.c_str()); Usage(); return 2; }
   }
+
+#if !defined(_M_X64)
+  if (cetCompatible) {
+    std::fprintf(stderr, "[mkv8snapshot] --cet-compatible is x64-only\n");
+    return 2;
+  }
+#endif
 
   if (builderPath.empty() || outPath.empty()) {
     std::fprintf(stderr, "[mkv8snapshot] --builder and --out are required\n");
@@ -157,6 +173,23 @@ int main(int argc, char** argv) {
         "[mkv8snapshot] engine %ls does not export v8_jsi_abi_snapshot_create "
         "(rebuild the engine with snapshot support)\n", enginePath.c_str());
     return 5;
+  }
+
+  if (cetCompatible) {
+    auto setFlags = reinterpret_cast<SetV8FlagsFn>(
+        ::GetProcAddress(engine, "v8_jsi_abi_set_v8_flags"));
+    if (!setFlags) {
+      std::fprintf(stderr, "[mkv8snapshot] engine does not export v8_jsi_abi_set_v8_flags\n");
+      return 5;
+    }
+    char program[] = "mkv8snapshot", flag[] = "--cet-compatible";
+    char* flags[] = {program, flag};
+    size_t count = 2;
+    const int status = setFlags(&count, flags, false);
+    if (status != 0) {
+      std::fprintf(stderr, "[mkv8snapshot] --cet-compatible rejected (rc=%d)\n", status);
+      return 6;
+    }
   }
 
   std::fprintf(stderr,

@@ -5,6 +5,7 @@ param(
     [Parameter(Mandatory)][string] $Destination,
     [Parameter(Mandatory)][string] $Archive,
     [ValidateSet('Release', 'Debug')][string] $Configuration = 'Release',
+    [string] $PackagedTool,
     [switch] $Sandbox,
     [switch] $Legacy
 )
@@ -33,6 +34,19 @@ if ($MyInvocation.InvocationName -ne '.') {
         Copy-Required $node "$Destination/tooling/node.exe"
         $dst = "$Destination/deps/nodejs/out/$Configuration"
         $engine = if ($Sandbox) { 'v8jsi2sb.dll' } else { 'v8jsi2.dll' }
+        $tool = "$out/mkv8snapshot.exe"
+        $builtHash = (Get-FileHash -LiteralPath $tool -Algorithm SHA256).Hash
+        if ($PackagedTool) {
+            $packageHash = (Get-FileHash -LiteralPath $PackagedTool -Algorithm SHA256).Hash
+            if ($packageHash -ne $builtHash) { throw 'Packaged CET snapshot tool differs from the built tool' }
+            $tool = $PackagedTool
+            Write-Output "CET snapshot tool package/build SHA-256 match: $builtHash"
+        }
+        Copy-Required $tool "$dst/mkv8snapshot.exe"
+        if ((Get-FileHash -LiteralPath "$dst/mkv8snapshot.exe" -Algorithm SHA256).Hash -ne $builtHash) {
+            throw 'Staged CET snapshot tool hash mismatch'
+        }
+        Write-Output "CET snapshot tool staged SHA-256: $builtHash"
         foreach ($file in $engine, 'v8jsi_test.exe', 'node_api_tests.exe', 'node_lite.exe', 'cetrun.exe') {
             Copy-Required "$out/$file" "$dst/$file"
         }
