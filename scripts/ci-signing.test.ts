@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { devNull, tmpdir } from "node:os";
 import * as path from "node:path";
 import { test } from "node:test";
 
@@ -13,6 +13,9 @@ test("code signing requires publishing CI on main and a commit on origin/main", 
   const script = jobs.match(/- pwsh: \|\n((?: {12}[^\n]*\n)+) {10}displayName: Signing policy\n/)![1];
   // Git hooks can point git at their own repository regardless of cwd.
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.toUpperCase().startsWith("GIT_")));
+  env.GIT_CONFIG_NOSYSTEM = "1";
+  // Git for Windows accepts NUL, not Node's \\.\nul spelling.
+  env.GIT_CONFIG_GLOBAL = process.platform === "win32" ? "NUL" : devNull;
   const cwd = mkdtempSync(path.join(tmpdir(), "ci-signing-"));
   const options = { cwd, encoding: "utf8", timeout: 30_000, env } as const;
   const git = (...args: string[]) => {

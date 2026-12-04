@@ -3,6 +3,7 @@ parameters:
   - name: isPublish
     type: boolean
     default: false
+    # Sign binaries and packages and run signed-output checks; CI enables this only on main.
   - name: sign
     type: boolean
     default: false
