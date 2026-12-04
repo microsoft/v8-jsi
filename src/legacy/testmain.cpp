@@ -2,6 +2,7 @@
 // Licensed under the MIT license.
 #include <gtest/gtest.h>
 #include <jsi/jsi.h>
+#include <algorithm>
 #include <thread>
 #include "jsi/test/testlib.h"
 #include "node-api-jsi/ApiLoaders/V8Api.h"
@@ -134,6 +135,26 @@ struct QueuedTaskRunner : v8runtime::JSITaskRunner {
   std::vector<std::unique_ptr<v8runtime::JSITask>> tasks;
 };
 
+// Creates a host function while being released, which reenters the release queue.
+struct NestingCapture {
+  NestingCapture(Runtime &runtime, int &active, int &maxActive, int &destroyed)
+      : runtime(runtime), active(active), maxActive(maxActive), destroyed(destroyed) {}
+  ~NestingCapture() {
+    maxActive = std::max(maxActive, ++active);
+    Function::createFromHostFunction(
+        runtime,
+        PropNameID::forAscii(runtime, "nested"),
+        0,
+        [](Runtime &, const Value &, const Value *, size_t) { return Value::undefined(); });
+    --active;
+    ++destroyed;
+  }
+  Runtime &runtime;
+  int &active;
+  int &maxActive;
+  int &destroyed;
+};
+
 } // namespace
 
 TEST(HostProxyLifetime, CollectedCaptureMayReenterRuntime) {
@@ -262,6 +283,71 @@ TEST(HostProxyLifetime, UnforcedCollectionsReclaimProxies) {
   EXPECT_LT(0u, tasksRun);
   runtime.reset();
   ExpectAllReclaimed(*observer, baseline);
+}
+
+TEST(HostProxyLifetime, PostedTaskReleasesCollectedWrappers) {
+  auto observer = MakeLifetimeRuntime();
+  auto baseline = LifetimeSnapshot(*observer);
+  auto taskRunner = std::make_shared<QueuedTaskRunner>();
+  v8runtime::V8RuntimeArgs args;
+  args.flags.enableGCApi = true;
+  args.foreground_task_runner = taskRunner;
+  auto runtime = v8runtime::makeV8Runtime(std::move(args));
+  {
+    runtime->evaluateJavaScript(
+        std::make_shared<StringBuffer>(
+            "function churn() { for (let i = 0; i < 100; ++i) { globalThis.last = new Array(100000); } }"),
+        "churn.js");
+    auto churn = runtime->global().getPropertyAsFunction(*runtime, "churn");
+    {
+      auto module = Object::createFromHostObject(*runtime, std::make_shared<FunctionFactory>());
+      for (size_t i = 0; i != 1000; ++i) {
+        EXPECT_TRUE(module.getProperty(*runtime, "value").isObject());
+      }
+    }
+    taskRunner->runAll();
+    auto before = LifetimeSnapshot(*observer);
+    size_t tasksRun = 0;
+    bool reclaimed = false;
+    // Only JS allocations from here on: no host wrapper creation or explicit collection.
+    for (size_t i = 0; !reclaimed && i != 1000; ++i) {
+      churn.call(*runtime);
+      if (!taskRunner->tasks.empty()) {
+        EXPECT_EQ(before.trackersFreed, LifetimeSnapshot(*observer).trackersFreed);
+        tasksRun += taskRunner->runAll();
+        before = LifetimeSnapshot(*observer);
+        reclaimed = before.trackersFreed - baseline.trackersFreed == before.trackersAllocated - baseline.trackersAllocated;
+      }
+    }
+    EXPECT_LT(0u, tasksRun);
+    EXPECT_TRUE(reclaimed);
+    ExpectAllReclaimed(*observer, baseline);
+  }
+  runtime.reset();
+  ExpectAllReclaimed(*observer, baseline);
+}
+
+TEST(HostProxyLifetime, ReentrantCaptureBatchReleasesIteratively) {
+  auto observer = MakeLifetimeRuntime();
+  auto before = LifetimeSnapshot(*observer);
+  auto runtime = MakeLifetimeRuntime();
+  int active = 0;
+  int maxActive = 0;
+  int destroyed = 0;
+  constexpr int batchSize = 100;
+  for (int i = 0; i != batchSize; ++i) {
+    auto capture = std::make_shared<NestingCapture>(*runtime, active, maxActive, destroyed);
+    Function::createFromHostFunction(
+        *runtime,
+        PropNameID::forAscii(*runtime, "reentrant"),
+        0,
+        [capture](Runtime &, const Value &, const Value *, size_t) { return Value::undefined(); });
+  }
+  runtime->instrumentation().collectGarbage("reentrant capture batch");
+  EXPECT_EQ(batchSize, destroyed);
+  EXPECT_EQ(1, maxActive);
+  runtime.reset();
+  ExpectAllReclaimed(*observer, before);
 }
 
 TEST(HostProxyLifetime, CaptureMayDestroyAnotherRuntime) {

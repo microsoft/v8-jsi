@@ -132,6 +132,19 @@ void V8Runtime::ScheduleHostObjectRelease(HostObjectLifetimeTracker *tracker) no
 }
 
 void V8Runtime::ReleaseCollectedHostObjects() {
+  // Captures released below can reenter this function. Nested calls leave the
+  // queue to this loop, so a batch cannot recurse once per tracker.
+  if (releasing_host_objects_) return;
+  struct ReleaseScope {
+    bool &releasing;
+    explicit ReleaseScope(bool &releasing) noexcept : releasing(releasing) {
+      releasing = true;
+    }
+    ~ReleaseScope() {
+      releasing = false;
+    }
+  } releaseScope{releasing_host_objects_};
+
   host_object_release_posted_ = false;
   while (!collected_host_object_trackers_.empty()) {
     // Unlink before releasing captures: their destructors can reenter the runtime.

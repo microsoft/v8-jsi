@@ -963,6 +963,7 @@ class V8Runtime : public facebook::jsi::Runtime {
   // Trackers whose objects were collected, awaiting release outside the GC.
   HostObjectLifetimeTrackers collected_host_object_trackers_;
   bool host_object_release_posted_{false};
+  bool releasing_host_objects_{false};
 
   std::string desc_;
 
