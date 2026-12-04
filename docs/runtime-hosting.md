@@ -55,19 +55,63 @@ general stack-switching guard for arbitrary experimental V8 flags.
 
 ### Startup snapshots
 
-A snapshot blob's version tag includes V8's CET mode as well as other V8
-version/flag information. `mkv8snapshot.exe` intentionally runs without
-shadow stacks and produces blobs for ordinary hosts. With default flags,
-hosts with shadow stacks reject those blobs, including `/CETCOMPAT` hosts
-on CET-capable hardware where shadow stacks are enabled automatically.
-The engine prints an incompatible-snapshot warning to stderr and starts
-without the supplied snapshot; snapshot-initialized globals are unavailable.
+A snapshot blob's version tag includes V8's CET mode as well as its version
+and other flags. To ship one blob to x64 hosts with or without shadow stacks:
 
-Hosts with shadow stacks should create blobs in-process with
-`v8_jsi_abi_snapshot_create`, using the same engine and flags that will
-consume them. Use `v8_jsi_abi_snapshot_check` to validate a blob before use
-if the host needs its own fallback policy. Do not opt out of CET to load
-an ordinary-host blob in a shadow-stack process.
+1. Use the packaged x64 tool with the **exact target engine DLL**:
+
+   ```powershell
+   .\mkv8snapshot.exe --engine v8jsi2.dll --builder builder.js --out startup.bin --cet-compatible
+   ```
+
+   The DLL is alongside the tool, or selected with `--engine-dir`. For example,
+   `builder.js` can contain `globalThis.snapshotMarker = 41 + 1;`.
+
+2. Before V8 initializes, set `--cet-compatible` in every x64 host that may run
+   without shadow stacks. This must precede **any** runtime creation,
+   `v8_jsi_abi_snapshot_create`, or `v8_jsi_abi_snapshot_check` call:
+
+   ```cpp
+   char program[] = "snapshot-host";
+   char flag[] = "--cet-compatible";
+   char* argv[] = {program, flag};
+   size_t argc = 2;
+   if (v8_jsi_abi_set_v8_flags(&argc, argv, false) != jsi_status_ok) {
+     return 1;
+   }
+   ```
+
+   `argv[0]` is the program name, not a flag. This process-global setting also
+   applies before the legacy `makeV8Runtime` path, which has no CET option in
+   `V8RuntimeArgs`. Match the builder's other flags, including jitless.
+   Setting `--cet-compatible` process-wide changes V8's flag hash, so code
+   caches and snapshot blobs made without it are rejected (and regenerated
+   where the host regenerates them); build blobs and caches with the same flags.
+
+3. Check the **trusted** blob with `v8_jsi_abi_snapshot_check`. Require
+   `v8_jsi_abi_snapshot_compat_ok`, or choose an explicit fallback without the
+   blob. Compatibility is not authenticity: do not load untrusted snapshots.
+   Then supply the bytes through `v8_jsi_abi_config_set_startup_snapshot`
+   (or `V8RuntimeArgs::startupSnapshotBlob`), keeping them alive as required by
+   that API. Snapshot globals are available before evaluating any script.
+
+This recipe loads the same blob under off, compat, and strict shadow-stack
+policies. Compatible code generation can add cost on hosts without shadow
+stacks; the flag does not enable OS shadow stacks. The option is x64-only:
+x86 and ARM64 tools reject it with exit code 2. The x64 sandbox engine already
+uses compatible code, so passing the option is idempotent; use its matching
+`v8jsi2sb.dll` and jitless settings.
+
+The tool intentionally runs without shadow stacks. Without the option,
+normal-engine blobs retain their existing behavior: they are for hosts without
+shadow stacks and matching default flags. Shadow-stack hosts reject them,
+print an incompatible-snapshot warning to stderr, and start without the supplied
+snapshot; snapshot-initialized globals are unavailable. **Never disable CET to
+load a blob.**
+
+Alternatively, create the blob in-process with `v8_jsi_abi_snapshot_create`
+using the same engine and flags as its consumers. Set any host flags before
+creation, and check compatibility before loading in a fresh consuming process.
 
 ## Microtasks and promises
 

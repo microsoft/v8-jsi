@@ -31,6 +31,7 @@ import {
 } from "./build-common.ts";
 import { checkSourceLink, pdbOf } from "./source-link-check.ts";
 import { checkPackageBinaries, checkPackedLegal, readPackage } from "./notices.ts";
+import { runSnapshotCetTests } from "./snapshot-cet.ts";
 
 // =============================================================================
 // Constants
@@ -531,9 +532,10 @@ function runCetTests(outDir: string, sandbox: boolean, requireCet: boolean): voi
   console.log("\n=== Strict CET: per-child Node-API suite ===");
   passed = runCetSuite(path.join(outDir, "node_api_tests.exe"), ["--gtest_brief=1"],
     { ...cetEnv, V8JSI_TEST_CET: "strict" }) && passed;
+  runSnapshotCetTests(outDir, sandbox, cetAvailable, cetEnv);
   if (!passed) throw new Error("CET tests failed");
-  const summary = cetAvailable ? "Strict CET summary: JSI and Node-API rows passed" :
-    "Strict CET summary: JSI and Node-API rows SKIPPED (SKIP: user CET not available)";
+  const summary = cetAvailable ? "Strict CET summary: JSI, Node-API, and snapshot rows passed" :
+    "Strict CET summary: JSI, Node-API, and snapshot rows SKIPPED (SKIP: user CET not available)";
   console.log(summary);
   if (!cetAvailable) console.log(`##vso[task.logissue type=warning]${summary}`);
 }

@@ -314,9 +314,13 @@ extends:
 
           - ${{ if and(eq(matrix.BuildPlatform, 'x64'), eq(parameters.fakeBuild, false)) }}:
             - pwsh: |
+                $tool = @{}
+                if ('${{ matrix.BuildConfiguration }}' -eq 'Release') {
+                    $tool.PackagedTool = "$(Build.StagingDirectory)/out-new/pkg-staging/build/native/win-x64/mkv8snapshot.exe"
+                }
                 ./.ado/stage-cet-tests.ps1 -RepoRoot "$(Build.SourcesDirectory)" `
                     -Destination "$(Agent.TempDirectory)/cet-tests" -Configuration ${{ matrix.BuildConfiguration }} `
-                    -Archive "$(Build.StagingDirectory)/cet-tests/cet-tests.tar"
+                    -Archive "$(Build.StagingDirectory)/cet-tests/cet-tests.tar" @tool
               displayName: Stage x64 CET runtime payload
 
       # x64 build agents lack user-mode CET. When they have it, remove:
@@ -497,7 +501,7 @@ extends:
                   if ($LASTEXITCODE -ne 0) {
                     throw "Third-party notice tests FAILED (exit $LASTEXITCODE)"
                   }
-                  node --test scripts/nasm.test.ts scripts/install-prerequisites.test.ts scripts/cet-headers.test.ts scripts/cet-ci.test.ts scripts/legacy-checks.test.ts scripts/legacy-test-runner.test.ts scripts/legacy-package.test.ts scripts/legacy-targets.test.ts scripts/legacy-pipeline.test.ts
+                  node --test scripts/nasm.test.ts scripts/install-prerequisites.test.ts scripts/cet-headers.test.ts scripts/cet-ci.test.ts scripts/snapshot-cet.test.ts scripts/legacy-checks.test.ts scripts/legacy-test-runner.test.ts scripts/legacy-package.test.ts scripts/legacy-targets.test.ts scripts/legacy-pipeline.test.ts
                   if ($LASTEXITCODE -ne 0) {
                     throw "Prerequisite, CET header, and legacy tooling tests FAILED (exit $LASTEXITCODE)"
                   }

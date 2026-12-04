@@ -42,9 +42,7 @@
 
 #else
 
-#define NODE_ENUM(c_name, cpp_name)                                            \
-  typedef enum c_name c_name;                                                  \
-  enum c_name
+#define NODE_ENUM(c_name, cpp_name) enum c_name
 
 #define NODE_ENUM_FLAGS(c_name, cpp_name) NODE_ENUM(c_name, cpp_name)
 
@@ -187,6 +185,12 @@ NODE_ENUM_FLAGS(node_embedding_runtime_flags, NodeRuntimeFlags) {
   NODE_ENUM_ITEM(node_embedding_runtime_flags_no_wait_for_inspector_frontend,
                  kNoWaitForInspectorFrontend) = 1 << 11,
 };
+
+#if !defined(__cplusplus) || defined(NODE_EMBEDDING_DISABLE_CPP_ENUMS)
+typedef enum node_embedding_status node_embedding_status;
+typedef enum node_embedding_platform_flags node_embedding_platform_flags;
+typedef enum node_embedding_runtime_flags node_embedding_runtime_flags;
+#endif
 
 #ifdef __cplusplus
 }  // namespace node::embedding

@@ -55,7 +55,10 @@ auto-skip.
   the packaged `mkv8snapshot.exe` and consumes it via the public
   `V8RuntimeArgs::startupSnapshotBlob`, asserting the baked-in global is restored
   with no script evaluated. Also feeds a **cross-engine** blob and asserts the
-  engine rejects it and falls back (no crash). Runs for both engines.
+  engine rejects it and falls back (no crash). Checks x64 CET opt-in tags and
+  loading, or non-x64 option rejection. `-CetLauncher <cetrun.exe>` requires real
+  x64 CET and adds compat/strict loads plus default-blob rejection under strict
+  for the normal engine. Runs for both engines; temporary blobs are cleaned up.
 
 ## Adding a scenario
 
@@ -75,4 +78,4 @@ behavior, then call it from a `run<Name>()` in `scripts/build.ts` (mirror
 the inherited `PSModulePath` can otherwise select PowerShell 7's incompatible
 module during signature checks.
 
-Build outputs (`bin/`, `obj/`, `packages/`, `snap/`) are git-ignored.
+Build outputs (`bin/`, `obj/`, `packages/`) are git-ignored.
