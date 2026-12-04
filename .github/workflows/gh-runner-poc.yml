@@ -1,0 +1,229 @@
+name: GitHub Actions runner POC
+on:
+  push:
+    branches: [user/vmoroz/gh-runner-poc]
+permissions: { contents: read }
+
+jobs:
+  hosted-windows:
+    if: ${{ github.repository == 'microsoft/v8-jsi' && !github.event.deleted }}
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Inventory, egress, and CET
+        run: ./.github/scripts/poc-probe.ps1 -Mode Hosted -CheckIdentity
+
+  mac-build:
+    if: ${{ github.repository == 'microsoft/v8-jsi' && !github.event.deleted }}
+    runs-on: macos-15
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [x64, arm64]
+    env:
+      platform: ${{ matrix.platform }}
+    defaults:
+      run: { shell: bash }
+    steps:
+      - *checkout
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: '24', package-manager-cache: false }
+      - name: Inspect native build tools
+        run: |
+          df -h .
+          xcodebuild -version
+          python3 --version
+          rustc -V
+          node -p 'process.version + " " + process.arch'
+          test "$(node -p process.arch)" = arm64
+      - name: Prepare Rosetta and the x86-64 Rust target
+        if: matrix.platform == 'x64'
+        run: |
+          arch -x86_64 /usr/bin/true || sudo softwareupdate --install-rosetta --agree-to-license
+          arch -x86_64 /usr/bin/true
+          rustup target add x86_64-apple-darwin
+      - name: Build LibNode
+        run: time node scripts/libnode-build.ts --platform "$platform" --configuration release
+      - name: Run embedding tests
+        run: time node scripts/libnode-build.ts --platform "$platform" --configuration release --no-build --test
+      - name: Check LibNode binary
+        run: time node scripts/libnode-build.ts --platform "$platform" --configuration release --no-build --check
+      - name: Stage LibNode and measure logical bytes
+        run: |
+          stage="$RUNNER_TEMP/libnode-stage/osx-$platform"
+          time node scripts/libnode-build.ts --platform "$platform" --configuration release --no-build --stage "$stage"
+          bytes=$(find "$stage" -type f -exec stat -f '%z' {} + | awk '{n+=$1} END {print n+0}')
+          test "$bytes" -gt 0
+          echo "osx-$platform stage: $bytes logical bytes (archive compression level 6)"
+      # Action step durations include transfer and extraction; upload logs report archive bytes, not wire bytes.
+      - name: Upload RID stage
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stage-osx-${{ matrix.platform }}
+          path: ${{ runner.temp }}/libnode-stage/osx-${{ matrix.platform }}
+          if-no-files-found: error
+          compression-level: 6
+          retention-days: 3
+
+  mac-pack:
+    if: ${{ github.repository == 'microsoft/v8-jsi' && !github.event.deleted }}
+    needs: mac-build
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - *checkout
+      - *node
+      - name: Check packing tools
+        run: |
+          if ((node -p process.versions.node) -notmatch '^24\.') { throw 'Expected Node 24' }
+          Get-Command nuget.exe -CommandType Application -ErrorAction Stop | Select-Object Name,Version
+      - name: Download x64 stage
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: stage-osx-x64, path: '${{ runner.temp }}/libnode-stage/osx-x64' }
+      - name: Download ARM64 stage
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: stage-osx-arm64, path: '${{ runner.temp }}/libnode-stage/osx-arm64' }
+      - name: Pack and measure the two RID packages
+        run: |
+          node scripts/libnode-build.ts --pack "$env:RUNNER_TEMP/libnode-stage" --output "$env:RUNNER_TEMP/libnode-pack"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $version = (Get-Content config.json -Raw | ConvertFrom-Json).v8jsi_version
+          $files = @(Get-ChildItem "$env:RUNNER_TEMP/libnode-pack" -Filter '*.nupkg' -File)
+          if ($files.Count -ne 2) { throw 'Expected exactly two packages' }
+          foreach ($platform in 'x64', 'arm64') {
+            $file = $files | Where-Object Name -eq "Microsoft.JavaScript.LibNode.osx-$platform.$version.nupkg"
+            if (!$file -or !$file.Length) { throw "Missing or empty osx-$platform package" }
+            $line = "osx-$platform package: $($file.Length) logical bytes (archive compression level 0)"
+            Write-Output $line
+            $line | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY
+          }
+      - name: Upload x64 package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: package-osx-x64, path: '${{ runner.temp }}/libnode-pack/Microsoft.JavaScript.LibNode.osx-x64.*.nupkg', if-no-files-found: error, retention-days: 3, compression-level: 0 }
+      - name: Upload ARM64 package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: package-osx-arm64, path: '${{ runner.temp }}/libnode-pack/Microsoft.JavaScript.LibNode.osx-arm64.*.nupkg', if-no-files-found: error, retention-days: 3, compression-level: 0 }
+
+  mac-smoke:
+    if: ${{ github.repository == 'microsoft/v8-jsi' && !github.event.deleted }}
+    needs: mac-pack
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: arm64, runner: macos-15 }
+          - { platform: x64, runner: macos-15-intel }
+    env:
+      platform: ${{ matrix.platform }}
+    steps:
+      - *checkout
+      - *node
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with: { dotnet-version: '10.0.x', cache: false, check-latest: false }
+      - name: Download the native RID package
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: 'package-osx-${{ matrix.platform }}', path: '${{ runner.temp }}/libnode-pack' }
+      - name: Smoke-test the package with native C and .NET 10 consumers
+        shell: bash
+        run: |
+          sdks=$(dotnet --list-sdks)
+          printf '%s\n' "$sdks"
+          sdk=$(awk '$1 ~ /^10\.0\.[0-9]+$/ {v=$1} END {print v}' <<< "$sdks")
+          test -n "$sdk"
+          cd "$RUNNER_TEMP/libnode-pack"
+          node -e 'require("node:fs").writeFileSync("global.json", JSON.stringify({sdk:{version:process.argv[1]}}))' "$sdk"
+          info=$(dotnet --info)
+          printf '%s\n' "$info"
+          grep -Eq "Architecture:[[:space:]]+$platform$" <<< "$info"
+          [[ $(dotnet --version) == 10.* ]]
+          time node "$GITHUB_WORKSPACE/scripts/libnode-build.ts" --smoke "$PWD" --platform "$platform"
+
+  probe-a:
+    if: ${{ github.repository == 'microsoft/v8-jsi' && !github.event.deleted && github.run_attempt == 1 && contains(github.event.head_commit.message, '[1es-x64]') }}
+    runs-on: [self-hosted, 1ES.Pool=v8-jsi-gh-pr-win-x64, 1ES.ImageOverride=windows-2025-1espt, 'JobId=probe-a-${{ github.run_id }}-${{ github.run_number }}-${{ github.run_attempt }}']
+    timeout-minutes: 10
+    outputs:
+      vm_hash: ${{ steps.probe.outputs.vm_hash }}
+    steps:
+      - *checkout
+      - id: probe
+        name: Record first allocation and CET status
+        run: |
+          & ./.github/scripts/poc-probe.ps1 -Mode PoolA -CheckIdentity
+          if ($LASTEXITCODE -eq 6) { Write-Output '::warning::Strict CET unavailable on the first allocation'; exit 0 }
+          exit $LASTEXITCODE
+
+  probe-b:
+    if: ${{ github.repository == 'microsoft/v8-jsi' && !github.event.deleted && github.run_attempt == 1 && contains(github.event.head_commit.message, '[1es-x64]') }}
+    needs: probe-a
+    runs-on: [self-hosted, 1ES.Pool=v8-jsi-gh-pr-win-x64, 1ES.ImageOverride=windows-2025-1espt, 'JobId=probe-b-${{ github.run_id }}-${{ github.run_number }}-${{ github.run_attempt }}']
+    timeout-minutes: 10
+    steps:
+      - *checkout
+      - name: Verify fresh allocation and record CET status
+        env:
+          POC_PREVIOUS_VM_HASH: ${{ needs.probe-a.outputs.vm_hash }}
+        run: |
+          & ./.github/scripts/poc-probe.ps1 -Mode PoolB -CheckIdentity
+          if ($LASTEXITCODE -eq 6) { Write-Output '::warning::Strict CET unavailable on the second allocation'; exit 0 }
+          exit $LASTEXITCODE
+
+  build-x64:
+    if: ${{ github.repository == 'microsoft/v8-jsi' && !github.event.deleted && github.run_attempt == 1 && contains(github.event.head_commit.message, '[1es-x64]') }}
+    needs: probe-b
+    runs-on: [self-hosted, 1ES.Pool=v8-jsi-gh-pr-win-x64, 1ES.ImageOverride=windows-2025-1espt, 'JobId=build-x64-${{ github.run_id }}-${{ github.run_number }}-${{ github.run_attempt }}']
+    timeout-minutes: 90
+    env: { platform: x64 }
+    steps: &pool-build
+      - *checkout
+      - name: Probe native build runner
+        run: |
+          & ./.github/scripts/poc-probe.ps1 -Mode PoolBuild -Platform $env:platform -CheckIdentity
+          if ($LASTEXITCODE -eq 6) { 'POC_CET_UNAVAILABLE=true' | Add-Content -LiteralPath $env:GITHUB_ENV; exit 0 }
+          exit $LASTEXITCODE
+      - name: Build v8jsi2
+        run: |
+          $started = [DateTime]::UtcNow
+          $completed = $false
+          node scripts/build.ts --platform $env:platform --configuration release | ForEach-Object {
+            if ($_ -cmatch '^Build took \d+m \d+s') { $completed = $true }
+            $_
+          }
+          if ($LASTEXITCODE -ne 0 -or !$completed) { throw 'Build did not complete' }
+          foreach ($binary in 'v8jsi2.dll', 'mkv8snapshot.exe') {
+            if ((Get-Item "deps/nodejs/out/Release/$binary").LastWriteTimeUtc -lt $started) { throw "Stale $binary" }
+          }
+      - name: Run native JSI, Node-API, and binary checks
+        run: |
+          Remove-Item Env:V8JSI_CET_TESTS_DEFERRED -ErrorAction SilentlyContinue
+          $strictPassed = $false
+          node scripts/build.ts --platform $env:platform --configuration release --no-build --test | ForEach-Object {
+            if ($_ -ceq 'Strict CET summary: JSI, Node-API, and snapshot rows passed') { $strictPassed = $true }
+            $_
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($env:platform -eq 'x64' -and !$strictPassed) { 'POC_CET_UNAVAILABLE=true' | Add-Content -LiteralPath $env:GITHUB_ENV }
+      - name: Verify Source Link
+        run: |
+          $pdbs = foreach ($binary in 'v8jsi2.dll', 'mkv8snapshot.exe') {
+            $path = "deps/nodejs/out/Release/$binary"
+            if (Test-Path "$path.pdb") { "$path.pdb" } else { [IO.Path]::ChangeExtension($path, '.pdb') }
+          }
+          node scripts/source-link-check.ts --strict @pdbs
+      - name: Require strict CET evidence
+        if: env.platform == 'x64' && env.POC_CET_UNAVAILABLE == 'true'
+        run: throw 'Strict CET evidence is incomplete'
+
+  build-arm64:
+    if: ${{ github.repository == 'microsoft/v8-jsi' && !github.event.deleted && github.run_attempt == 1 && contains(github.event.head_commit.message, '[1es-arm64]') }}
+    runs-on: [self-hosted, 1ES.Pool=v8-jsi-gh-pr-win-arm64, 1ES.ImageOverride=windows-2025-1espt-arm64, 'JobId=build-arm64-${{ github.run_id }}-${{ github.run_number }}-${{ github.run_attempt }}']
+    timeout-minutes: 90
+    env: { platform: arm64 }
+    steps: *pool-build
