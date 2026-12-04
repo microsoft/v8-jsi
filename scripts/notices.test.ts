@@ -278,6 +278,22 @@ test("legacy source packages require the shipped-source manifest even through al
   validate(manifest, root);
 }));
 
+test("unlinked Temporal crates stay unlisted and retained sources would fail the audit", () => {
+  const manifest = loadManifest();
+  // Each removed crate has a distinct vendored path that must remain subject to the source audit.
+  for (const [id, directory] of [
+    ["rust-zerofrom", "zerofrom-v0_1"],
+    ["rust-stable-deref-trait", "stable_deref_trait-v1"],
+    ["rust-icu-collections", "icu_collections-v2"],
+    ["rust-utf8-iter", "utf8_iter-v1"],
+  ]) {
+    assert.ok(!manifest.components.some(component => component.id === id), id);
+    const source = `deps/nodejs/deps/crates/vendor/${directory}/src/lib.rs`;
+    assert.match(auditBinary(manifest, "libnode.pdb", [source]).findings.join("\n"),
+      /unlisted third-party source:/, id);
+  }
+});
+
 test("shipped source coverage requires the selected owner's source membership", () => fixture((root, manifest) => {
   validate(manifest, root);
   manifest.components[1].in = ["v8jsi.dll"];
@@ -354,10 +370,10 @@ test("RID notices are the exact unions of engines sandbox sources and embedded d
     "uvwasi", "zlib-node", "zstd", "lief", "expected", "frozen", "spdlog", "utfcpp", "mbedtls",
     "tf-psa", "span", "fmt", "sfparse", "xxhash"];
   const temporal = ["calendrical-calculations", "core-maths", "diplomat-runtime", "icu-calendar",
-    "icu-calendar-data", "icu-collections", "icu-locale", "icu-locale-core", "icu-locale-data",
-    "icu-provider", "ixdtf", "libm", "litemap", "num-traits", "potential-utf", "resb", "serde",
-    "serde-core", "stable-deref-trait", "temporal-capi", "temporal-rs", "timezone-provider", "tinystr",
-    "utf8-iter", "writeable", "yoke", "zerofrom", "zerotrie", "zerovec", "zoneinfo64"].map(id => `rust-${id}`);
+    "icu-calendar-data", "icu-locale", "icu-locale-core", "icu-locale-data",
+    "icu-provider", "ixdtf", "libm", "litemap", "num-traits", "potential-utf", "resb",
+    "serde-core", "temporal-capi", "temporal-rs", "timezone-provider", "tinystr",
+    "writeable", "yoke", "zerotrie", "zerovec", "zoneinfo64"].map(id => `rust-${id}`);
   const embedded = ["acorn", "acorn-walk", "minimatch", "undici", "fetch", "amaro", "formdata-polyfill", "ws", "swc-wasm"];
   const posix = ["rust-addr2line", "rust-gimli", "rust-memchr", "rust-object"];
   // Every RID is checked independently so platform-only licenses cannot leak through a family union.
@@ -369,7 +385,7 @@ test("RID notices are the exact unions of engines sandbox sources and embedded d
     } else if (pkg.id.startsWith("Microsoft.JavaScript.LibNode.")) {
       expected = [...engine.filter(id => !["asio", "jsi", "llhttp", "node"].includes(id)), ...native,
         ...temporal, "rust-std", ...embedded,
-        ...(pkg.id.includes(".win-") ? [] : posix),
+        ...(pkg.id.includes(".win-") ? [] : [...posix, "rust-serde"]),
         ...(pkg.id.includes(".linux-") ? ["gcc-runtime", "rust-miniz-oxide", "rust-adler2"] : [])];
     } else expected = engine;
     assert.deepEqual(componentsFor(manifest, pkg.contents).map(c => c.id).sort(), expected.sort(), pkg.id);

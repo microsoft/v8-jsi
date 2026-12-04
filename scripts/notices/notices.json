@@ -1125,7 +1125,7 @@
       "in": [
         "@libnode"
       ],
-      "evidence": "Temporal's locked normal, non-proc-macro runtime closure; generic and no_std math/provider code may be inlined."
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
     },
     {
       "id": "rust-core-maths",
@@ -1142,7 +1142,7 @@
       "in": [
         "@libnode"
       ],
-      "evidence": "Temporal's locked normal, non-proc-macro runtime closure; generic and no_std math/provider code may be inlined."
+      "evidence": "Temporal runtime crate: its code is inlined into other Temporal crates (release build line tables)."
     },
     {
       "id": "rust-diplomat-runtime",
@@ -1162,7 +1162,7 @@
       "in": [
         "@libnode"
       ],
-      "evidence": "Temporal's locked normal, non-proc-macro runtime closure; generic and no_std math/provider code may be inlined."
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
     },
     {
       "id": "rust-icu-calendar",
@@ -1179,7 +1179,7 @@
       "in": [
         "@libnode"
       ],
-      "evidence": "Temporal's locked normal, non-proc-macro runtime closure; generic and no_std math/provider code may be inlined."
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
     },
     {
       "id": "rust-icu-calendar-data",
@@ -1196,24 +1196,7 @@
       "in": [
         "@libnode"
       ],
-      "evidence": "Temporal's locked normal, non-proc-macro runtime closure; generic and no_std math/provider code may be inlined."
-    },
-    {
-      "id": "rust-icu-collections",
-      "name": "icu_collections (Temporal)",
-      "license": "Unicode-3.0",
-      "paths": [
-        "deps/nodejs/deps/crates/vendor/icu_collections-v2/"
-      ],
-      "texts": [
-        {
-          "file": "deps/nodejs/deps/crates/vendor/icu_collections-v2/LICENSE"
-        }
-      ],
-      "in": [
-        "@libnode"
-      ],
-      "evidence": "Temporal's locked normal, non-proc-macro runtime closure; generic and no_std math/provider code may be inlined."
+      "evidence": "Temporal compiled data: its baked ICU4X data is in every libnode binary."
     },
     {
       "id": "rust-icu-locale",
@@ -1230,7 +1213,7 @@
       "in": [
         "@libnode"
       ],
-      "evidence": "Temporal's locked normal, non-proc-macro runtime closure; generic and no_std math/provider code may be inlined."
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
     },
     {
       "id": "rust-icu-locale-core",
@@ -1247,7 +1230,7 @@
       "in": [
         "@libnode"
       ],
-      "evidence": "Temporal's locked normal, non-proc-macro runtime closure; generic and no_std math/provider code may be inlined."
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
     },
     {
       "id": "rust-icu-locale-data",
@@ -1264,7 +1247,7 @@
       "in": [
         "@libnode"
       ],
-      "evidence": "Temporal's locked normal, non-proc-macro runtime closure; generic and no_std math/provider code may be inlined."
+      "evidence": "Temporal compiled data: its baked ICU4X data is in every libnode binary."
     },
     {
       "id": "rust-icu-provider",
@@ -1281,7 +1264,7 @@
       "in": [
         "@libnode"
       ],
-      "evidence": "Temporal's locked normal, non-proc-macro runtime closure; generic and no_std math/provider code may be inlined."
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
     },
     {
       "id": "rust-ixdtf",
@@ -1298,7 +1281,7 @@
       "in": [
         "@libnode"
       ],
-      "evidence": "Temporal's locked normal, non-proc-macro runtime closure; generic and no_std math/provider code may be inlined."
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
     },
     {
       "id": "rust-libm",
@@ -1315,7 +1298,7 @@
       "in": [
         "@libnode"
       ],
-      "evidence": "Temporal's locked normal, non-proc-macro runtime closure; generic and no_std math/provider code may be inlined."
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
     },
     {
       "id": "rust-litemap",
@@ -1332,7 +1315,7 @@
       "in": [
         "@libnode"
       ],
-      "evidence": "Temporal's locked normal, non-proc-macro runtime closure; generic and no_std math/provider code may be inlined."
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
     },
     {
       "id": "rust-num-traits",
@@ -1352,7 +1335,7 @@
       "in": [
         "@libnode"
       ],
-      "evidence": "Temporal's locked normal, non-proc-macro runtime closure; generic and no_std math/provider code may be inlined."
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
     },
     {
       "id": "rust-potential-utf",
@@ -1369,7 +1352,7 @@
       "in": [
         "@libnode"
       ],
-      "evidence": "Temporal's locked normal, non-proc-macro runtime closure; generic and no_std math/provider code may be inlined."
+      "evidence": "Temporal runtime crate: its code is inlined into other Temporal crates (release build line tables)."
     },
     {
       "id": "rust-resb",
@@ -1386,7 +1369,7 @@
       "in": [
         "@libnode"
       ],
-      "evidence": "Temporal's locked normal, non-proc-macro runtime closure; generic and no_std math/provider code may be inlined."
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
     },
     {
       "id": "rust-serde",
@@ -1404,9 +1387,10 @@
         }
       ],
       "in": [
-        "@libnode"
+        "libnode.so",
+        "libnode.dylib"
       ],
-      "evidence": "Temporal's locked normal, non-proc-macro runtime closure; generic and no_std math/provider code may be inlined."
+      "evidence": "Temporal runtime crate: serde_derive-generated deserializers instantiate its private helpers in the Linux and macOS builds; the Windows builds inline none of its code."
     },
     {
       "id": "rust-serde-core",
@@ -1426,27 +1410,7 @@
       "in": [
         "@libnode"
       ],
-      "evidence": "Temporal's locked normal, non-proc-macro runtime closure; generic and no_std math/provider code may be inlined."
-    },
-    {
-      "id": "rust-stable-deref-trait",
-      "name": "stable_deref_trait (Temporal)",
-      "license": "MIT OR Apache-2.0",
-      "paths": [
-        "deps/nodejs/deps/crates/vendor/stable_deref_trait-v1/"
-      ],
-      "texts": [
-        {
-          "file": "deps/nodejs/deps/crates/vendor/stable_deref_trait-v1/LICENSE-APACHE"
-        },
-        {
-          "file": "deps/nodejs/deps/crates/vendor/stable_deref_trait-v1/LICENSE-MIT"
-        }
-      ],
-      "in": [
-        "@libnode"
-      ],
-      "evidence": "Temporal's locked normal, non-proc-macro runtime closure; generic and no_std math/provider code may be inlined."
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
     },
     {
       "id": "rust-temporal-capi",
@@ -1466,7 +1430,7 @@
       "in": [
         "@libnode"
       ],
-      "evidence": "Temporal's locked normal, non-proc-macro runtime closure; generic and no_std math/provider code may be inlined."
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
     },
     {
       "id": "rust-temporal-rs",
@@ -1486,7 +1450,7 @@
       "in": [
         "@libnode"
       ],
-      "evidence": "Temporal's locked normal, non-proc-macro runtime closure; generic and no_std math/provider code may be inlined."
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
     },
     {
       "id": "rust-timezone-provider",
@@ -1506,7 +1470,7 @@
       "in": [
         "@libnode"
       ],
-      "evidence": "Temporal's locked normal, non-proc-macro runtime closure; generic and no_std math/provider code may be inlined."
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
     },
     {
       "id": "rust-tinystr",
@@ -1523,27 +1487,7 @@
       "in": [
         "@libnode"
       ],
-      "evidence": "Temporal's locked normal, non-proc-macro runtime closure; generic and no_std math/provider code may be inlined."
-    },
-    {
-      "id": "rust-utf8-iter",
-      "name": "utf8_iter (Temporal)",
-      "license": "Apache-2.0 OR MIT",
-      "paths": [
-        "deps/nodejs/deps/crates/vendor/utf8_iter-v1/"
-      ],
-      "texts": [
-        {
-          "file": "deps/nodejs/deps/crates/vendor/utf8_iter-v1/LICENSE-APACHE"
-        },
-        {
-          "file": "deps/nodejs/deps/crates/vendor/utf8_iter-v1/LICENSE-MIT"
-        }
-      ],
-      "in": [
-        "@libnode"
-      ],
-      "evidence": "Temporal's locked normal, non-proc-macro runtime closure; generic and no_std math/provider code may be inlined."
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
     },
     {
       "id": "rust-writeable",
@@ -1560,7 +1504,7 @@
       "in": [
         "@libnode"
       ],
-      "evidence": "Temporal's locked normal, non-proc-macro runtime closure; generic and no_std math/provider code may be inlined."
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
     },
     {
       "id": "rust-yoke",
@@ -1577,24 +1521,7 @@
       "in": [
         "@libnode"
       ],
-      "evidence": "Temporal's locked normal, non-proc-macro runtime closure; generic and no_std math/provider code may be inlined."
-    },
-    {
-      "id": "rust-zerofrom",
-      "name": "zerofrom (Temporal)",
-      "license": "Unicode-3.0",
-      "paths": [
-        "deps/nodejs/deps/crates/vendor/zerofrom-v0_1/"
-      ],
-      "texts": [
-        {
-          "file": "deps/nodejs/deps/crates/vendor/zerofrom-v0_1/LICENSE"
-        }
-      ],
-      "in": [
-        "@libnode"
-      ],
-      "evidence": "Temporal's locked normal, non-proc-macro runtime closure; generic and no_std math/provider code may be inlined."
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
     },
     {
       "id": "rust-zerotrie",
@@ -1611,7 +1538,7 @@
       "in": [
         "@libnode"
       ],
-      "evidence": "Temporal's locked normal, non-proc-macro runtime closure; generic and no_std math/provider code may be inlined."
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
     },
     {
       "id": "rust-zerovec",
@@ -1628,7 +1555,7 @@
       "in": [
         "@libnode"
       ],
-      "evidence": "Temporal's locked normal, non-proc-macro runtime closure; generic and no_std math/provider code may be inlined."
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
     },
     {
       "id": "rust-zoneinfo64",
@@ -1645,7 +1572,7 @@
       "in": [
         "@libnode"
       ],
-      "evidence": "Temporal's locked normal, non-proc-macro runtime closure; generic and no_std math/provider code may be inlined."
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
     },
     {
       "id": "rust-std",

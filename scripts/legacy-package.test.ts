@@ -159,6 +159,9 @@ test("legacy legal payload is root LICENSE and NOTICE with unchanged consumer me
   assert.ok(expected.includes("LICENSE"));
   assert.ok(expected.includes("NOTICE.txt"));
   assert.equal(expected.filter(file => /^license\//i.test(file)).length, 0);
+  assert.ok(!expected.some(file => /(?:^|\/)LICENSE\.v8\.md$/i.test(file)));
+  assert.deepEqual(fs.readFileSync(path.join(repoRoot, "LICENSE.v8.md")),
+    fs.readFileSync(path.join(repoRoot, "deps/nodejs/deps/v8/LICENSE")));
   for (const input of inputs) {
     fs.copyFileSync(path.join(repoRoot, "LICENSE"), path.join(input, "LICENSE"));
     fs.copyFileSync(path.join(repoRoot, "scripts/nuget-legacy/NOTICE.txt"), path.join(input, "NOTICE.txt"));
