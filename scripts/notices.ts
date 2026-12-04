@@ -58,7 +58,7 @@ export function sourceOwner(manifest: Manifest, source: string): Component | "pr
     .sort((a, b) => b.fragment.length - a.fragment.length);
   if (rules[0] && rules[1]?.fragment.length === rules[0].fragment.length) fail(`Ambiguous ownership: ${source}`);
   const rule = rules[0];
-  if (rule && /(?:^|\/)third_party\//i.test(source.slice(rule.fragment.length))) return undefined;
+  if (rule && /(?:^|\/)third[-_]party\//i.test(source.slice(rule.fragment.length))) return undefined;
   return rule?.owner;
 }
 
@@ -145,7 +145,7 @@ export function classifySources(manifest: Manifest, sources: readonly string[]):
   for (const source of new Set(sources.map(source => source.replaceAll("\\", "/")))) {
     const owner = sourceOwner(manifest, source);
     if (owner && typeof owner !== "string") components.add(owner);
-    else if (!owner && /^deps\/|(?:^|\/)third_party\//i.test(source)) {
+    else if (!owner && /^deps\/|(?:^|\/)third[-_]party\//i.test(source)) {
       findings.push(`unlisted third-party source: ${source}; list its component (or an ignore with a reason) in scripts/notices/notices.json`);
     }
   }

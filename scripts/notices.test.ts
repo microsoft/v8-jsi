@@ -246,7 +246,8 @@ test("most specific ownership wins over broader project component and ignore rul
   manifest.projectOwned.push("deps/LIEF/own/");
   assert.equal(sourceOwner(manifest, "src/jsi/jsi.h"), manifest.components[1]);
   assert.equal(sourceOwner(manifest, "src/inspector/llhttp.c"), manifest.components[1]);
-  assert.equal(sourceOwner(manifest, "deps/LIEF/third-party/a.h"), manifest.components[1]);
+  assert.equal(sourceOwner(manifest, "deps/LIEF/code/a.h"), manifest.components[1]);
+  assert.equal(sourceOwner(manifest, "deps/LIEF/third-party/a.h"), undefined);
   assert.equal(sourceOwner(manifest, "deps/LIEF/own/a.h"), "project");
   assert.equal(sourceOwner(manifest, "deps/z/a.h"), manifest.components[0]);
   assert.equal(sourceOwner(manifest, "deps/other/a.h"), "ignore");
@@ -268,20 +269,27 @@ test("engine ownership distinguishes LibNode dependencies from unlisted third pa
 });
 
 test("nested third-party dependencies require explicit ownership or a documented ignore", () => {
-  const manifest = loadManifest();
-  const source = "deps/chromium/base/third_party/cityhash/city.cc";
-  assert.equal(sourceOwner(manifest, source), manifest.components.find(c => c.id === "cityhash"));
-  manifest.components = manifest.components.filter(c => c.id !== "cityhash");
-  assert.equal(sourceOwner(manifest, source), undefined);
-  assert.match(classifySources(manifest, [source]).findings.join("\n"), /unlisted third-party source: .*cityhash/);
-  manifest.ignore.push({ path: "deps/chromium/base/third_party/cityhash/", reason: "No retained implementation." });
-  assert.equal(sourceOwner(manifest, source), "ignore");
-  for (const nested of [
-    "deps/chromium/base/third_party/cityhash/third_party/unlisted/code.cc",
-    "src/third_party/unlisted/code.cc",
+  for (const [id, source, directory] of [
+    ["cityhash", "deps/chromium/base/third_party/cityhash/city.cc", "deps/chromium/base/third_party/cityhash/"],
+    ["frozen", "deps/nodejs/deps/LIEF/third-party/frozen/include/frozen/map.h", "deps/nodejs/deps/LIEF/third-party/frozen/"],
   ]) {
-    assert.equal(sourceOwner(manifest, nested), undefined);
-    assert.match(classifySources(manifest, [nested.replaceAll("/", "\\")]).findings.join("\n"), /unlisted third-party source:/);
+    const manifest = loadManifest();
+    assert.equal(sourceOwner(manifest, source), manifest.components.find(c => c.id === id));
+    manifest.components = manifest.components.filter(c => c.id !== id);
+    assert.equal(sourceOwner(manifest, source), undefined);
+    assert.match(classifySources(manifest, [source]).findings.join("\n"), /unlisted third-party source:/);
+    manifest.ignore.push({ path: directory, reason: "No retained implementation." });
+    assert.equal(sourceOwner(manifest, source), "ignore");
+    for (const nested of [
+      `${directory}third_party/unlisted/code.cc`,
+      `${directory}third-party/unlisted/code.cc`,
+      "src/third_party/unlisted/code.cc",
+      "src/third-party/unlisted/code.cc",
+      "other/third-party/unlisted/code.cc",
+    ]) {
+      assert.equal(sourceOwner(manifest, nested), undefined);
+      assert.match(classifySources(manifest, [nested.replaceAll("/", "\\")]).findings.join("\n"), /unlisted third-party source:/);
+    }
   }
 });
 
