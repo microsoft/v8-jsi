@@ -219,7 +219,9 @@ against the manifest: `build.ts --test`, `sbox-build.ts --check`,
 `libnode-build.ts --check`, and legacy staging. Run a local audit with
 `node scripts/source-link-check.ts --notices [--commit <sha>] <pdb>...`;
 use the full build commit SHA for downloaded symbols. Notice findings fail
-even without `--strict`. Embedded JS/Wasm and toolchain runtimes need manual
+even without `--strict`. A nested `third_party/` directory needs an explicit
+component path or documented ignore; broader parent paths do not cover it.
+Embedded JS/Wasm and toolchain runtimes need manual
 review; see `deps/nodejs/sync-instructions.md`.
 
 All three package families ship root `LICENSE` and `NOTICE.txt` files. The

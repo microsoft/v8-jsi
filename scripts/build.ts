@@ -215,13 +215,12 @@ function stageSandboxBinaries(
 ): void {
   const sbxOut = sandboxOutDir(platform);
   const { V8JSI_SB_DLL_NAME: sbDllName, V8SBHOST_DLL_NAME: hostDllName } = readV8JsiNames();
-  // The jitless sandbox engine (vcbuild output, same dir as v8jsi2.dll). On x86
-  // this is the degraded no-cage variant (still product-shipped); on x64/arm64
-  // it carries the V8 in-process cage. Runtime payload only — no import lib
-  // (v8sbhost LoadLibrary's it by name; the JSI C++ consumer links v8jsi2.dll.lib).
-  copyFile(sbDllName, engineOutDir, ridDir, /*optional*/ true);
-  // Optional: release/no-symbols builds skip the DLL-qualified PDB.
-  copyFile(`${sbDllName}.pdb`, engineOutDir, ridDir, /*optional*/ true);
+  const nativeSandbox = platform.toLowerCase() !== "x86";
+  // An x86 client uses the native x64 broker and engine, not its local builds.
+  if (nativeSandbox) {
+    copyFile(sbDllName, engineOutDir, ridDir, /*optional*/ true);
+    copyFile(`${sbDllName}.pdb`, engineOutDir, ridDir, /*optional*/ true);
+  }
   // The offline startup-snapshot builder (vcbuild output, same dir as the
   // engine — it links no V8, so it's an engine-build artifact, not a gn one).
   // Ships per-RID beside the engine it LoadLibrary's. Optional: only the
@@ -238,8 +237,7 @@ function stageSandboxBinaries(
   }
   // The Chromium-sandbox binaries (gn output) + v8sbhost's import lib.
   for (const f of [
-    "sbox.exe",
-    "sbox.exe.pdb",
+    ...(nativeSandbox ? ["sbox.exe", "sbox.exe.pdb"] : []),
     hostDllName,
     `${hostDllName}.pdb`,
     `${hostDllName}.lib`,
@@ -746,6 +744,11 @@ function packNuGet(outputPath: string, platforms: string[], configurations: stri
   for (const rid of ALL_WINDOWS_RIDS) {
     const ridDir = path.join(pkgStagingPath, "build", "native", rid);
     if (platforms.map(platformToRid).includes(rid) || fs.existsSync(ridDir)) {
+      if (rid === "win-x86") {
+        for (const file of [names.V8JSI_SB_DLL_NAME, `${names.V8JSI_SB_DLL_NAME}.pdb`, "sbox.exe", "sbox.exe.pdb"]) {
+          fs.rmSync(path.join(ridDir, file), { force: true });
+        }
+      }
       checkV8JsiPayload(ridDir, names);
     }
   }

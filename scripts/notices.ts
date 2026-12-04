@@ -57,7 +57,9 @@ export function sourceOwner(manifest: Manifest, source: string): Component | "pr
   ].filter(rule => source.toLowerCase().startsWith(rule.fragment.toLowerCase()))
     .sort((a, b) => b.fragment.length - a.fragment.length);
   if (rules[0] && rules[1]?.fragment.length === rules[0].fragment.length) fail(`Ambiguous ownership: ${source}`);
-  return rules[0]?.owner;
+  const rule = rules[0];
+  if (rule && /(?:^|\/)third_party\//i.test(source.slice(rule.fragment.length))) return undefined;
+  return rule?.owner;
 }
 
 export function validate(manifest: Manifest, root = repoRoot): void {

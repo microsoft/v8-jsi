@@ -267,6 +267,24 @@ test("engine ownership distinguishes LibNode dependencies from unlisted third pa
   assert.equal(sourceOwner(manifest, "deps/nodejs/deps/v8/third_party/dragonbox/src/x.cc"), manifest.components.find(c => c.id === "dragonbox"));
 });
 
+test("nested third-party dependencies require explicit ownership or a documented ignore", () => {
+  const manifest = loadManifest();
+  const source = "deps/chromium/base/third_party/cityhash/city.cc";
+  assert.equal(sourceOwner(manifest, source), manifest.components.find(c => c.id === "cityhash"));
+  manifest.components = manifest.components.filter(c => c.id !== "cityhash");
+  assert.equal(sourceOwner(manifest, source), undefined);
+  assert.match(classifySources(manifest, [source]).findings.join("\n"), /unlisted third-party source: .*cityhash/);
+  manifest.ignore.push({ path: "deps/chromium/base/third_party/cityhash/", reason: "No retained implementation." });
+  assert.equal(sourceOwner(manifest, source), "ignore");
+  for (const nested of [
+    "deps/chromium/base/third_party/cityhash/third_party/unlisted/code.cc",
+    "src/third_party/unlisted/code.cc",
+  ]) {
+    assert.equal(sourceOwner(manifest, nested), undefined);
+    assert.match(classifySources(manifest, [nested.replaceAll("/", "\\")]).findings.join("\n"), /unlisted third-party source:/);
+  }
+});
+
 test("legacy source packages require the shipped-source manifest even through aliases", () => fixture((root, manifest) => {
   fs.unlinkSync(path.join(root, "src/legacy/sources.json"));
   assert.throws(() => validate(manifest, root), /Missing shipped-source manifest: src\/legacy\/sources\.json/);
