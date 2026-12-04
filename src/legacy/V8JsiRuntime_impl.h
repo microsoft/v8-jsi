@@ -352,6 +352,11 @@ class V8Runtime : public facebook::jsi::Runtime {
       HostObjectProxy *hostObjectProxy = GetHostObjectProxy(info);
       V8Runtime &runtime = hostObjectProxy->runtime_;
       std::shared_ptr<facebook::jsi::HostObject> hostObject = hostObjectProxy->hostObject_;
+      if (!hostObject) {
+        // Released during runtime teardown; the shell outlives its host object.
+        info.GetReturnValue().Set(v8::Undefined(info.GetIsolate()));
+        return;
+      }
 
       facebook::jsi::Value result;
       try {
@@ -395,6 +400,9 @@ class V8Runtime : public facebook::jsi::Runtime {
       HostObjectProxy *hostObjectProxy = GetHostObjectProxy(info);
       V8Runtime &runtime = hostObjectProxy->runtime_;
       std::shared_ptr<facebook::jsi::HostObject> hostObject = hostObjectProxy->hostObject_;
+      if (!hostObject) {
+        return v8::Intercepted::kNo;
+      }
 
       try {
         hostObject->set(runtime, propId, runtime.createValue(value));
@@ -508,7 +516,7 @@ class V8Runtime : public facebook::jsi::Runtime {
       v8::Local<v8::External> data = v8::Local<v8::External>::Cast(info.HolderV2()->GetInternalField(0).As<v8::Value>());
       HostObjectProxy *hostObjectProxy = reinterpret_cast<HostObjectProxy *>(data->Value());
 
-      if (hostObjectProxy != nullptr) {
+      if (hostObjectProxy != nullptr && hostObjectProxy->hostObject_) {
         V8Runtime &runtime = hostObjectProxy->runtime_;
         std::shared_ptr<facebook::jsi::HostObject> hostObject = hostObjectProxy->hostObject_;
 

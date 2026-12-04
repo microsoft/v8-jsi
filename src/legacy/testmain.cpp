@@ -211,6 +211,42 @@ TEST(HostProxyLifetime, TeardownKeepsReleasedFunctionShellsAlive) {
   ExpectAllReclaimed(*observer, before);
 }
 
+TEST(HostProxyLifetime, TeardownKeepsReleasedHostObjectShellsAlive) {
+  struct Peer : HostObject {
+    Value get(Runtime &, const PropNameID &) override {
+      return Value(42);
+    }
+    void set(Runtime &, const PropNameID &, const Value &) override {}
+    std::vector<PropNameID> getPropertyNames(Runtime &runtime) override {
+      return PropNameID::names(runtime, "value");
+    }
+  };
+  auto observer = MakeLifetimeRuntime();
+  auto before = LifetimeSnapshot(*observer);
+  bool accessedReleasedHostObject = false;
+  auto runtime = MakeLifetimeRuntime();
+  {
+    runtime->global().setProperty(*runtime, "peer", Object::createFromHostObject(*runtime, std::make_shared<Peer>()));
+    auto capture = std::shared_ptr<int>(new int(0), [rt = runtime.get(), &accessedReleasedHostObject](int *value) {
+      delete value;
+      auto peer = rt->global().getPropertyAsObject(*rt, "peer");
+      bool readUndefined = peer.getProperty(*rt, "value").isUndefined();
+      bool enumeratedNothing = peer.getPropertyNames(*rt).size(*rt) == 0;
+      peer.setProperty(*rt, "value", 1);
+      accessedReleasedHostObject = readUndefined && enumeratedNothing;
+    });
+    auto function = Function::createFromHostFunction(
+        *runtime,
+        PropNameID::forAscii(*runtime, "retained"),
+        0,
+        [capture](Runtime &, const Value &, const Value *, size_t) { return Value::undefined(); });
+    runtime->global().setProperty(*runtime, "retained", function);
+  }
+  runtime.reset();
+  EXPECT_TRUE(accessedReleasedHostObject);
+  ExpectAllReclaimed(*observer, before);
+}
+
 TEST(HostProxyLifetime, HostObjectsAreReclaimed) {
   auto observer = MakeLifetimeRuntime();
   auto before = LifetimeSnapshot(*observer);
