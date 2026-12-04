@@ -35,7 +35,7 @@
     <file src="$nugetroot$\build\native\$rid$\$libnodeName$"
           target="runtimes\$rid$\native\$libnodeName$" />
     <file src="$nugetroot$\LICENSE" target="LICENSE" />
-    <file src="$nugetroot$\NOTICE.txt" target="" />
+    <file src="$nugetroot$\NOTICE.$rid$.txt" target="NOTICE.txt" />
     <file src="$nugetroot$\README.md" target="" />
     <file src="$nugetroot$\icon.png" target="" />
   </files>

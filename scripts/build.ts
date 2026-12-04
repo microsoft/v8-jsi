@@ -30,6 +30,7 @@ import {
   shouldDeferCetTests,
 } from "./build-common.ts";
 import { checkSourceLink, pdbOf } from "./source-link-check.ts";
+import { checkPackageBinaries, checkPackedLegal, readPackage } from "./notices.ts";
 import { runSnapshotCetTests } from "./snapshot-cet.ts";
 
 // =============================================================================
@@ -215,13 +216,12 @@ function stageSandboxBinaries(
 ): void {
   const sbxOut = sandboxOutDir(platform);
   const { V8JSI_SB_DLL_NAME: sbDllName, V8SBHOST_DLL_NAME: hostDllName } = readV8JsiNames();
-  // The jitless sandbox engine (vcbuild output, same dir as v8jsi2.dll). On x86
-  // this is the degraded no-cage variant (still product-shipped); on x64/arm64
-  // it carries the V8 in-process cage. Runtime payload only — no import lib
-  // (v8sbhost LoadLibrary's it by name; the JSI C++ consumer links v8jsi2.dll.lib).
-  copyFile(sbDllName, engineOutDir, ridDir, /*optional*/ true);
-  // Optional: release/no-symbols builds skip the DLL-qualified PDB.
-  copyFile(`${sbDllName}.pdb`, engineOutDir, ridDir, /*optional*/ true);
+  const nativeSandbox = platform.toLowerCase() !== "x86";
+  // An x86 client uses the native x64 broker and engine, not its local builds.
+  if (nativeSandbox) {
+    copyFile(sbDllName, engineOutDir, ridDir, /*optional*/ true);
+    copyFile(`${sbDllName}.pdb`, engineOutDir, ridDir, /*optional*/ true);
+  }
   // The offline startup-snapshot builder (vcbuild output, same dir as the
   // engine — it links no V8, so it's an engine-build artifact, not a gn one).
   // Ships per-RID beside the engine it LoadLibrary's. Optional: only the
@@ -238,8 +238,7 @@ function stageSandboxBinaries(
   }
   // The Chromium-sandbox binaries (gn output) + v8sbhost's import lib.
   for (const f of [
-    "sbox.exe",
-    "sbox.exe.pdb",
+    ...(nativeSandbox ? ["sbox.exe", "sbox.exe.pdb"] : []),
     hostDllName,
     `${hostDllName}.pdb`,
     `${hostDllName}.lib`,
@@ -439,7 +438,7 @@ function runTests(platform: string, configuration: string): void {
   const pdbs = [pdbOf(engine)];
   const snapshotTool = path.join(buildOutputDir(configuration), "mkv8snapshot.exe");
   pdbs.push(pdbOf(snapshotTool)); // Required by the header gate above.
-  if (!checkSourceLink(pdbs)) {
+  if (!checkSourceLink(pdbs, { notices: true })) {
     console.error("Source Link check FAILED.");
     process.exit(1);
   }
@@ -747,6 +746,11 @@ function packNuGet(outputPath: string, platforms: string[], configurations: stri
   for (const rid of ALL_WINDOWS_RIDS) {
     const ridDir = path.join(pkgStagingPath, "build", "native", rid);
     if (platforms.map(platformToRid).includes(rid) || fs.existsSync(ridDir)) {
+      if (rid === "win-x86") {
+        for (const file of [names.V8JSI_SB_DLL_NAME, `${names.V8JSI_SB_DLL_NAME}.pdb`, "sbox.exe", "sbox.exe.pdb"]) {
+          fs.rmSync(path.join(ridDir, file), { force: true });
+        }
+      }
       checkV8JsiPayload(ridDir, names);
     }
   }
@@ -868,7 +872,7 @@ function packNuGet(outputPath: string, platforms: string[], configurations: stri
   runStela(["baseline", "--config", stelaConfig, "--model", stelaModel, "--out", path.join(pkgStagingPath, "build", "native", "stela"), ...shippedStelaLibraries]);
 
   // Root assets (LICENSE, NOTICE.txt, README.md, _._ placeholder)
-  for (const file of ["LICENSE", "NOTICE.txt", "README.md", "_._"]) {
+  for (const file of ["LICENSE", "README.md", "_._", ...fs.readdirSync(nugetSourceDir).filter(file => /^NOTICE(?:\..+)?\.txt$/.test(file))]) {
     copyFile(file, nugetSourceDir, pkgStagingPath);
   }
 
@@ -954,7 +958,7 @@ function packNuGet(outputPath: string, platforms: string[], configurations: stri
     .split("\n")[0]
     .trim();
 
-  function packOne(nuspecFileName: string, extraProperties: string = ""): void {
+  function packOne(nuspecFileName: string, packageId: string, extraProperties: string = ""): void {
     const props =
       [
         `nugetroot=${pkgStagingPath}`,
@@ -971,12 +975,16 @@ function packNuGet(outputPath: string, platforms: string[], configurations: stri
       "-OutputDirectory",
       `"${pkgPath}"`,
     ]);
+    const packed = readPackage(path.join(pkgPath, `${packageId}.${version}.nupkg`));
+    checkPackedLegal(packed, packageId);
+    checkPackageBinaries(packed.files, packageId);
   }
 
   // Per-RID packages.
   for (const rid of stagedRids) {
     packOne(
       "Microsoft.JavaScript.V8.rid.nuspec",
+      `Microsoft.JavaScript.V8.${rid}`,
       `;rid=${rid};v8jsiName=${v8jsiName}`,
     );
   }
@@ -990,7 +998,7 @@ function packNuGet(outputPath: string, platforms: string[], configurations: stri
     ),
   );
   if (allRidsPresent) {
-    packOne("Microsoft.JavaScript.V8.nuspec");
+    packOne("Microsoft.JavaScript.V8.nuspec", "Microsoft.JavaScript.V8");
   } else {
     const missing = ALL_WINDOWS_RIDS.filter(
       (r) =>

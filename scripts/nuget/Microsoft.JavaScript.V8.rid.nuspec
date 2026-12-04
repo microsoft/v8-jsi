@@ -72,7 +72,7 @@ Sandbox clients and payloads from 26.0.x do not work with 26.1.</releaseNotes>
     <file src="$nugetroot$\build\native\$rid$\*.pdb"
           target="runtimes\$rid$\native\" />
     <file src="$nugetroot$\LICENSE" target="LICENSE" />
-    <file src="$nugetroot$\NOTICE.txt" target="" />
+    <file src="$nugetroot$\NOTICE.$rid$.txt" target="NOTICE.txt" />
     <file src="$nugetroot$\README.md" target="" />
   </files>
 </package>

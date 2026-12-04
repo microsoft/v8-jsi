@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -71,8 +71,8 @@ test("pack CLI rejects stale pre-staged aggregator payload before packaging", ()
   const dir = mkdtempSync(path.join(os.tmpdir(), "v8jsi-pack-"));
   try {
     // Relocate the real CLI and its imports so local build outputs cannot mask the aggregator path.
-    for (const file of ["scripts/build.ts", "scripts/build-common.ts", "scripts/source-link-check.ts", "scripts/snapshot-cet.ts",
-      "config.json", "src/public/v8jsi_names.h"]) {
+    for (const file of ["scripts/build.ts", "scripts/build-common.ts", "scripts/source-link-check.ts", "scripts/notices.ts",
+      "scripts/snapshot-cet.ts", "config.json", "src/public/v8jsi_names.h"]) {
       const dest = path.join(dir, file);
       mkdirSync(path.dirname(dest), { recursive: true });
       copyFileSync(path.join(repoRoot, file), dest);
@@ -93,12 +93,52 @@ test("pack CLI rejects stale pre-staged aggregator payload before packaging", ()
   }
 });
 
+test("pack CLI filters x86 sandbox runtimes from local and pre-staged payloads", () => {
+  const names = readV8JsiNames();
+  const excluded = [names.V8JSI_SB_DLL_NAME, `${names.V8JSI_SB_DLL_NAME}.pdb`, "sbox.exe", "sbox.exe.pdb"];
+  const retained = [names.V8SBHOST_DLL_NAME, `${names.V8SBHOST_DLL_NAME}.pdb`, `${names.V8SBHOST_DLL_NAME}.lib`,
+    "mkv8snapshot.exe", "mkv8snapshot.exe.pdb"];
+  for (const [platform, local] of [["x86", true], ["x86", false], ["x64", true], ["arm64", true]] as const) {
+    const dir = mkdtempSync(path.join(os.tmpdir(), "v8jsi-pack-sandbox-"));
+    try {
+      for (const file of ["scripts/build.ts", "scripts/build-common.ts", "scripts/source-link-check.ts", "scripts/notices.ts",
+        "scripts/snapshot-cet.ts", "config.json", "src/public/v8jsi_names.h"]) {
+        const dest = path.join(dir, file);
+        mkdirSync(path.dirname(dest), { recursive: true });
+        copyFileSync(path.join(repoRoot, file), dest);
+      }
+      const output = path.join(dir, "out");
+      const ridDir = path.join(output, "pkg-staging/build/native", `win-${platform}`);
+      const engineDir = path.join(dir, "deps/nodejs/out/Release");
+      const sandboxDir = path.join(dir, "deps/chromium/out", `sandbox-${platform}`);
+      for (const target of [ridDir, engineDir, sandboxDir]) mkdirSync(target, { recursive: true });
+      for (const file of [names.V8JSI_DLL_NAME, `${names.V8JSI_DLL_NAME}.lib`, `${names.V8JSI_DLL_NAME}.pdb`]) {
+        writeFileSync(path.join(local ? engineDir : ridDir, file), "mainline");
+      }
+      for (const file of [...excluded, ...retained]) {
+        writeFileSync(path.join(ridDir, file), "staged");
+        writeFileSync(path.join(file.startsWith("sbox.") || file.startsWith(names.V8SBHOST_DLL_NAME) ? sandboxDir : engineDir, file), "local");
+      }
+      const result = spawnSync(process.execPath, [path.join(dir, "scripts/build.ts"), "--no-build", "--pack",
+        "--platform", platform, "--configuration", "release", "--output-path", output], { encoding: "utf8" });
+      assert.equal(result.error, undefined);
+      assert.equal(result.status, 1, result.stdout + result.stderr);
+      assert.match(result.stderr, /compat\.h/);
+      for (const file of excluded) {
+        assert.equal(existsSync(path.join(ridDir, file)), platform !== "x86", `${platform}/${file}`);
+        if (platform !== "x86") assert.equal(readFileSync(path.join(ridDir, file), "utf8"), "local");
+      }
+      for (const file of retained) assert.equal(readFileSync(path.join(ridDir, file), "utf8"), local ? "local" : "staged");
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  }
+});
+
 // Missing and malformed headers must not break unrelated CLI commands, but size checks fail closed.
 for (const header of [undefined, "#define V8JSI_SB_DLL_NAME OTHER_NAME"]) {
   test(`help works but size checks reject a ${header === undefined ? "missing" : "malformed"} names header`, () => {
     const dir = mkdtempSync(path.join(os.tmpdir(), "v8jsi-help-"));
     try {
-      for (const file of ["build.ts", "build-common.ts", "source-link-check.ts", "snapshot-cet.ts"]) {
+      for (const file of ["build.ts", "build-common.ts", "source-link-check.ts", "notices.ts", "snapshot-cet.ts"]) {
         mkdirSync(path.join(dir, "scripts"), { recursive: true });
         copyFileSync(path.join(repoRoot, "scripts", file), path.join(dir, "scripts", file));
       }

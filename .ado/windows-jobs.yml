@@ -460,6 +460,13 @@ extends:
               version: '24.x'
 
           - ${{ if eq(parameters.fakeBuild, false) }}:
+              # The legacy packaging test packs a real archive with NuGet;
+              # BinSkim also uses it to restore from the react-native-public ADO feed.
+            - task: NuGetToolInstaller@1
+              displayName: Install NuGet tools
+              inputs:
+                versionSpec: ">=4.6.0"
+
               # C ABI header gates, before the long builds so they fail fast.
               # x64 only: the checks cross-compile for x64, x86, and arm64. The
               # generated <lib>_stela.h files must be current, Stela's tests
@@ -486,11 +493,19 @@ extends:
                   if ($LASTEXITCODE -ne 0) {
                     throw "Native RID package checks FAILED (exit $LASTEXITCODE)"
                   }
+                  node scripts/gen-notice.ts --check
+                  if ($LASTEXITCODE -ne 0) {
+                    throw "Third-party notices are stale or invalid (exit $LASTEXITCODE)"
+                  }
+                  node --test scripts/notices.test.ts
+                  if ($LASTEXITCODE -ne 0) {
+                    throw "Third-party notice tests FAILED (exit $LASTEXITCODE)"
+                  }
                   node --test scripts/nasm.test.ts scripts/install-prerequisites.test.ts scripts/cet-headers.test.ts scripts/cet-ci.test.ts scripts/snapshot-cet.test.ts scripts/legacy-checks.test.ts scripts/legacy-test-runner.test.ts scripts/legacy-package.test.ts scripts/legacy-targets.test.ts scripts/legacy-pipeline.test.ts
                   if ($LASTEXITCODE -ne 0) {
                     throw "Prerequisite, CET header, and legacy tooling tests FAILED (exit $LASTEXITCODE)"
                   }
-                displayName: C ABI header and native RID gates (Stela vendor check, Stela tests, header, layout, lint, ABI diff, and native RID checks)
+                displayName: C ABI header, native RID, and notice gates (Stela vendor check, Stela tests, header, layout, lint, ABI diff, and native RID checks)
                 workingDirectory: $(Build.SourcesDirectory)
 
               # The vendored Node.js root store must not trust an eMudhra root,
@@ -509,13 +524,7 @@ extends:
                 displayName: Node.js root certificate check
                 workingDirectory: $(Build.SourcesDirectory)
 
-              # BinSkim (run by --check) installs from the react-native-public ADO
-              # feed; authenticate the NuGet client for that restore.
-            - task: NuGetToolInstaller@1
-              displayName: Install NuGet tools
-              inputs:
-                versionSpec: ">=4.6.0"
-
+              # Authenticate the NuGet client for BinSkim's feed restore.
             - task: NuGetAuthenticate@1
               displayName: Authenticate NuGet (BinSkim feed)
 
