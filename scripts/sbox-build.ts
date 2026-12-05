@@ -803,7 +803,7 @@ async function runSandboxGates(outDir: string, toolsPath: string, releaseTrust: 
   const sizeOk = checkSandboxSize(outDir);
   const trustOk = !releaseTrust || checkReleaseTrust(outDir);
   console.log("\n=== Sandbox Source Link ===\n");
-  const sourceLinkOk = checkSourceLink(sandboxBinaries.map((b) => pdbOf(path.join(outDir, b.file))));
+  const sourceLinkOk = checkSourceLink(sandboxBinaries.map((b) => pdbOf(path.join(outDir, b.file))), { notices: true });
   const binskimOk = await runSandboxBinSkim(outDir, toolsPath);
 
   console.log("\n=== Sandbox gate summary ===");

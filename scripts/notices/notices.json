@@ -1,0 +1,1956 @@
+{
+  "aliases": {
+    "@engines": [
+      "v8jsi.dll",
+      "v8jsi2.dll",
+      "v8jsi2sb.dll"
+    ],
+    "@v8-core": [
+      "v8jsi.dll",
+      "v8jsi2.dll",
+      "v8jsi2sb.dll",
+      "libnode.dll",
+      "libnode.so",
+      "libnode.dylib"
+    ],
+    "@libnode": [
+      "libnode.dll",
+      "libnode.so",
+      "libnode.dylib"
+    ]
+  },
+  "projectOwned": [
+    "src/",
+    "deps/chromium/sbox/",
+    "deps/chromium/v8sbhost/",
+    "deps/nodejs/src/node_embedding"
+  ],
+  "ignore": [
+    {
+      "path": "deps/chromium/base/third_party/cityhash_v103/",
+      "reason": "No retained sections or live inline sites from this obsolete copy."
+    },
+    {
+      "path": "deps/chromium/base/third_party/superfasthash/",
+      "reason": "No retained sections or live inline sites."
+    },
+    {
+      "path": "deps/chromium/third_party/compiler-rt/src/lib/builtins/atomic.c",
+      "reason": "The atomic object has no retained sections."
+    },
+    {
+      "path": "deps/chromium/third_party/llvm-libc/src/src/__support/",
+      "reason": "libc++ charconv headers have no retained code or live inline sites from LLVM libc."
+    },
+    {
+      "path": "deps/chromium/third_party/re2/",
+      "reason": "Only the generic 11-byte operator-> string survives; no RE2 implementation is retained."
+    },
+    {
+      "path": "deps/nodejs/tools/msvs/pch/v8_pch.cc",
+      "reason": "Precompiled-header translation unit; included implementations are classified by their own paths."
+    },
+    {
+      "path": "deps/nodejs/tools/msvs/pch/node_pch.cc",
+      "reason": "Precompiled-header translation unit; included implementations are classified by their own paths."
+    }
+  ],
+  "components": [
+    {
+      "id": "abseil",
+      "name": "Abseil",
+      "license": "Apache-2.0",
+      "paths": [
+        "deps/nodejs/deps/v8/third_party/abseil-cpp/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/v8/third_party/abseil-cpp/LICENSE"
+        }
+      ],
+      "in": [
+        "@v8-core"
+      ]
+    },
+    {
+      "id": "asio",
+      "name": "Asio",
+      "license": "BSL-1.0",
+      "paths": [
+        "deps/asio/"
+      ],
+      "texts": [
+        {
+          "file": "deps/asio/COPYING"
+        },
+        {
+          "file": "deps/asio/LICENSE_1_0.txt"
+        }
+      ],
+      "in": [
+        "@engines"
+      ]
+    },
+    {
+      "id": "dragonbox",
+      "name": "Dragonbox",
+      "license": "Apache-2.0 WITH LLVM-exception OR BSL-1.0",
+      "paths": [
+        "deps/nodejs/deps/v8/third_party/dragonbox/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/v8/third_party/dragonbox/src/include/dragonbox/dragonbox.h",
+          "start": "// Copyright 2020-2025 Junekey Jeon",
+          "end": "// Copyright 2020-2025 Junekey Jeon"
+        },
+        {
+          "file": "deps/nodejs/deps/v8/third_party/dragonbox/LICENSE-Apache2-LLVM"
+        },
+        {
+          "file": "deps/nodejs/deps/v8/third_party/dragonbox/LICENSE-Boost"
+        }
+      ],
+      "in": [
+        "@v8-core"
+      ]
+    },
+    {
+      "id": "fast-float",
+      "name": "fast_float",
+      "license": "MIT",
+      "paths": [
+        "deps/nodejs/deps/v8/third_party/fast_float/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/v8/third_party/fast_float/src/LICENSE-MIT"
+        }
+      ],
+      "in": [
+        "@v8-core"
+      ]
+    },
+    {
+      "id": "fdlibm",
+      "name": "fdlibm",
+      "license": "SunPro",
+      "paths": [
+        "deps/nodejs/deps/v8/src/base/ieee754.cc"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/v8/LICENSE.fdlibm"
+        }
+      ],
+      "evidence": "V8's ieee754 implementation incorporates fdlibm math routines.",
+      "in": [
+        "@v8-core"
+      ]
+    },
+    {
+      "id": "fp16",
+      "name": "FP16",
+      "license": "MIT",
+      "paths": [
+        "deps/nodejs/deps/v8/third_party/fp16/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/v8/third_party/fp16/LICENSE"
+        }
+      ],
+      "in": [
+        "@v8-core"
+      ]
+    },
+    {
+      "id": "highway",
+      "name": "Highway",
+      "license": "Apache-2.0",
+      "paths": [
+        "deps/nodejs/deps/v8/third_party/highway/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/v8/third_party/highway/LICENSE"
+        }
+      ],
+      "in": [
+        "@v8-core"
+      ]
+    },
+    {
+      "id": "inspector-protocol",
+      "name": "inspector_protocol",
+      "license": "BSD-3-Clause",
+      "paths": [
+        "deps/nodejs/deps/v8/third_party/inspector_protocol/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/v8/third_party/inspector_protocol/LICENSE"
+        }
+      ],
+      "in": [
+        "@v8-core"
+      ]
+    },
+    {
+      "id": "jsi",
+      "name": "JSI (Meta/Hermes)",
+      "license": "MIT",
+      "paths": [
+        "src/jsi/",
+        "src/legacy/jsi/",
+        "src/jsi_abi/JsiAbiRuntime.",
+        "src/jsi_abi/jsi_abi.h",
+        "src/jsi_abi/jsi_abi_helpers.h",
+        "src/jsi_abi/jsi_abi_v8.cpp"
+      ],
+      "texts": [
+        {
+          "file": "LICENSE.jsi.md"
+        }
+      ],
+      "in": [
+        "@engines",
+        "legacy-sources",
+        "v8-sources",
+        "v8sbhost.dll"
+      ]
+    },
+    {
+      "id": "llhttp",
+      "name": "llhttp (inspector copy)",
+      "license": "MIT",
+      "paths": [
+        "src/inspector/llhttp",
+        "src/legacy/inspector/llhttp"
+      ],
+      "texts": [
+        {
+          "file": "src/inspector/LICENSE_LLHTTP",
+          "encoding": "windows-1252"
+        }
+      ],
+      "in": [
+        "@engines"
+      ]
+    },
+    {
+      "id": "node",
+      "name": "Node.js (Node-API and inspector)",
+      "license": "MIT",
+      "paths": [
+        "src/node-api/",
+        "src/inspector/",
+        "src/legacy/node-api/",
+        "src/legacy/inspector/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/LICENSE",
+          "start": "Node.js is licensed for use as follows:",
+          "end": "maintained libraries."
+        }
+      ],
+      "in": [
+        "@engines",
+        "legacy-sources",
+        "v8-sources"
+      ]
+    },
+    {
+      "id": "python-timsort",
+      "name": "Python (V8 TimSort)",
+      "license": "Python-2.0",
+      "paths": [
+        "deps/nodejs/deps/v8/third_party/v8/builtins/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/v8/third_party/v8/builtins/LICENSE"
+        }
+      ],
+      "evidence": "V8's ArrayTimSort builtins incorporate Python-derived sorting code.",
+      "in": [
+        "@v8-core"
+      ]
+    },
+    {
+      "id": "rapidhash",
+      "name": "rapidhash",
+      "license": "BSD-2-Clause",
+      "paths": [
+        "deps/nodejs/deps/v8/third_party/rapidhash-v8/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/v8/third_party/rapidhash-v8/LICENSE"
+        }
+      ],
+      "in": [
+        "@v8-core"
+      ]
+    },
+    {
+      "id": "simdutf",
+      "name": "simdutf",
+      "license": "MIT",
+      "paths": [
+        "deps/nodejs/deps/v8/third_party/simdutf/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/v8/third_party/simdutf/LICENSE"
+        }
+      ],
+      "in": [
+        "@v8-core"
+      ]
+    },
+    {
+      "id": "siphash",
+      "name": "SipHash",
+      "license": "CC0-1.0",
+      "paths": [
+        "deps/nodejs/deps/v8/third_party/siphash/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/v8/third_party/siphash/LICENSE"
+        }
+      ],
+      "in": [
+        "@v8-core"
+      ]
+    },
+    {
+      "id": "strongtalk",
+      "name": "Strongtalk",
+      "license": "BSD-3-Clause",
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/v8/LICENSE.strongtalk"
+        }
+      ],
+      "evidence": "V8's assembler implementations derive from the Strongtalk assembler.",
+      "in": [
+        "@v8-core"
+      ]
+    },
+    {
+      "id": "utf8-decoder",
+      "name": "utf8-decoder",
+      "license": "MIT",
+      "paths": [
+        "deps/nodejs/deps/v8/third_party/utf8-decoder/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/v8/third_party/utf8-decoder/LICENSE"
+        }
+      ],
+      "in": [
+        "@v8-core"
+      ]
+    },
+    {
+      "id": "v8",
+      "name": "V8",
+      "license": "BSD-3-Clause",
+      "paths": [
+        "deps/nodejs/deps/v8/src/",
+        "deps/nodejs/deps/v8/include/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/v8/LICENSE"
+        },
+        {
+          "file": "deps/nodejs/deps/v8/LICENSE.v8"
+        }
+      ],
+      "in": [
+        "@v8-core"
+      ]
+    },
+    {
+      "id": "v8-fp16-codegen",
+      "name": "V8 FP16 code generation",
+      "license": "MIT",
+      "paths": [
+        "deps/nodejs/deps/v8/third_party/v8/codegen/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/v8/third_party/v8/codegen/LICENSE"
+        }
+      ],
+      "evidence": "V8's half-conversion builtins derive from third_party/v8/codegen/fp16-inl.h.",
+      "in": [
+        "@v8-core"
+      ]
+    },
+    {
+      "id": "zlib-v8",
+      "name": "zlib (V8 copy)",
+      "license": "Zlib",
+      "paths": [
+        "deps/nodejs/deps/v8/third_party/zlib/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/v8/third_party/zlib/LICENSE"
+        }
+      ],
+      "in": [
+        "@v8-core"
+      ]
+    },
+    {
+      "id": "node-runtime",
+      "name": "Node.js",
+      "license": "MIT",
+      "paths": [
+        "deps/nodejs/src/",
+        "deps/nodejs/lib/",
+        "deps/nodejs/deps/ncrypto/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/LICENSE",
+          "start": "Node.js is licensed for use as follows:",
+          "end": "maintained libraries."
+        }
+      ],
+      "in": [
+        "@libnode",
+        "libnode-headers"
+      ]
+    },
+    {
+      "id": "chromium",
+      "name": "Chromium base and sandbox",
+      "license": "BSD-3-Clause",
+      "paths": [
+        "deps/chromium/base/",
+        "deps/chromium/sandbox/"
+      ],
+      "texts": [
+        {
+          "file": "deps/chromium/LICENSE"
+        }
+      ],
+      "in": [
+        "sbox.exe"
+      ]
+    },
+    {
+      "id": "partition-alloc",
+      "name": "PartitionAlloc",
+      "license": "BSD-3-Clause",
+      "paths": [
+        "deps/chromium/base/allocator/partition_allocator/"
+      ],
+      "texts": [
+        {
+          "file": "deps/chromium/LICENSE"
+        }
+      ],
+      "in": [
+        "sbox.exe"
+      ]
+    },
+    {
+      "id": "abseil-chromium",
+      "name": "Abseil (Chromium copy)",
+      "license": "Apache-2.0",
+      "paths": [
+        "deps/chromium/third_party/abseil-cpp/"
+      ],
+      "texts": [
+        {
+          "file": "deps/chromium/third_party/abseil-cpp/LICENSE"
+        }
+      ],
+      "in": [
+        "sbox.exe"
+      ]
+    },
+    {
+      "id": "libcxx",
+      "name": "LLVM libc++",
+      "license": "Apache-2.0 WITH LLVM-exception OR MIT",
+      "paths": [
+        "deps/chromium/third_party/libc++/src/"
+      ],
+      "texts": [
+        {
+          "file": "deps/chromium/third_party/libc++/src/LICENSE.TXT"
+        }
+      ],
+      "in": [
+        "sbox.exe",
+        "v8sbhost.dll"
+      ]
+    },
+    {
+      "id": "perfetto",
+      "name": "Perfetto",
+      "license": "Apache-2.0",
+      "paths": [
+        "deps/chromium/third_party/perfetto/"
+      ],
+      "texts": [
+        {
+          "file": "deps/chromium/third_party/perfetto/LICENSE"
+        }
+      ],
+      "in": [
+        "sbox.exe"
+      ]
+    },
+    {
+      "id": "boringssl",
+      "name": "BoringSSL",
+      "license": "Apache-2.0",
+      "paths": [
+        "deps/chromium/third_party/boringssl/src/"
+      ],
+      "texts": [
+        {
+          "file": "deps/chromium/third_party/boringssl/src/LICENSE"
+        }
+      ],
+      "in": [
+        "sbox.exe"
+      ]
+    },
+    {
+      "id": "fiat",
+      "name": "Fiat Cryptography",
+      "license": "Apache-2.0",
+      "paths": [
+        "deps/chromium/third_party/boringssl/src/third_party/fiat/"
+      ],
+      "texts": [
+        {
+          "file": "deps/chromium/third_party/boringssl/src/third_party/fiat/LICENSE"
+        }
+      ],
+      "in": [
+        "sbox.exe"
+      ]
+    },
+    {
+      "id": "cityhash",
+      "name": "CityHash",
+      "license": "MIT",
+      "paths": [
+        "deps/chromium/base/third_party/cityhash/"
+      ],
+      "texts": [
+        {
+          "file": "deps/chromium/base/third_party/cityhash/COPYING"
+        }
+      ],
+      "in": [
+        "sbox.exe"
+      ]
+    },
+    {
+      "id": "double-conversion",
+      "name": "double-conversion",
+      "license": "BSD-3-Clause",
+      "paths": [
+        "deps/chromium/base/third_party/double_conversion/"
+      ],
+      "texts": [
+        {
+          "file": "deps/chromium/base/third_party/double_conversion/LICENSE"
+        }
+      ],
+      "in": [
+        "sbox.exe"
+      ]
+    },
+    {
+      "id": "zlib-chromium",
+      "name": "zlib (Chromium copy)",
+      "license": "Zlib",
+      "paths": [
+        "deps/chromium/third_party/zlib/"
+      ],
+      "texts": [
+        {
+          "file": "deps/chromium/third_party/zlib/LICENSE"
+        }
+      ],
+      "in": [
+        "sbox.exe"
+      ]
+    },
+    {
+      "id": "simdutf-chromium",
+      "name": "simdutf (Chromium copy)",
+      "license": "MIT",
+      "paths": [
+        "deps/chromium/third_party/simdutf/"
+      ],
+      "texts": [
+        {
+          "file": "deps/chromium/third_party/simdutf/LICENSE"
+        }
+      ],
+      "in": [
+        "sbox.exe"
+      ]
+    },
+    {
+      "id": "ada",
+      "name": "ada",
+      "license": "MIT",
+      "paths": [
+        "deps/nodejs/deps/ada/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/ada/LICENSE-MIT"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ]
+    },
+    {
+      "id": "brotli",
+      "name": "Brotli",
+      "license": "MIT",
+      "paths": [
+        "deps/nodejs/deps/brotli/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/brotli/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ]
+    },
+    {
+      "id": "cares",
+      "name": "c-ares",
+      "license": "MIT",
+      "paths": [
+        "deps/nodejs/deps/cares/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/cares/LICENSE.md"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ]
+    },
+    {
+      "id": "histogram",
+      "name": "HdrHistogram",
+      "license": "CC0-1.0 OR BSD-2-Clause",
+      "paths": [
+        "deps/nodejs/deps/histogram/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/histogram/LICENSE.txt"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ]
+    },
+    {
+      "id": "icu",
+      "name": "ICU",
+      "license": "Unicode-3.0",
+      "paths": [
+        "deps/nodejs/deps/icu-small/",
+        "deps/nodejs/tools/icu/patches/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/icu-small/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ]
+    },
+    {
+      "id": "inspector-protocol-node",
+      "name": "inspector_protocol (Node.js copy)",
+      "license": "BSD-3-Clause",
+      "paths": [
+        "deps/nodejs/deps/inspector_protocol/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/inspector_protocol/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ]
+    },
+    {
+      "id": "libffi",
+      "name": "libffi",
+      "license": "MIT",
+      "paths": [
+        "deps/nodejs/deps/libffi/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/libffi/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ]
+    },
+    {
+      "id": "llhttp-node",
+      "name": "llhttp (Node.js and embedded Wasm)",
+      "license": "MIT",
+      "paths": [
+        "deps/nodejs/deps/llhttp/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/llhttp/LICENSE"
+        },
+        {
+          "file": "deps/nodejs/deps/llhttp/LICENSE-MIT"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ]
+    },
+    {
+      "id": "merve",
+      "name": "Merve",
+      "license": "MIT",
+      "paths": [
+        "deps/nodejs/deps/merve/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/merve/LICENSE-MIT"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ]
+    },
+    {
+      "id": "nbytes",
+      "name": "nbytes",
+      "license": "MIT",
+      "paths": [
+        "deps/nodejs/deps/nbytes/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/nbytes/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ]
+    },
+    {
+      "id": "nghttp2",
+      "name": "nghttp2",
+      "license": "MIT",
+      "paths": [
+        "deps/nodejs/deps/nghttp2/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/nghttp2/COPYING"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ]
+    },
+    {
+      "id": "openssl",
+      "name": "OpenSSL",
+      "license": "Apache-2.0",
+      "paths": [
+        "deps/nodejs/deps/openssl/openssl/",
+        "deps/nodejs/deps/openssl/config/archs/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/openssl/openssl/LICENSE.txt"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ]
+    },
+    {
+      "id": "postject",
+      "name": "postject",
+      "license": "MIT",
+      "paths": [
+        "deps/nodejs/deps/postject/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/postject/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ]
+    },
+    {
+      "id": "simdjson",
+      "name": "simdjson",
+      "license": "Apache-2.0 OR MIT",
+      "paths": [
+        "deps/nodejs/deps/simdjson/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/simdjson/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ]
+    },
+    {
+      "id": "sqlite",
+      "name": "SQLite",
+      "license": "blessing",
+      "paths": [
+        "deps/nodejs/deps/sqlite/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/sqlite/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ]
+    },
+    {
+      "id": "uv",
+      "name": "libuv",
+      "license": "MIT",
+      "paths": [
+        "deps/nodejs/deps/uv/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/uv/LICENSE"
+        },
+        {
+          "file": "deps/nodejs/deps/uv/LICENSE-extra"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ]
+    },
+    {
+      "id": "uvwasi",
+      "name": "uvwasi",
+      "license": "MIT",
+      "paths": [
+        "deps/nodejs/deps/uvwasi/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/uvwasi/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ]
+    },
+    {
+      "id": "zlib-node",
+      "name": "zlib (Node.js copy)",
+      "license": "Zlib",
+      "paths": [
+        "deps/nodejs/deps/zlib/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/zlib/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ]
+    },
+    {
+      "id": "zstd",
+      "name": "Zstandard",
+      "license": "BSD-3-Clause OR GPL-2.0-only",
+      "paths": [
+        "deps/nodejs/deps/zstd/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/zstd/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ]
+    },
+    {
+      "id": "lief",
+      "name": "LIEF",
+      "license": "Apache-2.0",
+      "paths": [
+        "deps/nodejs/deps/LIEF/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/LIEF/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ]
+    },
+    {
+      "id": "expected",
+      "name": "tl::expected",
+      "license": "CC0-1.0",
+      "paths": [
+        "deps/nodejs/deps/LIEF/include/LIEF/third-party/internal/expected.hpp"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/LIEF/third-party/expected/COPYING"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ]
+    },
+    {
+      "id": "frozen",
+      "name": "Frozen",
+      "license": "Apache-2.0",
+      "paths": [
+        "deps/nodejs/deps/LIEF/third-party/frozen/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/LIEF/third-party/frozen/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ]
+    },
+    {
+      "id": "spdlog",
+      "name": "spdlog",
+      "license": "MIT",
+      "paths": [
+        "deps/nodejs/deps/LIEF/third-party/spdlog/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/LIEF/third-party/spdlog/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ]
+    },
+    {
+      "id": "utfcpp",
+      "name": "utfcpp",
+      "license": "BSL-1.0",
+      "paths": [
+        "deps/nodejs/deps/LIEF/include/LIEF/third-party/internal/utfcpp/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/LIEF/third-party/utfcpp/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ]
+    },
+    {
+      "id": "mbedtls",
+      "name": "Mbed TLS",
+      "license": "Apache-2.0 OR GPL-2.0-or-later",
+      "paths": [
+        "deps/nodejs/deps/LIEF/third-party/mbedtls/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/LIEF/third-party/mbedtls/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ]
+    },
+    {
+      "id": "tf-psa",
+      "name": "TF-PSA-Crypto",
+      "license": "Apache-2.0 OR GPL-2.0-or-later",
+      "paths": [
+        "deps/nodejs/deps/LIEF/third-party/mbedtls/tf-psa-crypto/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/LIEF/third-party/mbedtls/tf-psa-crypto/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ]
+    },
+    {
+      "id": "span",
+      "name": "tcb::span",
+      "license": "BSL-1.0",
+      "paths": [
+        "deps/nodejs/deps/LIEF/include/LIEF/third-party/internal/span.hpp"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/LIEF/include/LIEF/third-party/internal/span.hpp",
+          "start": "//          Copyright Tristan Brindle",
+          "end": "//          https://www.boost.org/LICENSE_1_0.txt)"
+        },
+        {
+          "file": "deps/asio/LICENSE_1_0.txt"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ]
+    },
+    {
+      "id": "fmt",
+      "name": "fmt",
+      "license": "MIT",
+      "paths": [
+        "deps/nodejs/deps/LIEF/third-party/spdlog/include/spdlog/fmt/bundled/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/LIEF/third-party/spdlog/include/spdlog/fmt/bundled/format.h",
+          "start": "  Formatting library for C++",
+          "end": " */"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ]
+    },
+    {
+      "id": "sfparse",
+      "name": "sfparse (nghttp2 copy)",
+      "license": "MIT",
+      "paths": [
+        "deps/nodejs/deps/nghttp2/lib/sfparse.c"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/nghttp2/lib/sfparse.c",
+          "start": " * sfparse",
+          "end": " */"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ]
+    },
+    {
+      "id": "xxhash",
+      "name": "xxHash",
+      "license": "BSD-3-Clause OR GPL-2.0-only",
+      "paths": [
+        "deps/nodejs/deps/zstd/lib/common/xxhash.h"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/zstd/lib/common/xxhash.h",
+          "start": " * xxHash - Extremely Fast Hash algorithm",
+          "end": " */"
+        },
+        {
+          "file": "deps/nodejs/deps/zstd/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ]
+    },
+    {
+      "id": "rust-calendrical-calculations",
+      "name": "calendrical_calculations (Temporal)",
+      "license": "Apache-2.0",
+      "paths": [
+        "deps/nodejs/deps/crates/vendor/calendrical_calculations-v0_2/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/crates/vendor/calendrical_calculations-v0_2/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
+    },
+    {
+      "id": "rust-core-maths",
+      "name": "core_maths (Temporal)",
+      "license": "MIT",
+      "paths": [
+        "deps/nodejs/deps/crates/vendor/core_maths-v0_1/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/crates/vendor/core_maths-v0_1/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Temporal runtime crate: its code is inlined into other Temporal crates (release build line tables)."
+    },
+    {
+      "id": "rust-diplomat-runtime",
+      "name": "diplomat-runtime (Temporal)",
+      "license": "MIT OR Apache-2.0",
+      "paths": [
+        "deps/nodejs/deps/crates/vendor/diplomat-runtime-v0_15/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/crates/vendor/diplomat-runtime-v0_15/LICENSE-APACHE"
+        },
+        {
+          "file": "deps/nodejs/deps/crates/vendor/diplomat-runtime-v0_15/LICENSE-MIT"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
+    },
+    {
+      "id": "rust-icu-calendar",
+      "name": "icu_calendar (Temporal)",
+      "license": "Unicode-3.0",
+      "paths": [
+        "deps/nodejs/deps/crates/vendor/icu_calendar-v2/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/crates/vendor/icu_calendar-v2/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
+    },
+    {
+      "id": "rust-icu-calendar-data",
+      "name": "icu_calendar_data (Temporal)",
+      "license": "Unicode-3.0",
+      "paths": [
+        "deps/nodejs/deps/crates/vendor/icu_calendar_data-v2/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/crates/vendor/icu_calendar_data-v2/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Temporal compiled data: its baked ICU4X data is in every libnode binary."
+    },
+    {
+      "id": "rust-icu-locale",
+      "name": "icu_locale (Temporal)",
+      "license": "Unicode-3.0",
+      "paths": [
+        "deps/nodejs/deps/crates/vendor/icu_locale-v2/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/crates/vendor/icu_locale-v2/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
+    },
+    {
+      "id": "rust-icu-locale-core",
+      "name": "icu_locale_core (Temporal)",
+      "license": "Unicode-3.0",
+      "paths": [
+        "deps/nodejs/deps/crates/vendor/icu_locale_core-v2/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/crates/vendor/icu_locale_core-v2/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
+    },
+    {
+      "id": "rust-icu-locale-data",
+      "name": "icu_locale_data (Temporal)",
+      "license": "Unicode-3.0",
+      "paths": [
+        "deps/nodejs/deps/crates/vendor/icu_locale_data-v2/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/crates/vendor/icu_locale_data-v2/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Temporal compiled data: its baked ICU4X data is in every libnode binary."
+    },
+    {
+      "id": "rust-icu-provider",
+      "name": "icu_provider (Temporal)",
+      "license": "Unicode-3.0",
+      "paths": [
+        "deps/nodejs/deps/crates/vendor/icu_provider-v2/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/crates/vendor/icu_provider-v2/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
+    },
+    {
+      "id": "rust-ixdtf",
+      "name": "ixdtf (Temporal)",
+      "license": "Unicode-3.0",
+      "paths": [
+        "deps/nodejs/deps/crates/vendor/ixdtf-v0_6/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/crates/vendor/ixdtf-v0_6/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
+    },
+    {
+      "id": "rust-libm",
+      "name": "libm (Temporal)",
+      "license": "MIT",
+      "paths": [
+        "deps/nodejs/deps/crates/vendor/libm-v0_2/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/crates/vendor/libm-v0_2/LICENSE.txt"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
+    },
+    {
+      "id": "rust-litemap",
+      "name": "litemap (Temporal)",
+      "license": "Unicode-3.0",
+      "paths": [
+        "deps/nodejs/deps/crates/vendor/litemap-v0_8/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/crates/vendor/litemap-v0_8/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
+    },
+    {
+      "id": "rust-num-traits",
+      "name": "num-traits (Temporal)",
+      "license": "MIT OR Apache-2.0",
+      "paths": [
+        "deps/nodejs/deps/crates/vendor/num-traits-v0_2/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/crates/vendor/num-traits-v0_2/LICENSE-APACHE"
+        },
+        {
+          "file": "deps/nodejs/deps/crates/vendor/num-traits-v0_2/LICENSE-MIT"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
+    },
+    {
+      "id": "rust-potential-utf",
+      "name": "potential_utf (Temporal)",
+      "license": "Unicode-3.0",
+      "paths": [
+        "deps/nodejs/deps/crates/vendor/potential_utf-v0_1/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/crates/vendor/potential_utf-v0_1/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Temporal runtime crate: its code is inlined into other Temporal crates (release build line tables)."
+    },
+    {
+      "id": "rust-resb",
+      "name": "resb (Temporal)",
+      "license": "Unicode-3.0",
+      "paths": [
+        "deps/nodejs/deps/crates/vendor/resb-v0_1/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/crates/vendor/resb-v0_1/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
+    },
+    {
+      "id": "rust-serde",
+      "name": "serde (Temporal)",
+      "license": "MIT OR Apache-2.0",
+      "paths": [
+        "deps/nodejs/deps/crates/vendor/serde-v1/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/crates/vendor/serde-v1/LICENSE-APACHE"
+        },
+        {
+          "file": "deps/nodejs/deps/crates/vendor/serde-v1/LICENSE-MIT"
+        }
+      ],
+      "in": [
+        "libnode.so",
+        "libnode.dylib"
+      ],
+      "evidence": "Temporal runtime crate: serde_derive-generated deserializers instantiate its private helpers in the Linux and macOS builds; the Windows builds inline none of its code."
+    },
+    {
+      "id": "rust-serde-core",
+      "name": "serde_core (Temporal)",
+      "license": "MIT OR Apache-2.0",
+      "paths": [
+        "deps/nodejs/deps/crates/vendor/serde_core-v1/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/crates/vendor/serde_core-v1/LICENSE-APACHE"
+        },
+        {
+          "file": "deps/nodejs/deps/crates/vendor/serde_core-v1/LICENSE-MIT"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
+    },
+    {
+      "id": "rust-temporal-capi",
+      "name": "temporal_capi (Temporal)",
+      "license": "MIT OR Apache-2.0",
+      "paths": [
+        "deps/nodejs/deps/crates/vendor/temporal_capi-v0_2/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/crates/vendor/temporal_capi-v0_2/LICENSE-Apache"
+        },
+        {
+          "file": "deps/nodejs/deps/crates/vendor/temporal_capi-v0_2/LICENSE-MIT"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
+    },
+    {
+      "id": "rust-temporal-rs",
+      "name": "temporal_rs (Temporal)",
+      "license": "MIT OR Apache-2.0",
+      "paths": [
+        "deps/nodejs/deps/crates/vendor/temporal_rs-v0_2/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/crates/vendor/temporal_rs-v0_2/LICENSE-Apache"
+        },
+        {
+          "file": "deps/nodejs/deps/crates/vendor/temporal_rs-v0_2/LICENSE-MIT"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
+    },
+    {
+      "id": "rust-timezone-provider",
+      "name": "timezone_provider (Temporal)",
+      "license": "MIT OR Apache-2.0",
+      "paths": [
+        "deps/nodejs/deps/crates/vendor/timezone_provider-v0_2/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/crates/vendor/timezone_provider-v0_2/LICENSE-Apache"
+        },
+        {
+          "file": "deps/nodejs/deps/crates/vendor/timezone_provider-v0_2/LICENSE-MIT"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
+    },
+    {
+      "id": "rust-tinystr",
+      "name": "tinystr (Temporal)",
+      "license": "Unicode-3.0",
+      "paths": [
+        "deps/nodejs/deps/crates/vendor/tinystr-v0_8/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/crates/vendor/tinystr-v0_8/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
+    },
+    {
+      "id": "rust-writeable",
+      "name": "writeable (Temporal)",
+      "license": "Unicode-3.0",
+      "paths": [
+        "deps/nodejs/deps/crates/vendor/writeable-v0_6/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/crates/vendor/writeable-v0_6/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
+    },
+    {
+      "id": "rust-yoke",
+      "name": "yoke (Temporal)",
+      "license": "Unicode-3.0",
+      "paths": [
+        "deps/nodejs/deps/crates/vendor/yoke-v0_8/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/crates/vendor/yoke-v0_8/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
+    },
+    {
+      "id": "rust-zerotrie",
+      "name": "zerotrie (Temporal)",
+      "license": "Unicode-3.0",
+      "paths": [
+        "deps/nodejs/deps/crates/vendor/zerotrie-v0_2/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/crates/vendor/zerotrie-v0_2/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
+    },
+    {
+      "id": "rust-zerovec",
+      "name": "zerovec (Temporal)",
+      "license": "Unicode-3.0",
+      "paths": [
+        "deps/nodejs/deps/crates/vendor/zerovec-v0_11/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/crates/vendor/zerovec-v0_11/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
+    },
+    {
+      "id": "rust-zoneinfo64",
+      "name": "zoneinfo64 (Temporal)",
+      "license": "Unicode-3.0",
+      "paths": [
+        "deps/nodejs/deps/crates/vendor/zoneinfo64-v0_3/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/crates/vendor/zoneinfo64-v0_3/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Temporal runtime crate: its functions or panic locations are in every libnode binary."
+    },
+    {
+      "id": "rust-std",
+      "name": "Rust standard library",
+      "license": "MIT OR Apache-2.0",
+      "texts": [
+        {
+          "file": "scripts/notices/texts/rust-std.txt"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Linked by Temporal: Windows Rust revision 634f08503d465e700165a3b948e0f3332aa9d496; POSIX revision 0ef1bc386059596dada8fb65b50425aab2ea637a."
+    },
+    {
+      "id": "rust-addr2line",
+      "name": "addr2line (Rust toolchain)",
+      "license": "Apache-2.0 OR MIT",
+      "texts": [
+        {
+          "file": "scripts/notices/texts/rust-addr2line.txt"
+        }
+      ],
+      "in": [
+        "libnode.so",
+        "libnode.dylib"
+      ],
+      "evidence": "Retained backtrace/decompression implementation in the POSIX Rust standard library, verified in exported/local symbols."
+    },
+    {
+      "id": "rust-gimli",
+      "name": "gimli (Rust toolchain)",
+      "license": "MIT OR Apache-2.0",
+      "texts": [
+        {
+          "file": "scripts/notices/texts/rust-gimli.txt"
+        }
+      ],
+      "in": [
+        "libnode.so",
+        "libnode.dylib"
+      ],
+      "evidence": "Retained backtrace/decompression implementation in the POSIX Rust standard library, verified in exported/local symbols."
+    },
+    {
+      "id": "rust-memchr",
+      "name": "memchr (Rust toolchain)",
+      "license": "Unlicense OR MIT",
+      "texts": [
+        {
+          "file": "scripts/notices/texts/rust-memchr.txt"
+        }
+      ],
+      "in": [
+        "libnode.so",
+        "libnode.dylib"
+      ],
+      "evidence": "Retained backtrace/decompression implementation in the POSIX Rust standard library, verified in exported/local symbols."
+    },
+    {
+      "id": "rust-object",
+      "name": "object (Rust toolchain)",
+      "license": "Apache-2.0 OR MIT",
+      "texts": [
+        {
+          "file": "scripts/notices/texts/rust-object.txt"
+        }
+      ],
+      "in": [
+        "libnode.so",
+        "libnode.dylib"
+      ],
+      "evidence": "Retained backtrace/decompression implementation in the POSIX Rust standard library, verified in exported/local symbols."
+    },
+    {
+      "id": "rust-miniz-oxide",
+      "name": "miniz_oxide (Rust toolchain)",
+      "license": "MIT OR Zlib OR Apache-2.0",
+      "texts": [
+        {
+          "file": "scripts/notices/texts/rust-miniz_oxide.txt"
+        }
+      ],
+      "in": [
+        "libnode.so"
+      ],
+      "evidence": "Retained backtrace/decompression implementation in the POSIX Rust standard library, verified in exported/local symbols."
+    },
+    {
+      "id": "rust-adler2",
+      "name": "adler2 (Rust toolchain)",
+      "license": "0BSD OR MIT OR Apache-2.0",
+      "texts": [
+        {
+          "file": "scripts/notices/texts/rust-adler2.txt"
+        }
+      ],
+      "in": [
+        "libnode.so"
+      ],
+      "evidence": "Retained backtrace/decompression implementation in the POSIX Rust standard library, verified in exported/local symbols."
+    },
+    {
+      "id": "gcc-runtime",
+      "name": "GCC runtime libraries",
+      "license": "GPL-3.0-or-later WITH GCC-exception-3.1",
+      "texts": [
+        {
+          "file": "scripts/notices/texts/gcc-runtime.txt"
+        }
+      ],
+      "in": [
+        "libnode.so"
+      ],
+      "evidence": "Linux statically links libstdc++, libsupc++ and libgcc; libatomic is a link input but has no retained __atomic implementation."
+    },
+    {
+      "id": "acorn",
+      "name": "Acorn",
+      "license": "MIT",
+      "paths": [
+        "deps/nodejs/deps/acorn/acorn/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/acorn/acorn/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Embedded JavaScript resource in all LibNode RIDs."
+    },
+    {
+      "id": "acorn-walk",
+      "name": "acorn-walk",
+      "license": "MIT",
+      "paths": [
+        "deps/nodejs/deps/acorn/acorn-walk/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/acorn/acorn-walk/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Embedded JavaScript resource in all LibNode RIDs."
+    },
+    {
+      "id": "minimatch",
+      "name": "minimatch",
+      "license": "ISC",
+      "paths": [
+        "deps/nodejs/deps/minimatch/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/minimatch/LICENSE.md"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Embedded JavaScript resource in all LibNode RIDs."
+    },
+    {
+      "id": "undici",
+      "name": "Undici",
+      "license": "MIT",
+      "paths": [
+        "deps/nodejs/deps/undici/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/undici/LICENSE"
+        },
+        {
+          "file": "deps/nodejs/deps/undici/src/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Embedded JavaScript resource in all LibNode RIDs."
+    },
+    {
+      "id": "fetch",
+      "name": "fetch (Undici)",
+      "license": "MIT",
+      "paths": [
+        "deps/nodejs/deps/undici/src/lib/web/fetch/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/undici/src/lib/web/fetch/LICENSE"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Embedded JavaScript resource in all LibNode RIDs."
+    },
+    {
+      "id": "amaro",
+      "name": "Amaro",
+      "license": "MIT",
+      "paths": [
+        "deps/nodejs/deps/amaro/"
+      ],
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/amaro/LICENSE.md"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Embedded JavaScript resource in all LibNode RIDs."
+    },
+    {
+      "id": "formdata-polyfill",
+      "name": "formdata-polyfill (Undici excerpt)",
+      "license": "MIT",
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/undici/undici.js",
+          "start": "/*! formdata-polyfill.",
+          "end": "/*! formdata-polyfill."
+        },
+        {
+          "file": "scripts/notices/texts/mit.txt"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Copyrighted excerpt embedded in the Undici JavaScript bundle."
+    },
+    {
+      "id": "ws",
+      "name": "ws (Undici excerpt)",
+      "license": "MIT",
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/undici/undici.js",
+          "start": "/*! ws.",
+          "end": "/*! ws."
+        },
+        {
+          "file": "scripts/notices/texts/mit.txt"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Copyrighted excerpt embedded in the Undici JavaScript bundle."
+    },
+    {
+      "id": "swc-wasm",
+      "name": "SWC TypeScript Wasm and runtime crates",
+      "license": "Apache-2.0 AND MIT AND BSD-3-Clause AND MPL-2.0 AND Unicode-3.0 AND Unicode-DFS-2016",
+      "texts": [
+        {
+          "file": "deps/nodejs/deps/amaro/dist/LICENSE"
+        },
+        {
+          "file": "scripts/notices/texts/swc-wasm-crates.txt"
+        }
+      ],
+      "in": [
+        "@libnode"
+      ],
+      "evidence": "Amaro's embedded Wasm; exact wasm32 normal, non-proc-macro closure from Amaro v1.1.11's SWC v1.15.43 Cargo.lock."
+    }
+  ],
+  "packages": [
+    {
+      "id": "ReactNative.V8Jsi.Windows",
+      "notice": "scripts/nuget-legacy/NOTICE.txt",
+      "contents": [
+        "v8jsi.dll",
+        "legacy-sources"
+      ]
+    },
+    {
+      "id": "Microsoft.JavaScript.V8",
+      "notice": "scripts/nuget/NOTICE.txt",
+      "contents": []
+    },
+    {
+      "id": "Microsoft.JavaScript.V8.win-x86",
+      "notice": "scripts/nuget/NOTICE.win-x86.txt",
+      "contents": [
+        "v8jsi2.dll",
+        "v8sbhost.dll",
+        "mkv8snapshot.exe",
+        "v8-sources"
+      ]
+    },
+    {
+      "id": "Microsoft.JavaScript.V8.win-x64",
+      "notice": "scripts/nuget/NOTICE.win-x64.txt",
+      "contents": [
+        "v8jsi2.dll",
+        "v8sbhost.dll",
+        "mkv8snapshot.exe",
+        "v8-sources",
+        "v8jsi2sb.dll",
+        "sbox.exe"
+      ]
+    },
+    {
+      "id": "Microsoft.JavaScript.V8.win-arm64",
+      "notice": "scripts/nuget/NOTICE.win-arm64.txt",
+      "contents": [
+        "v8jsi2.dll",
+        "v8sbhost.dll",
+        "mkv8snapshot.exe",
+        "v8-sources",
+        "v8jsi2sb.dll",
+        "sbox.exe"
+      ]
+    },
+    {
+      "id": "Microsoft.JavaScript.LibNode",
+      "notice": "scripts/nuget-libnode/NOTICE.txt",
+      "contents": []
+    },
+    {
+      "id": "Microsoft.JavaScript.LibNode.win-x64",
+      "notice": "scripts/nuget-libnode/NOTICE.win-x64.txt",
+      "contents": [
+        "libnode.dll",
+        "libnode-headers"
+      ]
+    },
+    {
+      "id": "Microsoft.JavaScript.LibNode.win-arm64",
+      "notice": "scripts/nuget-libnode/NOTICE.win-arm64.txt",
+      "contents": [
+        "libnode.dll",
+        "libnode-headers"
+      ]
+    },
+    {
+      "id": "Microsoft.JavaScript.LibNode.linux-x64",
+      "notice": "scripts/nuget-libnode/NOTICE.linux-x64.txt",
+      "contents": [
+        "libnode.so",
+        "libnode-headers"
+      ]
+    },
+    {
+      "id": "Microsoft.JavaScript.LibNode.linux-arm64",
+      "notice": "scripts/nuget-libnode/NOTICE.linux-arm64.txt",
+      "contents": [
+        "libnode.so",
+        "libnode-headers"
+      ]
+    },
+    {
+      "id": "Microsoft.JavaScript.LibNode.osx-x64",
+      "notice": "scripts/nuget-libnode/NOTICE.osx-x64.txt",
+      "contents": [
+        "libnode.dylib",
+        "libnode-headers"
+      ]
+    },
+    {
+      "id": "Microsoft.JavaScript.LibNode.osx-arm64",
+      "notice": "scripts/nuget-libnode/NOTICE.osx-arm64.txt",
+      "contents": [
+        "libnode.dylib",
+        "libnode-headers"
+      ]
+    }
+  ]
+}

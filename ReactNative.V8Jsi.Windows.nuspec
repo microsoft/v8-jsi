@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<package xmlns="http://schemas.microsoft.com/packaging/2010/07/nuspec.xsd">
+<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
   <metadata>
     <id>ReactNative.V8Jsi.Windows</id>
     <version>$Version$</version>
     <!-- VERSION_DETAILS => V8 version: $v8Version; Git revision: $gitRevision -->
     <description>Contains a Windows implementation of the V8 JSI wrapper for ReactNative ($VersionDetails$)</description>
     <authors>Facebook, Google, Microsoft</authors>
+    <license type="expression">MIT</license>
+    <licenseUrl>https://licenses.nuget.org/MIT</licenseUrl>
+    <copyright>&#169; Microsoft Corporation. All rights reserved.</copyright>
     <projectUrl>https://github.com/microsoft/v8-jsi</projectUrl>
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
     <repository type="git" url="$RepoUri$" commit="$CommitId$" />
@@ -14,6 +17,7 @@
     <file src="$nugetroot$\lib\win32\**\*.*" target="lib\win32" exclude="**\*.pdb;**\args.gn;**\*.iobj;**\*.ipdb;**\*.exp;**\*.ilk" />
     <file src="$nugetroot$\build\**\*.*" target="build" exclude="**\*.targets;**\*.iobj;**\*.ipdb;**\*.exp;**\*.ilk" />
     <file src="$nugetroot$\build\native\ReactNative.V8Jsi.Windows.targets" target="build\native\ReactNative.V8Jsi.Windows.targets" />
-    <file src="$nugetroot$\license\*.*" target="license"/>
+    <file src="$nugetroot$\LICENSE" target="LICENSE" />
+    <file src="$nugetroot$\NOTICE.txt" target="NOTICE.txt" />
   </files>
 </package>

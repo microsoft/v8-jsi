@@ -204,6 +204,34 @@ the sandbox `BUILD.gn` files). Three things keep the sources resolvable:
 The release pipeline publishes the PDBs to the internal symbol service
 (`.ado/templates/publish-symbols.yml`).
 
+## Third-party notices
+
+`scripts/notices/notices.json` lists third-party components, their license texts,
+and the binaries or shipped source sets that contain them. Update the manifest
+when dependencies change, then run `node scripts/gen-notice.ts` and commit the
+generated notices:
+- `scripts/nuget-legacy/NOTICE.txt` for `ReactNative.V8Jsi.Windows`;
+- `scripts/nuget/NOTICE.<rid>.txt` for V8 RID packages;
+- `scripts/nuget-libnode/NOTICE.<rid>.txt` for LibNode RID packages;
+- `scripts/nuget/NOTICE.txt` and `scripts/nuget-libnode/NOTICE.txt` as pointers
+  to the dependency packages' notices for the two meta packages.
+
+`node scripts/gen-notice.ts --check` rejects stale or invalid notices in the
+x64 sandbox job's tooling gate (`.ado/windows-jobs.yml`). The existing Source
+Link checks audit each shipped Windows PDB's third-party source membership
+against the manifest: `build.ts --test`, `sbox-build.ts --check`,
+`libnode-build.ts --check`, and legacy staging. Run a local audit with
+`node scripts/source-link-check.ts --notices [--commit <sha>] <pdb>...`;
+use the full build commit SHA for downloaded symbols. Notice findings fail
+even without `--strict`. A nested `third_party/` or `third-party/` directory
+needs an explicit component path or documented ignore; broader parent paths do not cover it.
+Embedded JS/Wasm and toolchain runtimes need manual
+review; see `deps/nodejs/sync-instructions.md`.
+
+All three package families ship root `LICENSE` and `NOTICE.txt` files. The
+packers check their bytes and the nuspec legal metadata. `LICENSE.jsi.md` and
+`LICENSE.napi.md` remain repository license texts for vendored sources.
+
 ## LibNode
 
 `Microsoft.JavaScript.LibNode` packages Node.js from `deps/nodejs` built as a
@@ -291,10 +319,8 @@ node scripts\libnode-build.ts --smoke out\libnode\packages
   `--pack` reads `v8jsi_version` from `config.json`, which CI computes, unless
   `--semantic-version` overrides it.
 - Package metadata takes the Node.js version from `deps/nodejs/src/node_version.h`.
-- The packages' NOTICE is `scripts/nuget-libnode/NOTICE.txt`. Regenerate it
-  with `node scripts/gen-notice.ts` after a fork-sync, and update the script's
-  Rust standard library entry when the Rust toolchain links other crates into
-  libnode.
+- The packages use Node.js's `deps/nodejs/LICENSE` and generated per-RID or meta
+  pointer notices. See "Third-party notices" above for maintenance.
 - The embedding API has its own Stela configuration, `stela.libnode.config.json`,
   and baseline, `api/node_embedding.model.json`. The header predates Stela's
   conventions and can't change, so `header-check.ts` doesn't lint it.
