@@ -3,6 +3,10 @@ parameters:
   - name: isPublish
     type: boolean
     default: false
+    # Sign binaries and packages and run signed-output checks; CI enables this on main by default.
+  - name: sign
+    type: boolean
+    default: false
     # To fake building v8-jsi for faster debugging.
   - name: fakeBuild
     type: boolean
@@ -219,7 +223,7 @@ extends:
             parameters:
               buildPlatform: ${{ matrix.BuildPlatform }}
               buildConfiguration: ${{ matrix.BuildConfiguration }}
-              isPublish: ${{ parameters.isPublish }}
+              sign: ${{ parameters.sign }}
           - ${{ if and(eq(matrix.BuildPlatform, 'x64'), eq(parameters.fakeBuild, false)) }}:
             - pwsh: |
                 ./.ado/stage-cet-tests.ps1 -RepoRoot "$(Build.SourcesDirectory)" `
@@ -300,12 +304,9 @@ extends:
               isPublish: ${{ parameters.isPublish }}
               fakeBuild: ${{ parameters.fakeBuild }}
 
-            # Sign v8jsi2.dll before the per-RID artifact is published, so the
-            # aggregated NuGet and the symbol-server image are both signed (the
-            # legacy and sandbox jobs already sign their binaries; this closes the
-            # gap for the Node.js-source build). Release-only: only Release cells
-            # stage out-new/pkg-staging (Debug cells build + test but don't pack).
-          - ${{ if and(eq(parameters.isPublish, true), eq(parameters.fakeBuild, false), eq(matrix.BuildConfiguration, 'Release')) }}:
+            # Sign before publishing the per-RID artifact so the NuGet and
+            # symbol server use the same signed v8jsi2.dll. Only Release cells stage it.
+          - ${{ if and(eq(parameters.sign, true), eq(parameters.fakeBuild, false), eq(matrix.BuildConfiguration, 'Release')) }}:
             - template: /.ado/templates/esrp-codesign-binaries.yml@self
               parameters:
                 folderPath: $(Build.StagingDirectory)\out-new\pkg-staging
@@ -390,7 +391,7 @@ extends:
         #                              the ARM64 pool. Test suites are NOT shipped.
         # Hygiene gates (export allowlist + Hybrid CRT + BinSkim) run via --check.
         # The v8sbhost suites run on every arch; trust-transition runs on x64.
-        # The three shipped binaries are signed on the publishing build.
+        # CI builds of main sign the shipped binaries.
         # =====================================================================
       - ${{ each sb in parameters.SandboxMatrix }}:
         - job: V8JsiBuildSandbox_${{ sb.Name }}
@@ -678,7 +679,7 @@ extends:
               # so unsigned payloads and non-architecture layouts fail closed),
               # built beside the developer build the suites above ran against.
               # The gate fails if any developer-policy hook is left in the binaries.
-              # Signed after staging (below); an unsigned release build can't run.
+              # Keep this gate on unsigned CI too, but stage these binaries only when signing.
           - ${{ if and(eq(parameters.isPublish, true), eq(parameters.fakeBuild, false)) }}:
             - pwsh: |
                 $rel = "$(Build.SourcesDirectory)\${{ sb.SboxOutDir }}-release"
@@ -696,11 +697,11 @@ extends:
             # into pkg-staging. Symbols use DLL-qualified PDB names (the
             # nuspec/symbol globs expect <dll>.pdb). Test executables are
             # deliberately excluded. Always runs so the artifact path exists.
-            # Publishing builds stage the release-trust build; PR builds stage the
-            # developer build, whose unsigned packages the consumer smoke can run.
+            # Stage the developer build when not signing, since the release-trust
+            # build rejects unsigned payloads.
           - pwsh: |
               $sandboxOut = "$(Build.SourcesDirectory)\${{ sb.SboxOutDir }}"
-              if ('${{ and(eq(parameters.isPublish, true), eq(parameters.fakeBuild, false)) }}' -eq 'True') { $sandboxOut = "$sandboxOut-release" }
+              if ('${{ and(eq(parameters.sign, true), eq(parameters.fakeBuild, false)) }}' -eq 'True') { $sandboxOut = "$sandboxOut-release" }
               $eng = "$(Build.SourcesDirectory)\deps\nodejs\out\Release"
               $dst = "$(Build.StagingDirectory)\sandbox\build\native\${{ sb.Rid }}"
               New-Item -ItemType Directory -Force -Path $dst | Out-Null
@@ -725,9 +726,9 @@ extends:
             workingDirectory: $(Build.SourcesDirectory)
 
               # Sign the SHIPPED sandbox binaries (v8jsi2sb.dll, sbox.exe,
-              # v8sbhost.dll, mkv8snapshot.exe) only on the publishing CI build.
+              # v8sbhost.dll, mkv8snapshot.exe) only on CI builds of main.
               # Test executables are never staged or signed.
-          - ${{ if and(eq(parameters.isPublish, true), eq(parameters.fakeBuild, false)) }}:
+          - ${{ if and(eq(parameters.sign, true), eq(parameters.fakeBuild, false)) }}:
             - template: /.ado/templates/esrp-codesign-binaries.yml@self
               parameters:
                 displayName: CodeSign Sandbox Binaries
@@ -770,7 +771,7 @@ extends:
         # =====================================================================
       - template: /.ado/libnode-jobs.yml@self
         parameters:
-          isPublish: ${{ parameters.isPublish }}
+          sign: ${{ parameters.sign }}
 
         # =====================================================================
         # Node.js-source NuGet aggregator: Microsoft.JavaScript.V8. Collects the
@@ -862,8 +863,8 @@ extends:
           displayName: NuGet Pack (3 per-RID + meta)
           workingDirectory: $(Build.SourcesDirectory)
 
-          # Sign the NuGet packages only for the CI builds.
-        - ${{ if parameters.isPublish }}:
+          # Sign the NuGet packages only on CI builds of main.
+        - ${{ if eq(parameters.sign, true) }}:
           - template: /.ado/templates/esrp-codesign-nuget.yml@self
             parameters:
               folderPath: $(Build.StagingDirectory)\out\pkg
@@ -912,7 +913,7 @@ extends:
           - pwsh: |
               Copy-Item "$(Build.StagingDirectory)\legacy-cells\${{ matrix.Name }}\symbols\${{ matrix.BuildPlatform }}-${{ matrix.BuildConfiguration }}\v8jsi.dll.pdb" "$(Build.StagingDirectory)\out\pkg-staging\lib\win32\${{ matrix.BuildConfiguration }}\${{ matrix.BuildPlatform }}\v8jsi.dll.pdb" -ErrorAction Stop
             displayName: Stage ${{ matrix.Name }} PDB for Guardian
-        - ${{ if parameters.isPublish }}:
+        - ${{ if eq(parameters.sign, true) }}:
           - template: /.ado/templates/esrp-codesign-nuget.yml@self
             parameters:
               folderPath: $(Build.StagingDirectory)\out\pkg
@@ -927,7 +928,7 @@ extends:
             try {
               if ($zip.Entries.FullName -match '\.pdb$') { throw 'PDB in final legacy package' }
             } finally { $zip.Dispose() }
-          displayName: Check final package after signing
+          displayName: Check final package count, size, and contents
 
       - job: V8JsiAcceptanceLegacy_x64host
         displayName: Legacy acceptance (x64 and x86, Debug and Release)
@@ -940,7 +941,7 @@ extends:
         - template: /.ado/windows-acceptance-legacy.yml@self
           parameters:
             platforms: [x64, x86]
-            isPublish: ${{ parameters.isPublish }}
+            sign: ${{ parameters.sign }}
 
       - job: V8JsiAcceptanceLegacy_ARM64
         displayName: Legacy acceptance (native ARM64, Debug and Release)
@@ -958,22 +959,22 @@ extends:
         - template: /.ado/windows-acceptance-legacy.yml@self
           parameters:
             platforms: [arm64]
-            isPublish: ${{ parameters.isPublish }}
+            sign: ${{ parameters.sign }}
 
         # =====================================================================
-        # Signed-pack acceptance (CI only). After the 4-pack is built and ESRP-
+        # Signed-pack acceptance (main CI only). After the 4-pack is built and ESRP-
         # signed, restore the final per-RID Microsoft.JavaScript.V8.<rid>
         # package as a real consumer and run the full tests/ suite against the
         # SIGNED bytes -- including the sandbox (v8jsisb) leg + cross-engine
         # rejection, which the in-cell --test-e2e skips (a per-RID build cell's
         # pack carries no v8jsi2sb.dll). This is the only stage that exercises the
-        # exact signed binaries + signed .nupkg a customer restores. PR builds
-        # skip it (nothing is signed there); their fast in-cell --test-e2e
+        # exact signed binaries + signed .nupkg a customer restores. Unsigned builds
+        # skip it; their fast in-cell --test-e2e
         # already covers the non-sandbox legs unsigned. One job per shipped RID:
         # x64/x86 on the x64 image (x86 consumer via WOW64), arm64 native.
         # =====================================================================
       - ${{ each matrix in parameters.BuildMatrix }}:
-        - ${{ if and(eq(parameters.isPublish, true), eq(matrix.BuildConfiguration, 'Release')) }}:
+        - ${{ if and(eq(parameters.sign, true), eq(matrix.BuildConfiguration, 'Release')) }}:
           - job: V8JsiAcceptanceNew_${{ matrix.Name }}
             dependsOn: V8JsiCreateNugetNew
             displayName: Acceptance signed pack ${{ matrix.Name }}
@@ -1045,7 +1046,7 @@ extends:
                 workingDirectory: $(Build.SourcesDirectory)
 
         # =====================================================================
-        # Tag published versions (publishing CI build only). After the NuGet
+        # Tag published versions (main CI only). After the NuGet
         # aggregators and the signed-pack acceptance jobs succeed, create a Git
         # tag on github.com/microsoft/v8-jsi for each package version this build
         # is about to publish, so every shipped version is pinned to the commit
@@ -1068,7 +1069,7 @@ extends:
         #     anonymously readable, so that query needs no token; an existing tag
         #     is left untouched, never moved.
         # =====================================================================
-      - ${{ if eq(parameters.isPublish, true) }}:
+      - ${{ if eq(parameters.sign, true) }}:
         - job: V8JsiTagRelease
           dependsOn:
           - V8JsiAcceptanceLegacy_x64host
