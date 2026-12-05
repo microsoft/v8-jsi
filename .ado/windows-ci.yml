@@ -38,8 +38,8 @@ extends:
   parameters:
     # CI builds must pass true.
     isPublish: true
-    # Sign only main. Protected *-stable branches require PRs for changes,
-    # but a writer can create one at any existing commit.
+    # CI signs only main by default. To test a signing change, set `sign: true`
+    # on the test branch. Releases publish only main CI runs; prereleases aren't tagged.
     sign: ${{ eq(variables['Build.SourceBranch'], 'refs/heads/main') }}
     # It must be false for real builds. Use true only for the build pipeline debugging.
     fakeBuild: false

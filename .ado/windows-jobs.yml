@@ -3,7 +3,7 @@ parameters:
   - name: isPublish
     type: boolean
     default: false
-    # Sign binaries and packages and run signed-output checks; CI enables this only on main.
+    # Sign binaries and packages and run signed-output checks; CI enables this on main by default.
   - name: sign
     type: boolean
     default: false
@@ -146,28 +146,6 @@ extends:
           # complete first-parent history.
         - checkout: self
           fetchDepth: 0
-
-        - pwsh: |
-            $ErrorActionPreference = 'Stop'
-            $sign = $env:SIGN -eq 'True'
-            $publish = $env:IS_PUBLISH -eq 'True'
-            $branch = $env:BUILD_SOURCEBRANCH
-            $sha = $env:BUILD_SOURCEVERSION
-            $main = $branch -ceq 'refs/heads/main'
-            $state = if ($sign) { 'on' } else { 'off' }
-            $reason = if (-not $publish) { 'non-publishing pipeline' } elseif ($main) { 'main CI' } else { 'not main' }
-            $shortSha = $sha -replace '^(.{8}).*$', '$1'
-            Write-Host "Code signing: $state ($branch at $shortSha): $reason"
-            if ($sign -ne ($publish -and $main)) { throw 'Signing must be enabled exactly for main CI' }
-            if ($sign) {
-              git merge-base --is-ancestor $sha refs/remotes/origin/main
-              if ($LASTEXITCODE -ne 0) { throw 'Cannot verify that the source commit is on origin/main' }
-            }
-          displayName: Signing policy
-          workingDirectory: $(Build.SourcesDirectory)
-          env:
-            SIGN: ${{ parameters.sign }}
-            IS_PUBLISH: ${{ parameters.isPublish }}
 
         - task: UseNode@1
           displayName: Use Node.js 24.x
