@@ -1,7 +1,7 @@
 # Microsoft.JavaScript.LibNode: libnode built from deps/nodejs with the C
 # embedding API, for win-x64, win-arm64, linux-x64, linux-arm64, osx-x64, and
 # osx-arm64. Each platform job builds the library, runs Node.js's embedding
-# tests, checks the library, and stages it; publishing builds also sign
+# tests, checks the library, and stages it; CI builds of main also sign
 # libnode.dll.
 # The pack job makes the six per-RID packages and the meta package, and each
 # smoke job builds a C consumer and a .NET app from its platform's package and
@@ -16,10 +16,8 @@
 # than the Intel agent.
 
 parameters:
-  # isPublish is `true` for CI builds and `false` for PR validation.
-- name: isPublish
+- name: sign
   type: boolean
-  default: false
   # Os selects the steps and Pool the agents. The ARM64 pool also has the Linux
   # ARM64 image, and a job that names no image gets the first one, so the jobs
   # name their images. hostArchitecture must be arm64 on ARM64 agents: 1ES PT
@@ -177,7 +175,7 @@ jobs:
         displayName: Stage libnode.dll, its import library, symbols, and headers
         workingDirectory: $(Build.SourcesDirectory)
 
-      - ${{ if parameters.isPublish }}:
+      - ${{ if eq(parameters.sign, true) }}:
         - template: /.ado/templates/esrp-codesign-binaries.yml@self
           parameters:
             displayName: CodeSign libnode.dll
@@ -293,7 +291,7 @@ jobs:
     displayName: NuGet pack
     workingDirectory: $(Build.SourcesDirectory)
 
-  - ${{ if parameters.isPublish }}:
+  - ${{ if eq(parameters.sign, true) }}:
     - template: /.ado/templates/esrp-codesign-nuget.yml@self
       parameters:
         displayName: CodeSign LibNode NuGets
@@ -340,8 +338,8 @@ jobs:
         workingDirectory: $(Build.SourcesDirectory)
 
         # The smoke test extracted the package; its libnode.dll must carry a
-        # valid signature on publishing builds.
-      - ${{ if parameters.isPublish }}:
+        # valid signature on CI builds of main.
+      - ${{ if eq(parameters.sign, true) }}:
         - pwsh: |
             $dll = "$(Build.StagingDirectory)\libnode-packages\smoke\${{ p.Rid }}\package\runtimes\${{ p.Rid }}\native\libnode.dll"
             $signature = Get-AuthenticodeSignature $dll

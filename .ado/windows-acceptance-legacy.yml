@@ -1,9 +1,8 @@
 parameters:
 - name: platforms
   type: object
-- name: isPublish
+- name: sign
   type: boolean
-  default: false
 
 steps:
 - task: UseNode@1
@@ -16,7 +15,7 @@ steps:
   inputs:
     artifact: published-packages-legacy
     path: $(Build.StagingDirectory)\legacy-acceptance\pkg
-- ${{ if parameters.isPublish }}:
+- ${{ if eq(parameters.sign, true) }}:
   - pwsh: |
       $package = Get-ChildItem "$(Build.StagingDirectory)\legacy-acceptance\pkg" -Filter 'ReactNative.V8Jsi.Windows.*.nupkg'
       nuget verify -Signatures $package.FullName -NonInteractive
@@ -46,7 +45,7 @@ steps:
   - pwsh: |
       $root = "$(Build.StagingDirectory)\legacy-acceptance"
       $modern = "$root\modern\${{ platform }}\build\native\win-${{ platform }}\v8jsi2.dll"
-      if ('${{ parameters.isPublish }}' -eq 'True' -and (Get-AuthenticodeSignature $modern).Status -ne 'Valid') { throw 'Invalid modern DLL signature' }
+      if ('${{ eq(parameters.sign, true) }}' -eq 'True' -and (Get-AuthenticodeSignature $modern).Status -ne 'Valid') { throw 'Invalid modern DLL signature' }
       foreach ($configuration in 'Debug', 'Release') {
         .\tests\legacy-acceptance\run.ps1 -PkgDir "$root\pkg" `
             -BaselinePackageDir "$root\baseline\ReactNative.V8Jsi.Windows.0.79.5" `

@@ -47,7 +47,8 @@ auto-skip.
   Shipped (release-trust) sandbox binaries require signed payloads but accept
   an unsigned client, so the signed-pack acceptance (`build.ts --test-acceptance`)
   passes `-ReleaseTrustPayload`: the unsigned consumer must run its sandbox
-  session successfully. CI then signs
+  session successfully. By default, CI signs only builds of `main`; unsigned
+  builds skip signed-pack acceptance. When signing is enabled, CI then signs
   `bin\Release\<arch>\v8jsi_smoke.exe` and runs
   `run-smoke.ps1 -UseV8Sandbox -RunSigned`, which requires a valid signature and
   a successful session.
