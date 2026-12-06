@@ -1,0 +1,23 @@
+{
+  "name": "Require namespaced branches",
+  "target": "branch",
+  "enforcement": "active",
+  "bypass_actors": [],
+  "conditions": {
+    "ref_name": {
+      "include": ["~ALL"],
+      "exclude": [
+        "refs/heads/user/**/*",
+        "refs/heads/users/merlinbot/**/*",
+        "refs/heads/dependabot/**/*",
+        "refs/heads/copilot/**/*",
+        "refs/heads/*-stable",
+        "refs/heads/revert-*",
+        "refs/heads/revert-*/**/*"
+      ]
+    }
+  },
+  "rules": [
+    { "type": "creation" }
+  ]
+}
