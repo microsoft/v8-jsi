@@ -304,7 +304,7 @@ node scripts\libnode-build.ts --smoke out\libnode\packages
   `macos-15-arm64`), then pack, which makes the six per-RID packages and the
   `Microsoft.JavaScript.LibNode` meta package, then a smoke job per platform
   (osx-x64 on the hosted Intel `macos-15`).
-  Publishing builds sign libnode.dll and the packages. Its key should be
+  CI builds of main sign libnode.dll and the packages. Its key should be
   CP-231522, the key for third-party and open-source components (libnode.dll
   is Node.js); until the pipeline's ESRP client can use it,
   `.ado/libnode-jobs.yml` passes CP-230012, v8jsi2.dll's key.

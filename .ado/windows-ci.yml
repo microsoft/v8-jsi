@@ -38,5 +38,7 @@ extends:
   parameters:
     # CI builds must pass true.
     isPublish: true
+    # Sign only builds of main.
+    sign: ${{ eq(variables['Build.SourceBranch'], 'refs/heads/main') }}
     # It must be false for real builds. Use true only for the build pipeline debugging.
     fakeBuild: false
