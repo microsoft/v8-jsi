@@ -57,6 +57,8 @@ Covers `main`, `releases/...`, and the earlier `*-stable` branches:
 - changes arrive through a pull request with one approval, code-owner review, and approval of
   the last push, and merge only by squash, which keeps history linear;
 - the `microsoft.v8-jsi.pr` check must pass, and Copilot reviews each push to a pull request.
+  The check comes from the PR validation pipeline, `.ado/windows-pr.yml`, which runs for pull
+  requests into `main` and `releases/...`.
 
 The status check isn't required when a branch is created, so an admin can create a release
 branch from a commit on `main`. The organization's ruleset adds its own rules for `main`.
@@ -71,7 +73,8 @@ GitHub matches each pattern against the full ref name with Ruby's
 - Keep the `refs/heads/` prefix in every pattern. `~ALL` means all branches.
 - `*` never matches `/`: `*-stable` matches `0.74-stable` but not `user/alias/0.74-stable`.
 - Use `foo/**/*` for a whole namespace: it matches `foo/a` and `foo/a/b/c`. A bare `foo/**`
-  matches only one level.
+  matches only one level. `user/*/**/*` also requires the alias segment: it matches
+  `user/alias/fix` but not `user/fix`.
 - `[eE]` matches one character from the set. A complemented set (`[^...]`) isn't supported.
 - The Revert button keeps the slashes of the reverted branch, as in
   `revert-12-user/alias/fix`, so reverts need both `revert-*` and `revert-*/**/*`.

@@ -4,6 +4,7 @@ name: v8jsi_pr_0.0.$(Date:yyMM.d)$(Rev:rrr)
 trigger: none
 pr:
   - main
+  - releases/*
 
 # Monthly keep-alive run so ADO does not disable the pipeline for inactivity.
 # It is not used for real releases and its time is not significant.

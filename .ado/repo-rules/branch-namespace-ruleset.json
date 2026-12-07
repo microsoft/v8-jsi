@@ -7,7 +7,7 @@
     "ref_name": {
       "include": ["~ALL"],
       "exclude": [
-        "refs/heads/user/**/*",
+        "refs/heads/user/*/**/*",
         "refs/heads/users/merlinbot/**/*",
         "refs/heads/dependabot/**/*",
         "refs/heads/copilot/**/*",
