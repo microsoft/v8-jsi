@@ -36,6 +36,13 @@ variables:
 extends:
   template: windows-jobs.yml@self
   parameters:
+    AgentPool:
+      x64: fabric-internal-pool-large
+      arm64: windows-2025-1espt-arm64
+      cet:
+        name: Azure-Pipelines-1ESPT-ExDShared
+        vmImage: windows-2025
+        os: windows
     # CI builds must pass true.
     isPublish: true
     # Sign only builds of main.
