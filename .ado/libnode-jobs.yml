@@ -16,17 +16,17 @@
 # than the Intel agent.
 
 parameters:
+# Pool names for Windows and Linux, keyed by x64 and arm64.
 - name: AgentPool
   type: object
 - name: sign
   type: boolean
-  # Os selects the steps and Pool the agents. The ARM64 pool also has the Linux
-  # ARM64 image, and a job that names no image gets the first one, so the jobs
-  # name their images. hostArchitecture must be arm64 on ARM64 agents: 1ES PT
-  # defaults it to amd64 and fails an amd64 host on an ARM VM SKU. BuildPool,
-  # when set, runs the build job instead of Pool: osx-x64 builds on the Apple
-  # silicon Mac, under Rosetta 2, and is smoke-tested on the Intel Mac, which
-  # runs it without Rosetta.
+# Os selects the steps. For Windows and Linux, AgentPool[Platform] supplies the
+# pool name; Pool adds image, os, demands, and hostArchitecture as needed.
+# ARM64 jobs select an image because the pool has both Windows and Linux images.
+# 1ES PT defaults hostArchitecture to amd64, which fails on ARM64 agents.
+# macOS entries name their hosted pool. BuildPool overrides Pool for builds:
+# osx-x64 builds on Apple silicon under Rosetta 2 and is smoke-tested on Intel.
 - name: platforms
   type: object
   default:

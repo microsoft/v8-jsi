@@ -1,4 +1,6 @@
 parameters:
+    # Each entry pipeline passes AgentPool: x64 and arm64 are pool names;
+    # cet is the pool for the Windows Server CET jobs.
   - name: AgentPool
     type: object
     # isPublish is `true` for CI builds and `false` for PR validation.

@@ -26,6 +26,8 @@ LibNode's build and package smoke tests; see [Linux images](#linux-images-and-li
 ## Pool ↔ image mapping (how pipelines select an image)
 
 PR validation and CI use separate pools built from the same managed images.
+Each entry pipeline names its pools through the `AgentPool` parameter in
+[`windows-pr.yml`](../windows-pr.yml) or [`windows-ci.yml`](../windows-ci.yml).
 Each pool contains Windows and Linux images, so jobs select an image explicitly.
 
 | Target | PR pool | CI pool | Image | Selector |
@@ -35,12 +37,18 @@ Each pool contains Windows and Linux images, so jobs select an image explicitly.
 | Windows ARM64 | `v8-jsi-pr-arm64` | `windows-2025-1espt-arm64` | `windows-2025-1espt-arm64` | `image`, `os: windows` |
 | Linux ARM64 | `v8-jsi-pr-arm64` | `windows-2025-1espt-arm64` | `azurelinux3-1espt-arm64` | `image`, `os: linux` |
 
+The x64/x86 V8 jobs inherit the top-level pool in
+[`windows-jobs.yml`](../windows-jobs.yml). The sandbox and LibNode jobs
+state the same `ImageOverride` demand for the Windows x64 image.
+
 ARM64 jobs build and test natively and set `hostArchitecture: arm64` because
-1ES Pipeline Templates default it to `amd64`.
+1ES Pipeline Templates default it to `amd64`, which causes this pre-job error:
+`An amd64 architecture has been specified, but this is an arm64 pool`.
 
 CET jobs use the Windows x64 managed image in PR validation and `windows-2025`
-on `Azure-Pipelines-1ESPT-ExDShared` in CI. LibNode macOS jobs use the same
-Microsoft-hosted pools in both pipelines.
+on `Azure-Pipelines-1ESPT-ExDShared` in CI. The PR x64 pool uses a VM size
+that exposes user-mode CET, which the CET jobs require.
+LibNode macOS jobs use the same Microsoft-hosted pools in both pipelines.
 
 > The `windows-release.yml` pipeline runs its publish/download jobs on the hosted
 > `Azure-Pipelines-1ESPT-ExDShared` pool (it does not build v8-jsi), so it does not
