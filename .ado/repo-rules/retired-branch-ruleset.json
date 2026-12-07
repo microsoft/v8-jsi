@@ -1,0 +1,21 @@
+{
+  "name": "Block retired branch names",
+  "target": "branch",
+  "enforcement": "active",
+  "bypass_actors": [],
+  "conditions": {
+    "ref_name": {
+      "include": [
+        "refs/heads/*-[sS][tT][aA][bB][lL][eE]",
+        "refs/heads/**/1[eE][sS]-[pP][tT]*",
+        "refs/heads/**/1[eE][sS]-[pP][tT]*/**/*"
+      ],
+      "exclude": [
+        "refs/heads/users/merlinbot/1es-pt-auto-baselining-pr"
+      ]
+    }
+  },
+  "rules": [
+    { "type": "creation" }
+  ]
+}
