@@ -7,7 +7,7 @@
   ],
   "conditions": {
     "ref_name": {
-      "include": ["refs/heads/releases/**/*"],
+      "include": ["refs/heads/release/**/*"],
       "exclude": []
     }
   },

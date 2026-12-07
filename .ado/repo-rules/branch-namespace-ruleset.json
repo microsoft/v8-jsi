@@ -11,7 +11,7 @@
         "refs/heads/users/merlinbot/**/*",
         "refs/heads/dependabot/**/*",
         "refs/heads/copilot/**/*",
-        "refs/heads/releases/**/*",
+        "refs/heads/release/**/*",
         "refs/heads/revert-*",
         "refs/heads/revert-*/**/*"
       ]

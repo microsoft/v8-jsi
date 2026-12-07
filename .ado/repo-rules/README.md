@@ -15,7 +15,7 @@ below.
 The first three rulesets use only the `creation` rule ("Restrict creations"). They refuse new
 branch names; existing branches and pushes to them aren't affected.
 
-Release branches go under `releases/`, for example `releases/1.2`. Earlier release branches end
+Release branches go under `release/`, for example `release/1.2`. Earlier release branches end
 in `-stable`, for example `0.74-stable`; they keep their protection, and no new ones can be
 created.
 
@@ -30,7 +30,7 @@ actors, so it applies to everyone, admins included; an admin can still edit or d
 | `users/merlinbot/...` | 1ES auto-baselining pull requests |
 | `dependabot/...` | Dependabot |
 | `copilot/...` | Copilot coding agent |
-| `releases/...` | Release branches, restricted by the next ruleset |
+| `release/...` | Release branches, restricted by the next ruleset |
 | `revert-*` | GitHub's Revert button |
 
 Branches in forks aren't affected. The GitHub web editor proposes `<login>-patch-N` names, which
@@ -39,7 +39,7 @@ it to `exclude` and to the table above in a pull request.
 
 ## Restrict release branch creation
 
-Only the repository admin role can create a branch under `releases/`: the bypass actor
+Only the repository admin role can create a branch under `release/`: the bypass actor
 `RepositoryRole` with ID 5 is GitHub's base admin role.
 
 ## Block retired branch names
@@ -51,14 +51,14 @@ with such names aren't affected.
 
 ## PR validation
 
-Covers `main`, `releases/...`, and the earlier `*-stable` branches:
+Covers `main`, `release/...`, and the earlier `*-stable` branches:
 
 - no deletion and no force push;
 - changes arrive through a pull request with one approval, code-owner review, and approval of
   the last push, and merge only by squash, which keeps history linear;
 - the `microsoft.v8-jsi.pr` check must pass, and Copilot reviews each push to a pull request.
   The check comes from the PR validation pipeline, `.ado/windows-pr.yml`, which runs for pull
-  requests into `main` and `releases/...`.
+  requests into `main` and `release/...`.
 
 The status check isn't required when a branch is created, so an admin can create a release
 branch from a commit on `main`. The organization's ruleset adds its own rules for `main`.
@@ -113,7 +113,7 @@ gh api repos/microsoft/v8-jsi/rulesets/<id> --jq '{name, target, enforcement, by
 ```
 
 Then check sample names with the `rules/branches` command above: `foo`, `9.99-stable`,
-`releases/1.2`, and `user/<alias>/1es-pt-foo` list `creation`, `releases/1.2` also lists the
+`release/1.2`, and `user/<alias>/1es-pt-foo` list `creation`, `release/1.2` also lists the
 PR validation rules, and `user/<alias>/foo` lists none.
 
 ## Roll back
