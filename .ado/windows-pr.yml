@@ -25,6 +25,13 @@ variables:
 extends:
   template: windows-jobs.yml@self
   parameters:
+    AgentPool:
+      x64: v8-jsi-pr-x64
+      arm64: v8-jsi-pr-arm64
+      cet:
+        name: v8-jsi-pr-x64
+        demands: ImageOverride -equals windows-2025-1espt
+        os: windows
     # PR builds must pass false.
     isPublish: false
     # It must be false for real builds. Use true only for the build pipeline debugging.

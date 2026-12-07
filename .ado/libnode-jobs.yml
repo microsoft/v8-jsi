@@ -16,6 +16,8 @@
 # than the Intel agent.
 
 parameters:
+- name: AgentPool
+  type: object
 - name: sign
   type: boolean
   # Os selects the steps and Pool the agents. The ARM64 pool also has the Linux
@@ -32,13 +34,11 @@ parameters:
     Os: win
     Platform: x64
     Pool:
-      name: fabric-internal-pool-large
       demands: ImageOverride -equals windows-2025-1espt
   - Rid: win-arm64
     Os: win
     Platform: arm64
     Pool:
-      name: windows-2025-1espt-arm64
       image: windows-2025-1espt-arm64
       os: windows
       hostArchitecture: arm64
@@ -46,14 +46,12 @@ parameters:
     Os: linux
     Platform: x64
     Pool:
-      name: fabric-internal-pool-large
       image: azurelinux3-1espt
       os: linux
   - Rid: linux-arm64
     Os: linux
     Platform: arm64
     Pool:
-      name: windows-2025-1espt-arm64
       image: azurelinux3-1espt-arm64
       os: linux
       hostArchitecture: arm64
@@ -83,7 +81,10 @@ jobs:
     ${{ if p.BuildPool }}:
       pool: ${{ p.BuildPool }}
     ${{ else }}:
-      pool: ${{ p.Pool }}
+      pool:
+        ${{ if ne(p.Os, 'osx') }}:
+          name: ${{ parameters.AgentPool[p.Platform] }}
+        ${{ insert }}: ${{ p.Pool }}
 
     timeoutInMinutes: 300
     ${{ if eq(p.Os, 'win') }}:
@@ -306,7 +307,10 @@ jobs:
   - job: LibNodeSmoke_${{ replace(p.Rid, '-', '_') }}
     displayName: Smoke test LibNode package (${{ p.Rid }})
     dependsOn: LibNodePack
-    pool: ${{ p.Pool }}
+    pool:
+      ${{ if ne(p.Os, 'osx') }}:
+        name: ${{ parameters.AgentPool[p.Platform] }}
+      ${{ insert }}: ${{ p.Pool }}
 
     ${{ if ne(p.Os, 'win') }}:
       templateContext:

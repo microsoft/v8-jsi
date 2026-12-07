@@ -1,4 +1,4 @@
-# v8-jsi CI/Release VM images
+# v8-jsi pipeline VM images
 
 This folder holds the **1ES managed-image definitions** used by the v8-jsi and
 LibNode Azure DevOps pipelines. Each JSON is an ordered list of provisioning
@@ -25,44 +25,22 @@ LibNode's build and package smoke tests; see [Linux images](#linux-images-and-li
 
 ## Pool ↔ image mapping (how pipelines select an image)
 
-Both pools contain Windows and Linux images, so jobs must select their image
-explicitly. Windows build/test jobs select images as follows:
+PR validation and CI use separate pools built from the same managed images.
+Each pool contains Windows and Linux images, so jobs select an image explicitly.
 
-- **Windows x64 / x86** → pool **`fabric-internal-pool-large`**, image **`windows-2025-1espt`**,
-  selected with an explicit image demand:
-  ```yaml
-  pool:
-    name: fabric-internal-pool-large
-    demands: ImageOverride -equals windows-2025-1espt
-  ```
-  `fabric-internal-pool-large` hosts multiple images, so the image **must** be
-  named via `ImageOverride`. The V8 jobs inherit this from the top-level pool in
-  [`windows-jobs.yml`](../windows-jobs.yml); the sandbox jobs also state it
-  explicitly in their non-ARM64 branch. LibNode declares the same demand in
-  [`libnode-jobs.yml`](../libnode-jobs.yml).
+| Target | PR pool | CI pool | Image | Selector |
+|--------|---------|---------|-------|----------|
+| Windows x64 / x86 | `v8-jsi-pr-x64` | `fabric-internal-pool-large` | `windows-2025-1espt` | `ImageOverride` demand |
+| Linux x64 | `v8-jsi-pr-x64` | `fabric-internal-pool-large` | `azurelinux3-1espt` | `image`, `os: linux` |
+| Windows ARM64 | `v8-jsi-pr-arm64` | `windows-2025-1espt-arm64` | `windows-2025-1espt-arm64` | `image`, `os: windows` |
+| Linux ARM64 | `v8-jsi-pr-arm64` | `windows-2025-1espt-arm64` | `azurelinux3-1espt-arm64` | `image`, `os: linux` |
 
-- **Windows ARM64** → pool **`windows-2025-1espt-arm64`**, image **`windows-2025-1espt-arm64`**:
-  ```yaml
-  pool:
-    name: windows-2025-1espt-arm64
-    image: windows-2025-1espt-arm64
-    os: windows
-    hostArchitecture: arm64
-  ```
-  The pool also contains `azurelinux3-1espt-arm64`, so omitting `image` can select
-  the wrong operating system. ARM64 cells build *and run their tests* natively
-  on this pool. `hostArchitecture: arm64` is required: 1ES Pipeline
-  Templates default it to `amd64`, and the 1ES PT pre-job fails an `amd64` host on
-  an ARM VM SKU (`An amd64 architecture has been specified, but this is an arm64
-  pool`).
+ARM64 jobs build and test natively and set `hostArchitecture: arm64` because
+1ES Pipeline Templates default it to `amd64`.
 
-The Linux build and smoke jobs in [`libnode-jobs.yml`](../libnode-jobs.yml)
-use the following selections, both with `os: linux`:
-
-| Target | Pool | `image` | `hostArchitecture` |
-|--------|------|---------|--------------------|
-| Linux x64 | `fabric-internal-pool-large` | `azurelinux3-1espt` | default (`amd64`) |
-| Linux ARM64 | `windows-2025-1espt-arm64` | `azurelinux3-1espt-arm64` | `arm64` |
+CET jobs use the Windows x64 managed image in PR validation and `windows-2025`
+on `Azure-Pipelines-1ESPT-ExDShared` in CI. LibNode macOS jobs use the same
+Microsoft-hosted pools in both pipelines.
 
 > The `windows-release.yml` pipeline runs its publish/download jobs on the hosted
 > `Azure-Pipelines-1ESPT-ExDShared` pool (it does not build v8-jsi), so it does not

@@ -149,7 +149,8 @@ policy, verifies it, and resumes it. `off` disables shadow stacks; `compat`
 and `strict` enable them. `SKIP: user CET not available` is a coverage gap,
 not a pass. `CETRUN_REQUIRE_CET=1` turns unavailability into failure;
 `build.ts` sets it for evidence rows after probing a capable host.
-CI CET coverage runs on Windows Server agents with required user-mode CET.
+PR validation and CI run CET coverage on Windows Server agents with required
+user-mode CET.
 Death-test children do not inherit the launcher's policy: the CETCOMPAT
 JSI test executable runs those children in compat mode on capable hosts.
 Startup-policy tests instead launch explicit-policy children through cetrun.
@@ -298,12 +299,11 @@ node scripts\libnode-build.ts --smoke out\libnode\packages
   outside glibc's (`allowedLinuxLibraries`), a glibc symbol newer than 2.35,
   or an exported C++ runtime symbol, and on macOS anything outside
   `/usr/lib` and `/System/Library`. Review a new dependency before allowing it.
-- CI runs these steps in `.ado/libnode-jobs.yml`: one job per platform
-  (Windows arm64 and Linux arm64 on the ARM64 pool, Linux x64 on
-  `fabric-internal-pool-large`, both macOS builds on the hosted
-  `macos-15-arm64`), then pack, which makes the six per-RID packages and the
-  `Microsoft.JavaScript.LibNode` meta package, then a smoke job per platform
-  (osx-x64 on the hosted Intel `macos-15`).
+- `.ado/libnode-jobs.yml` runs one build job per platform. PR validation and CI
+  use separate pools built from the same Windows and Linux images; both macOS
+  builds use the hosted `macos-15-arm64`. The pack job makes the six per-RID
+  packages and the `Microsoft.JavaScript.LibNode` meta package, followed by
+  a smoke job per platform (osx-x64 on the hosted Intel `macos-15`).
   CI builds of main sign libnode.dll and the packages. Its key should be
   CP-231522, the key for third-party and open-source components (libnode.dll
   is Node.js); until the pipeline's ESRP client can use it,

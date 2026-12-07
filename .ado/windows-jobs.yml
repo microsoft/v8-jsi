@@ -1,4 +1,6 @@
 parameters:
+  - name: AgentPool
+    type: object
     # isPublish is `true` for CI builds and `false` for PR validation.
   - name: isPublish
     type: boolean
@@ -86,7 +88,7 @@ extends:
       ${{ if eq(parameters.isPublish, false) }}:
         skipBuildTagsForGitHubPullRequests: true
     pool:
-      name: fabric-internal-pool-large
+      name: ${{ parameters.AgentPool.x64 }}
       demands: ImageOverride -equals windows-2025-1espt
     sdl:
       # Also disable the PREfast scan itself -- clang-cl can't run /analyze. (The
@@ -186,7 +188,7 @@ extends:
           timeoutInMinutes: 1200
           ${{ if eq(matrix.BuildPlatform, 'arm64') }}:
             pool:
-              name: windows-2025-1espt-arm64
+              name: ${{ parameters.AgentPool.arm64 }}
               image: windows-2025-1espt-arm64
               os: windows
               hostArchitecture: arm64
@@ -245,13 +247,13 @@ extends:
           # tests actually execute -- on an x64 agent build.ts can only cross-
           # compile arm64 and skips the tests. The pool also has the Linux ARM64
           # image, and a job that names no image gets the first one, so the
-          # cells name theirs. x64/x86 cells inherit the top-level
-          # fabric-internal-pool-large pool, which pins the windows-2025-1espt
-          # image. hostArchitecture must be arm64: 1ES PT defaults it to amd64,
+          # cells name theirs. x64/x86 cells inherit the top-level pool,
+          # which pins the windows-2025-1espt image.
+          # hostArchitecture must be arm64: 1ES PT defaults it to amd64,
           # and its pre-job fails an amd64 host on an ARM VM SKU.
           ${{ if eq(matrix.BuildPlatform, 'arm64') }}:
             pool:
-              name: windows-2025-1espt-arm64
+              name: ${{ parameters.AgentPool.arm64 }}
               image: windows-2025-1espt-arm64
               os: windows
               hostArchitecture: arm64
@@ -342,10 +344,7 @@ extends:
             - V8JsiBuildNew_${{ matrix.Name }}
             - V8JsiBuildLegacy_${{ matrix.Name }}
             timeoutInMinutes: 60
-            pool:
-              name: Azure-Pipelines-1ESPT-ExDShared
-              vmImage: windows-2025
-              os: windows
+            pool: ${{ parameters.AgentPool.cet }}
             steps:
             - checkout: self
               fetchDepth: 1
@@ -412,13 +411,13 @@ extends:
           # x64/x86 keep the existing image, unchanged.
           ${{ if eq(sb.BuildPlatform, 'arm64') }}:
             pool:
-              name: windows-2025-1espt-arm64
+              name: ${{ parameters.AgentPool.arm64 }}
               image: windows-2025-1espt-arm64
               os: windows
               hostArchitecture: arm64
           ${{ else }}:
             pool:
-              name: fabric-internal-pool-large
+              name: ${{ parameters.AgentPool.x64 }}
               demands: ImageOverride -equals windows-2025-1espt
 
           variables:
@@ -745,10 +744,7 @@ extends:
             displayName: Windows Server CET (sandbox Release)
             dependsOn: V8JsiBuildSandbox_${{ sb.Name }}
             timeoutInMinutes: 60
-            pool:
-              name: Azure-Pipelines-1ESPT-ExDShared
-              vmImage: windows-2025
-              os: windows
+            pool: ${{ parameters.AgentPool.cet }}
             steps:
             - checkout: self
               fetchDepth: 1
@@ -771,6 +767,7 @@ extends:
         # =====================================================================
       - template: /.ado/libnode-jobs.yml@self
         parameters:
+          AgentPool: ${{ parameters.AgentPool }}
           sign: ${{ parameters.sign }}
 
         # =====================================================================
@@ -950,7 +947,7 @@ extends:
         - V8JsiCreateNugetLegacy
         - V8JsiBuildNew_Desktop_ARM64_Release
         pool:
-          name: windows-2025-1espt-arm64
+          name: ${{ parameters.AgentPool.arm64 }}
           image: windows-2025-1espt-arm64
           os: windows
           hostArchitecture: arm64
@@ -984,7 +981,7 @@ extends:
             # consumer runs via WOW64).
             ${{ if eq(matrix.BuildPlatform, 'arm64') }}:
               pool:
-                name: windows-2025-1espt-arm64
+                name: ${{ parameters.AgentPool.arm64 }}
                 image: windows-2025-1espt-arm64
                 os: windows
                 hostArchitecture: arm64
