@@ -11,7 +11,7 @@
         "refs/heads/users/merlinbot/**/*",
         "refs/heads/dependabot/**/*",
         "refs/heads/copilot/**/*",
-        "refs/heads/*-stable",
+        "refs/heads/releases/**/*",
         "refs/heads/revert-*",
         "refs/heads/revert-*/**/*"
       ]

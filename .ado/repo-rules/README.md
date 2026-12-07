@@ -9,10 +9,15 @@ below.
 | --- | --- | --- |
 | [branch-namespace-ruleset.json](./branch-namespace-ruleset.json) | Require namespaced branches | New branches must use an approved prefix |
 | [release-branch-ruleset.json](./release-branch-ruleset.json) | Restrict release branch creation | Only repository admins create release branches |
+| [retired-branch-ruleset.json](./retired-branch-ruleset.json) | Block retired branch names | No new `*-stable` or `1es-pt*` branches |
+| [pr-validation-ruleset.json](./pr-validation-ruleset.json) | PR validation | Pull request, review, and status check rules for `main` and release branches |
 
-Both rulesets use only the `creation` rule ("Restrict creations"). They refuse new branch names;
-existing branches and pushes to them aren't affected. The pull request and status check rules
-for `main` and the release branches come from other rulesets and still apply.
+The first three rulesets use only the `creation` rule ("Restrict creations"). They refuse new
+branch names; existing branches and pushes to them aren't affected.
+
+Release branches go under `releases/`, for example `releases/1.2`. Earlier release branches end
+in `-stable`, for example `0.74-stable`; they keep their protection, and no new ones can be
+created.
 
 ## Require namespaced branches
 
@@ -25,7 +30,7 @@ actors, so it applies to everyone, admins included; an admin can still edit or d
 | `users/merlinbot/...` | 1ES auto-baselining pull requests |
 | `dependabot/...` | Dependabot |
 | `copilot/...` | Copilot coding agent |
-| `*-stable` | Release branches, restricted by the next ruleset |
+| `releases/...` | Release branches, restricted by the next ruleset |
 | `revert-*` | GitHub's Revert button |
 
 Branches in forks aren't affected. The GitHub web editor proposes `<login>-patch-N` names, which
@@ -34,8 +39,27 @@ it to `exclude` and to the table above in a pull request.
 
 ## Restrict release branch creation
 
-Release branches end in `-stable`, for example `0.74-stable`. Only the repository admin role can
-create one: the bypass actor `RepositoryRole` with ID 5 is GitHub's base admin role.
+Only the repository admin role can create a branch under `releases/`: the bypass actor
+`RepositoryRole` with ID 5 is GitHub's base admin role.
+
+## Block retired branch names
+
+Nobody can create a new branch whose name matches `*-stable`, such as `9.99-stable`, or whose
+name has a part that starts with `1es-pt`, such as `user/<alias>/1es-pt-foo`. The one exception
+is the 1ES auto-baselining branch `users/merlinbot/1es-pt-auto-baselining-pr`. Existing branches
+with such names aren't affected.
+
+## PR validation
+
+Covers `main`, `releases/...`, and the earlier `*-stable` branches:
+
+- no deletion and no force push;
+- changes arrive through a pull request with one approval, code-owner review, and approval of
+  the last push, and merge only by squash, which keeps history linear;
+- the `microsoft.v8-jsi.pr` check must pass, and Copilot reviews each push to a pull request.
+
+The status check isn't required when a branch is created, so an admin can create a release
+branch from a commit on `main`. The organization's ruleset adds its own rules for `main`.
 
 ## Pattern syntax
 
@@ -48,6 +72,7 @@ GitHub matches each pattern against the full ref name with Ruby's
 - `*` never matches `/`: `*-stable` matches `0.74-stable` but not `user/alias/0.74-stable`.
 - Use `foo/**/*` for a whole namespace: it matches `foo/a` and `foo/a/b/c`. A bare `foo/**`
   matches only one level.
+- `[eE]` matches one character from the set. A complemented set (`[^...]`) isn't supported.
 - The Revert button keeps the slashes of the reverted branch, as in
   `revert-12-user/alias/fix`, so reverts need both `revert-*` and `revert-*/**/*`.
 
@@ -63,14 +88,13 @@ gh api repos/microsoft/v8-jsi/rules/branches/<branch> --jq '.[] | "\(.type) \(.r
 Creating, updating, and deleting rulesets needs the repository admin role. Run the commands from
 this folder with the GitHub CLI.
 
-Create the rulesets the first time; each command prints the new ruleset's ID:
+Create a ruleset that doesn't exist yet; the command prints its ID:
 
 ```powershell
-gh api --method POST repos/microsoft/v8-jsi/rulesets --input branch-namespace-ruleset.json --jq .id
-gh api --method POST repos/microsoft/v8-jsi/rulesets --input release-branch-ruleset.json --jq .id
+gh api --method POST repos/microsoft/v8-jsi/rulesets --input <file> --jq .id
 ```
 
-Update a ruleset after its file changes:
+Update an existing ruleset after its file changes:
 
 ```powershell
 gh api repos/microsoft/v8-jsi/rulesets --jq '.[] | "\(.id) \(.name)"'
@@ -85,13 +109,18 @@ Compare each live ruleset with its file. Only admins see `bypass_actors`.
 gh api repos/microsoft/v8-jsi/rulesets/<id> --jq '{name, target, enforcement, bypass_actors, conditions, rules}'
 ```
 
-Then check sample names with the `rules/branches` command above: `foo` and `9.99-stable` list
-`creation`, and `user/<alias>/foo` doesn't.
+Then check sample names with the `rules/branches` command above: `foo`, `9.99-stable`,
+`releases/1.2`, and `user/<alias>/1es-pt-foo` list `creation`, `releases/1.2` also lists the
+PR validation rules, and `user/<alias>/foo` lists none.
 
 ## Roll back
 
-Set `"enforcement": "disabled"` in the file and update the ruleset, or delete it:
+Update the ruleset with the previous version of its file from Git history. To turn off the
+namespace ruleset, set `"enforcement": "disabled"` in its file and update it, or delete it:
 
 ```powershell
 gh api --method DELETE repos/microsoft/v8-jsi/rulesets/<id>
 ```
+
+The other three rulesets work together, so change them only by updating their files. Don't
+delete the PR validation ruleset: `main` depends on it.
