@@ -38,8 +38,8 @@ their image explicitly. The Windows examples show the Office pool names:
   `fabric-internal-pool-large` hosts multiple images, so the image **must** be
   named via `ImageOverride`. The Office Legacy and New builds inherit this from
   the top-level pool in [`windows-jobs.yml`](../windows-jobs.yml); the ms builds
-  and all sandbox jobs state it explicitly in their non-ARM64 branches. LibNode
-  declares the same demand in [`libnode-jobs.yml`](../libnode-jobs.yml).
+  and all sandbox jobs state it explicitly in their non-ARM64 branches. The
+  LibNode `platforms` matrix in `windows-jobs.yml` declares the same demand.
 
 - **Windows ARM64** → pool **`windows-2025-1espt-arm64`**, image **`windows-2025-1espt-arm64`**:
   ```yaml
@@ -56,8 +56,8 @@ their image explicitly. The Windows examples show the Office pool names:
   an ARM VM SKU (`An amd64 architecture has been specified, but this is an arm64
   pool`).
 
-The Linux build and smoke jobs in [`libnode-jobs.yml`](../libnode-jobs.yml)
-use the following selections, both with `os: linux`:
+The LibNode `platforms` matrix in [`windows-jobs.yml`](../windows-jobs.yml)
+supplies the following Linux build and smoke selections, both with `os: linux`:
 
 | Target | Office pool | `image` | `hostArchitecture` |
 |--------|-------------|---------|--------------------|
@@ -70,7 +70,8 @@ uses `ogx-e4ds-oss-pool-untrusted` (`Medium`) for x64 non-build jobs,
 `ogx-e8ds-oss-pool-untrusted` (`Large`) for x64/x86 builds, and
 `ogx-e8pds-oss-pool-untrusted` (`Arm64`) for native ARM64 jobs. Office uses
 `fabric-internal-pool-large` for both `Medium` and `Large`. The ms PR entry
-omits the `Cet` pool, so it does not run dedicated hardware CET jobs.
+omits the `Cet` and `MacOS` pools, so it does not run dedicated hardware CET
+or macOS LibNode jobs.
 
 > The `windows-release.yml` pipeline runs its publish/download jobs on the hosted
 > `Azure-Pipelines-1ESPT-ExDShared` pool (it does not build v8-jsi), so it does not

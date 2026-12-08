@@ -5,14 +5,15 @@ parameters:
     - officeCI
     - officePR
     - msPR
-    # Callers replace the whole pool object. Omit Cet if there is no pool for
-    # dedicated hardware CET jobs.
+    # Callers replace the whole pool object. Omit Cet or MacOS to skip the
+    # dedicated hardware CET or macOS LibNode jobs, respectively.
   - name: AgentPool
     type: object
     default:
       Medium: fabric-internal-pool-large
       Large: fabric-internal-pool-large
       Arm64: windows-2025-1espt-arm64
+      MacOS: Azure Pipelines
       Cet:
         name: Azure-Pipelines-1ESPT-ExDShared
         vmImage: windows-2025
@@ -784,6 +785,44 @@ extends:
           pipelineKind: ${{ parameters.pipelineKind }}
           AgentPool: ${{ parameters.AgentPool }}
           sign: ${{ parameters.sign }}
+          # The ARM64 pool has both Windows and Linux images, so the jobs
+          # name their images. 1ES PT defaults hostArchitecture to amd64.
+          platforms:
+          - Rid: win-x64
+            Os: win
+            Platform: x64
+            Pool:
+              demands: ImageOverride -equals windows-2025-1espt
+          - Rid: win-arm64
+            Os: win
+            Platform: arm64
+            Pool:
+              image: windows-2025-1espt-arm64
+              os: windows
+              hostArchitecture: arm64
+          - Rid: linux-x64
+            Os: linux
+            Platform: x64
+            Pool:
+              image: azurelinux3-1espt
+              os: linux
+          - Rid: linux-arm64
+            Os: linux
+            Platform: arm64
+            Pool:
+              image: azurelinux3-1espt-arm64
+              os: linux
+              hostArchitecture: arm64
+          - ${{ if parameters.AgentPool.MacOS }}:
+            # The osx-x64 smoke test runs on an Intel Mac to test without Rosetta.
+            - Rid: osx-x64
+              Os: osx
+              Platform: x64
+              SmokeImage: macos-15
+            - Rid: osx-arm64
+              Os: osx
+              Platform: arm64
+              SmokeImage: macos-15-arm64
 
         # =====================================================================
         # Node.js-source NuGet aggregator: Microsoft.JavaScript.V8. Collects the
