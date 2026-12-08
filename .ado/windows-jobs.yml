@@ -5,12 +5,8 @@ parameters:
     - officeCI
     - officePR
     - msPR
-    # Callers replace the whole pool object. Medium is the top-level pool and
-    # also runs the Legacy/New x64/x86 build cells in Office pipelines.
-    # Large runs ms x64/x86 builds, Office x64/x86 Sandbox and Windows x64
-    # LibNode builds, and Linux x64 LibNode builds in both organizations.
-    # Arm64 runs native ARM64 jobs. Omit Cet if there is no pool for dedicated
-    # hardware CET jobs.
+    # Callers replace the whole pool object. Omit Cet if there is no pool for
+    # dedicated hardware CET jobs.
   - name: AgentPool
     type: object
     default:
@@ -79,7 +75,6 @@ parameters:
         SboxOutDir: deps/chromium/out/sandbox-arm64
 
 extends:
-  # Extend the Office compliant build pipeline template for Office pipelines.
   ${{ if eq(parameters.pipelineKind, 'officeCI') }}:
     template: v1/Office.Official.PipelineTemplate.yml@OfficePipelineTemplates
   ${{ elseif eq(parameters.pipelineKind, 'officePR') }}:
@@ -320,8 +315,7 @@ extends:
               appPlatform: ${{ matrix.AppPlatform }}
               buildConfiguration: ${{ matrix.BuildConfiguration }}
               buildPlatform: ${{ matrix.BuildPlatform }}
-              ${{ if parameters.AgentPool.Cet }}:
-                deferCetTests: true
+              deferCetTests: ${{ and(parameters.AgentPool.Cet, true) }}
               fakeBuild: ${{ parameters.fakeBuild }}
 
             # Sign before publishing the per-RID artifact so the NuGet and
@@ -1002,7 +996,7 @@ extends:
             # consumer runs via WOW64).
             ${{ if eq(matrix.BuildPlatform, 'arm64') }}:
               pool:
-                name: windows-2025-1espt-arm64
+                name: ${{ parameters.AgentPool.Arm64 }}
                 image: windows-2025-1espt-arm64
                 os: windows
                 hostArchitecture: arm64

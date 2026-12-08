@@ -22,13 +22,10 @@ parameters:
   type: object
 - name: sign
   type: boolean
-  # Os selects the steps and Pool the image (or the hosted macOS pool).
   # The ARM64 pool has both Windows and Linux images, so the jobs
   # name their images. hostArchitecture must be arm64 on ARM64 agents: 1ES PT
-  # defaults it to amd64 and fails an amd64 host on an ARM VM SKU. BuildPool,
-  # when set, runs the build job instead of Pool: osx-x64 builds on the Apple
-  # silicon Mac, under Rosetta 2, and is smoke-tested on the Intel Mac, which
-  # runs it without Rosetta.
+  # defaults it to amd64 and fails an amd64 host on an ARM VM SKU.
+  # The osx-x64 smoke test runs on an Intel Mac to test without Rosetta.
 - name: platforms
   type: object
   default:
@@ -60,37 +57,24 @@ parameters:
   - Rid: osx-x64
     Os: osx
     Platform: x64
-    Pool:
-      name: Azure Pipelines
-      image: macos-15
-      os: macOS
-    BuildPool:
-      name: Azure Pipelines
-      image: macos-15-arm64
-      os: macOS
+    SmokeImage: macos-15
   - Rid: osx-arm64
     Os: osx
     Platform: arm64
-    Pool:
-      name: Azure Pipelines
-      image: macos-15-arm64
-      os: macOS
+    SmokeImage: macos-15-arm64
 
 jobs:
 - ${{ each p in parameters.platforms }}:
   - job: LibNodeBuild_${{ replace(p.Rid, '-', '_') }}
     displayName: Build LibNode (${{ p.Rid }})
     ${{ if eq(p.Os, 'osx') }}:
-      ${{ if p.BuildPool }}:
-        pool: ${{ p.BuildPool }}
-      ${{ else }}:
-        pool: ${{ p.Pool }}
+      pool:
+        name: Azure Pipelines
+        image: macos-15-arm64
+        os: macOS
     ${{ else }}:
       pool:
-        ${{ if eq(p.Platform, 'arm64') }}:
-          name: ${{ parameters.AgentPool.Arm64 }}
-        ${{ else }}:
-          name: ${{ parameters.AgentPool.Large }}
+        name: ${{ iif(eq(p.Platform, 'arm64'), parameters.AgentPool.Arm64, parameters.AgentPool.Large) }}
         ${{ insert }}: ${{ p.Pool }}
 
     timeoutInMinutes: 300
@@ -137,7 +121,7 @@ jobs:
         inputs:
           versionSpec: ">=4.6.0"
 
-        # The ms PR pipeline uses the image's public Rust.
+        # The ms PR pipeline skips NuGet authentication and uses the image's public Rust.
       - ${{ if ne(parameters.pipelineKind, 'msPR') }}:
         - task: NuGetAuthenticate@1
           displayName: Authenticate NuGet (BinSkim feed)
@@ -317,13 +301,13 @@ jobs:
     displayName: Smoke test LibNode package (${{ p.Rid }})
     dependsOn: LibNodePack
     ${{ if eq(p.Os, 'osx') }}:
-      pool: ${{ p.Pool }}
+      pool:
+        name: Azure Pipelines
+        image: ${{ p.SmokeImage }}
+        os: macOS
     ${{ else }}:
       pool:
-        ${{ if eq(p.Platform, 'arm64') }}:
-          name: ${{ parameters.AgentPool.Arm64 }}
-        ${{ else }}:
-          name: ${{ parameters.AgentPool.Medium }}
+        name: ${{ iif(eq(p.Platform, 'arm64'), parameters.AgentPool.Arm64, parameters.AgentPool.Medium) }}
         ${{ insert }}: ${{ p.Pool }}
 
     ${{ if ne(p.Os, 'win') }}:

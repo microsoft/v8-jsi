@@ -35,7 +35,6 @@ variables:
 
 resources:
   repositories:
-    # The repo for the Office compliant build pipeline templates.
   - repository: OfficePipelineTemplates
     type: git
     name: 1ESPipelineTemplates/OfficePipelineTemplates
@@ -44,7 +43,6 @@ resources:
 extends:
   template: windows-jobs.yml@self
   parameters:
-    # CI builds must select officeCI.
     pipelineKind: officeCI
     # Sign only builds of main.
     sign: ${{ eq(variables['Build.SourceBranch'], 'refs/heads/main') }}
