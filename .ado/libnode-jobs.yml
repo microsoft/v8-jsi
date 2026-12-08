@@ -16,10 +16,14 @@
 # than the Intel agent.
 
 parameters:
+- name: pipelineKind
+  type: string
+- name: AgentPool
+  type: object
 - name: sign
   type: boolean
-  # Os selects the steps and Pool the agents. The ARM64 pool also has the Linux
-  # ARM64 image, and a job that names no image gets the first one, so the jobs
+  # Os selects the steps and Pool the image (or the hosted macOS pool).
+  # The ARM64 pool has both Windows and Linux images, so the jobs
   # name their images. hostArchitecture must be arm64 on ARM64 agents: 1ES PT
   # defaults it to amd64 and fails an amd64 host on an ARM VM SKU. BuildPool,
   # when set, runs the build job instead of Pool: osx-x64 builds on the Apple
@@ -32,13 +36,11 @@ parameters:
     Os: win
     Platform: x64
     Pool:
-      name: fabric-internal-pool-large
       demands: ImageOverride -equals windows-2025-1espt
   - Rid: win-arm64
     Os: win
     Platform: arm64
     Pool:
-      name: windows-2025-1espt-arm64
       image: windows-2025-1espt-arm64
       os: windows
       hostArchitecture: arm64
@@ -46,14 +48,12 @@ parameters:
     Os: linux
     Platform: x64
     Pool:
-      name: fabric-internal-pool-large
       image: azurelinux3-1espt
       os: linux
   - Rid: linux-arm64
     Os: linux
     Platform: arm64
     Pool:
-      name: windows-2025-1espt-arm64
       image: azurelinux3-1espt-arm64
       os: linux
       hostArchitecture: arm64
@@ -80,10 +80,18 @@ jobs:
 - ${{ each p in parameters.platforms }}:
   - job: LibNodeBuild_${{ replace(p.Rid, '-', '_') }}
     displayName: Build LibNode (${{ p.Rid }})
-    ${{ if p.BuildPool }}:
-      pool: ${{ p.BuildPool }}
+    ${{ if eq(p.Os, 'osx') }}:
+      ${{ if p.BuildPool }}:
+        pool: ${{ p.BuildPool }}
+      ${{ else }}:
+        pool: ${{ p.Pool }}
     ${{ else }}:
-      pool: ${{ p.Pool }}
+      pool:
+        ${{ if eq(p.Platform, 'arm64') }}:
+          name: ${{ parameters.AgentPool.Arm64 }}
+        ${{ else }}:
+          name: ${{ parameters.AgentPool.Large }}
+        ${{ insert }}: ${{ p.Pool }}
 
     timeoutInMinutes: 300
     ${{ if eq(p.Os, 'win') }}:
@@ -129,30 +137,32 @@ jobs:
         inputs:
           versionSpec: ">=4.6.0"
 
-      - task: NuGetAuthenticate@1
-        displayName: Authenticate NuGet (BinSkim feed)
+        # The ms PR pipeline uses the image's public Rust.
+      - ${{ if ne(parameters.pipelineKind, 'msPR') }}:
+        - task: NuGetAuthenticate@1
+          displayName: Authenticate NuGet (BinSkim feed)
 
-        # Temporal's Rust code and the Rust standard library in libnode.dll
-        # must come from Microsoft Rust: BinSkim's BA2030 requires it for
-        # Windows binaries. Its multiplexers come first on PATH, ahead of the
-        # image's public Rust; the next step fails if they don't. Builds of
-        # pull requests from forks run with a restricted token, which may lack
-        # access to the RustTools feed, and skip Guardian, so they skip both
-        # steps and build with the image's public Rust.
-      - task: RustInstaller@1
-        displayName: Install Microsoft Rust
-        condition: and(succeeded(), ne(variables['System.PullRequest.IsFork'], 'True'))
-        retryCountOnTaskFailure: 2
-        inputs:
-          rustVersion: ms-prod-1.99
-          toolchainFeed: https://pkgs.dev.azure.com/office/_packaging/RustTools/nuget/v3/index.json
+          # Temporal's Rust code and the Rust standard library in libnode.dll
+          # must come from Microsoft Rust: BinSkim's BA2030 requires it for
+          # Windows binaries. Its multiplexers come first on PATH, ahead of the
+          # image's public Rust; the next step fails if they don't. Builds of
+          # pull requests from forks run with a restricted token, which may lack
+          # access to the RustTools feed, and skip Guardian, so they skip both
+          # steps and build with the image's public Rust.
+        - task: RustInstaller@1
+          displayName: Install Microsoft Rust
+          condition: and(succeeded(), ne(variables['System.PullRequest.IsFork'], 'True'))
+          retryCountOnTaskFailure: 2
+          inputs:
+            rustVersion: ms-prod-1.99
+            toolchainFeed: https://pkgs.dev.azure.com/office/_packaging/RustTools/nuget/v3/index.json
 
-      - pwsh: |
-          $info = rustc -vV
-          $info
-          if (-not ($info -match '^codegen-utc-hash:')) { throw 'rustc on PATH is not Microsoft Rust.' }
-        displayName: Check the Rust toolchain
-        condition: and(succeeded(), ne(variables['System.PullRequest.IsFork'], 'True'))
+        - pwsh: |
+            $info = rustc -vV
+            $info
+            if (-not ($info -match '^codegen-utc-hash:')) { throw 'rustc on PATH is not Microsoft Rust.' }
+          displayName: Check the Rust toolchain
+          condition: and(succeeded(), ne(variables['System.PullRequest.IsFork'], 'True'))
 
       - pwsh: |
           node scripts/libnode-build.ts --platform ${{ p.Platform }} --configuration release
@@ -306,7 +316,15 @@ jobs:
   - job: LibNodeSmoke_${{ replace(p.Rid, '-', '_') }}
     displayName: Smoke test LibNode package (${{ p.Rid }})
     dependsOn: LibNodePack
-    pool: ${{ p.Pool }}
+    ${{ if eq(p.Os, 'osx') }}:
+      pool: ${{ p.Pool }}
+    ${{ else }}:
+      pool:
+        ${{ if eq(p.Platform, 'arm64') }}:
+          name: ${{ parameters.AgentPool.Arm64 }}
+        ${{ else }}:
+          name: ${{ parameters.AgentPool.Medium }}
+        ${{ insert }}: ${{ p.Pool }}
 
     ${{ if ne(p.Os, 'win') }}:
       templateContext:
