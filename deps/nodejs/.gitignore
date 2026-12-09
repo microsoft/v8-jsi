@@ -124,6 +124,7 @@ tools/*/*.i.tmp
 
 # === Rules for tools/perfetto ===
 /tools/perfetto/trace_processor_shell
+/tools/perfetto/trace_processor_shell.exe
 
 # === Rules for test artifacts ===
 /*.tap
@@ -173,6 +174,7 @@ install_manifest.txt
 
 # === Rules for AI assistants ===
 CLAUDE.md
+AGENTS.override.md
 
 # === Global Rules ===
 # Keep last to avoid being excluded

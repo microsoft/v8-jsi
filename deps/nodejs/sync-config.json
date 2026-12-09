@@ -1,9 +1,9 @@
 {
   "repo": "https://github.com/nodejs/node",
   "branch": "v26.x",
-  "commit": "e9c277643b0249c50f6e6de5413be8a88ea11b6a",
+  "commit": "193c052e408b17c35a6c867858c16bcdfe89f5da",
   "fetchMode": "snapshot",
   "keepLocalDeletions": true,
-  "tag": "v26.13.1",
-  "lastSync": "2026-11-12T05:38:52.811Z"
+  "tag": "v26.14.0",
+  "lastSync": "2026-12-09T01:40:54.411Z"
 }
