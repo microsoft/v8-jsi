@@ -1,7 +1,7 @@
 {
   "repo": "https://chromium.googlesource.com/chromium/src",
   "branch": "main",
-  "commit": "9a31f0acec1854d44e49a73fbf8017598151a583",
+  "commit": "feb46ee808abee961e9321277b70b55697d3f8ad",
   "sparsePaths": [
     "LICENSE",
     "base",
@@ -96,6 +96,6 @@
     "third_party/re2/src": {}
   },
   "keepLocalDeletions": true,
-  "tag": "157.0.8103.39",
-  "lastSync": "2026-11-07T05:08:02.211Z"
+  "tag": "159.0.8154.59",
+  "lastSync": "2026-12-09T23:31:25.125Z"
 }

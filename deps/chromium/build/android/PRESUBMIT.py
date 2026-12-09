@@ -26,9 +26,11 @@ def GetScopedUnitTests(input_api, build_android_dir, *, is_upload):
         J('gyp', 'java_cpp_features_tests.py'),
         J('gyp', 'java_cpp_strings_tests.py'),
         J('gyp', 'java_google_api_keys_tests.py'),
+        J('gyp', 'tracereferences_test.py'),
         J('gyp', 'util', 'java_cpp_utils_test.py'),
         J('gyp', 'util', 'manifest_utils_test.py'),
         J('gyp', 'util', 'md5_check_test.py'),
+        J('gyp', 'util', 'params_json_util_test.py'),
         J('gyp', 'util', 'resource_utils_test.py'),
     ]
     pylib_tests = [
@@ -37,6 +39,7 @@ def GetScopedUnitTests(input_api, build_android_dir, *, is_upload):
         J('pylib', 'gtest', 'gtest_test_instance_test.py'),
         J('pylib', 'instrumentation', 'instrumentation_parser_test.py'),
         J('pylib', 'instrumentation', 'instrumentation_test_instance_test.py'),
+        J('pylib', 'local', 'device', 'local_device_environment_test.py'),
         J('pylib', 'local', 'device', 'local_device_gtest_run_test.py'),
         J(
             'pylib',
@@ -64,16 +67,19 @@ def GetScopedUnitTests(input_api, build_android_dir, *, is_upload):
             'json_results_generator_unittest.py',
         ),
         J('pylib', 'results', 'json_results_test.py'),
+        J('pylib', 'symbols', 'stack_symbolizer_test.py'),
         J('pylib', 'utils', 'code_coverage_utils_test.py'),
         J('pylib', 'utils', 'device_dependencies_test.py'),
         J('pylib', 'utils', 'dexdump_test.py'),
         J('pylib', 'utils', 'gold_utils_test.py'),
+        J('pylib', 'utils', 'test_data_sync_test.py'),
         J('pylib', 'utils', 'test_filter_test.py'),
     ]
     root_tests = [
         J('convert_dex_profile_tests.py'),
         J('list_class_verification_failures_test.py'),
         J('test_runner_test.py'),
+        J('tombstones_test.py'),
     ]
     # Build server tests are flaky on bots.
     # Tracking bug: crbug.com/559199069

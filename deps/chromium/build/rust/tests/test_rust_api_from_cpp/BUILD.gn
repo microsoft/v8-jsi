@@ -5,18 +5,29 @@
 import("//build/rust/rust_api_from_cpp.gni")
 import("//build/rust/rust_static_library.gni")
 
-rust_static_library("test_rust_api_from_cpp") {
+group("test_rust_api_from_cpp") {
+  testonly = true
+  deps = [
+    ":rust_api_from_cpp_unittests",
+    "extra_rust_sources:rust_unittests",
+    "forward_declare:rust_unittests",
+    "lifetimes:rust_unittests",
+    "round_trip:cpp_unittests",
+    "round_trip:rust_unittests",
+    "std:rust_unittests",
+  ]
+}
+
+rust_static_library("rust_api_from_cpp_unittests") {
   testonly = true
   is_gtest_unittests = true
   crate_root = "tests.rs"
   sources = [ crate_root ]
   deps = [
-    ":assume_lifetimes_rs_api",
-    ":explicit_lifetimes_rs_api",
-    ":lifetime_bound_rs_api",
     ":self_contained_target_rs_api",
     ":target_depending_on_another_rs_api",
-    "//build/rust/crubit:cref",
+    ":test_browsing_instance_id_rs_api",
+    ":test_root_namespaces_rs_api",
     "//testing/rust_gtest_interop",
   ]
 }
@@ -30,6 +41,10 @@ rust_api_from_cpp("self_contained_target_rs_api") {
     "self_contained_target_header1.h",
     "self_contained_target_header2.h",
   ]
+
+  # Lets Rust code write `self_contained_target_rs_api::AddViaCc` instead of
+  # `self_contained_target_rs_api::test_ns::AddViaCc`.
+  root_namespaces = [ "test_ns" ]
 }
 
 source_set("self_contained_target") {
@@ -54,7 +69,9 @@ rust_api_from_cpp("target_depending_on_another_rs_api") {
   #
   # TODO(crbug.com/40215214): Is there something we can do (a convention?) to
   # avoid this duplication/repetition?
-  deps = [ ":self_contained_target_rs_api" ]
+  bindings_deps = [ ":self_contained_target_rs_api" ]
+
+  root_namespaces = [ "test_ns" ]
 }
 
 source_set("target_depending_on_another") {
@@ -62,31 +79,32 @@ source_set("target_depending_on_another") {
   public_deps = [ ":self_contained_target" ]
 }
 
-rust_api_from_cpp("assume_lifetimes_rs_api") {
-  bindings_target = ":assume_lifetimes"
-  public_headers = [ "assume_lifetimes.h" ]
+rust_api_from_cpp("test_browsing_instance_id_rs_api") {
+  bindings_target = ":test_browsing_instance_id"
+  public_headers = [ "test_browsing_instance_id.h" ]
+
+  # Crubit can only instantiate class templates (e.g. `base::IdType32<...>`)
+  # that come from headers covered by Crubit-enabled bindings.
+  bindings_deps = [ "//base:base_rs_api" ]
 }
 
-source_set("assume_lifetimes") {
-  sources = [ "assume_lifetimes.h" ]
+source_set("test_browsing_instance_id") {
+  sources = [ "test_browsing_instance_id.h" ]
+  public_deps = [ "//base" ]
 }
 
-rust_api_from_cpp("lifetime_bound_rs_api") {
-  bindings_target = ":lifetime_bound"
-  public_headers = [ "lifetime_bound.h" ]
+rust_api_from_cpp("test_root_namespaces_rs_api") {
+  bindings_target = ":test_root_namespaces"
+  public_headers = [ "test_root_namespaces.h" ]
+
+  # Re-exports items from the `test_outer::test_inner` and `test_other` C++
+  # namespaces at the root of the generated crate.
+  root_namespaces = [
+    "test_outer::test_inner",
+    "test_other",
+  ]
 }
 
-source_set("lifetime_bound") {
-  sources = [ "lifetime_bound.h" ]
-  public_deps = [ "//base:compiler_specific" ]
-}
-
-rust_api_from_cpp("explicit_lifetimes_rs_api") {
-  bindings_target = ":explicit_lifetimes"
-  public_headers = [ "explicit_lifetimes.h" ]
-}
-
-source_set("explicit_lifetimes") {
-  sources = [ "explicit_lifetimes.h" ]
-  public_deps = [ "//build/rust/crubit" ]
+source_set("test_root_namespaces") {
+  sources = [ "test_root_namespaces.h" ]
 }

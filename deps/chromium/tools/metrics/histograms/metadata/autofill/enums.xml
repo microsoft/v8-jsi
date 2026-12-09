@@ -96,6 +96,21 @@ chromium-metrics-reviews@google.com.
   <int value="7" label="The user turned the Chrome setting off"/>
 </enum>
 
+<!-- LINT.IfChange(AndroidAutofillMainFrameCreditCardFieldValidationResult) -->
+
+<enum name="AndroidAutofillMainFrameCreditCardFieldValidationResult">
+  <summary>
+    Outcome of checking a filled main-frame cardholder name or expiration date
+    field during a cross-origin credit card fill.
+  </summary>
+  <int value="0" label="Allowed"/>
+  <int value="1" label="Implausible value"/>
+  <int value="2" label="Implausible select option text"/>
+  <int value="3" label="Duplicate expiration part"/>
+</enum>
+
+<!-- LINT.ThenChange(//components/android_autofill/browser/card_value_validation.h:AndroidAutofillMainFrameCreditCardFieldValidationResult) -->
+
 <enum name="AndroidAutofillPrefillRequestState">
   <summary>
     Describes the state of a prefill request for a given, cacheable, form.
@@ -142,7 +157,7 @@ chromium-metrics-reviews@google.com.
   <int value="4" label="Autofill Attention Dialog accepted by the user"/>
 </enum>
 
-<!-- LINT.ThenChange(//chrome/browser/actor/tools/attempt_form_filling_tool_metrics.h:AttemptFormFillingToolEvent) -->
+<!-- LINT.ThenChange(//chrome/browser/actor/tools/autofill/attempt_form_filling/attempt_form_filling_tool_metrics.h:AttemptFormFillingToolEvent) -->
 
 <enum name="AufofillStructuredTokenVerificationStatus">
   <int value="0" label="No Status"/>
@@ -322,13 +337,6 @@ Called by update_autofill_enums.py.-->
       label="The server replied with the wrong response proto type."/>
   <int value="3" label="The model returned a result, but it was empty"/>
   <int value="4" label="The model returned a valid, non-empty result."/>
-</enum>
-
-<enum name="AutofillAiOptInFunnelEvents">
-  <int value="0" label="IPH was shown"/>
-  <int value="1" label="FFR was shown"/>
-  <int value="2" label="The FFR learn more button was clicked"/>
-  <int value="3" label="FFR was accepted"/>
 </enum>
 
 <!-- LINT.IfChange(AutofillAiOptInStatus) -->
@@ -740,7 +748,7 @@ Called by update_autofill_enums.py.-->
   <int value="6" label="Entity not saved"/>
 </enum>
 
-<!-- LINT.ThenChange(/components/autofill/core/browser/integrators/autofill_ai/metrics/autofill_ai_metrics.h:AutofillAiWalletNoticeFunnelEvents) -->
+<!-- LINT.ThenChange(/components/autofill/core/browser/integrators/autofill_ai/metrics/autofill_ai_metrics.h:AutofillAiWalletNoticeFunnelEvents, /chrome/browser/resources/settings/metrics_browser_proxy.ts:AutofillAiWalletNoticeFunnelEvents) -->
 
 <enum name="AutofillAlternativeNameFieldValueCharacterSet">
   <int value="0" label="Katakana"/>
@@ -3268,11 +3276,11 @@ Called by update_autofill_enums.py.-->
   <int value="8"
       label="User entered the autofill options via private inference notice."/>
   <int value="9"
-      label="User entered the autofill options via personal context atmemory
-             notice."/>
+      label="(Obsolete) User entered the autofill options via personal
+             context atmemory notice."/>
   <int value="10"
-      label="User entered the autofill options via personal context ambient
-             autofill notice."/>
+      label="(Obsolete) User entered the autofill options via personal
+             context ambient autofill notice."/>
   <int value="11"
       label="User entered the autofill options via settings search."/>
 </enum>
@@ -4215,17 +4223,38 @@ Called by update_autofill_enums.py.-->
 <!-- LINT.IfChange(AutofillPromoCodeFormEvent) -->
 
 <enum name="AutofillPromoCodeFormEvent">
-<!-- Enum value 0 is reserved for navigated to a page with a promo code field
-     and promo code present (once) -->
-
-<!-- Enum value 1 is reserved for navigated to a page with a promo code field
-     and no promo code present (once) -->
-
+  <int value="0"
+      label="Navigated to page with promo code field and promo code present
+             (once)"/>
+  <int value="1"
+      label="Navigated to page with promo code field and no promo code
+             present (once)"/>
   <int value="2" label="Promo code suggestions shown (once)"/>
   <int value="3" label="Promo code suggestion filled (once)"/>
+  <int value="4"
+      label="Form submitted with promo code present for the page (once). This
+             is tracked separately of submissions with fills to compare
+             conversion rates with users that don't have a promo code saved
+             for a page"/>
+  <int value="5"
+      label="Form submitted without promo code present for the page (once).
+             This is used to compare conversion rates between pages with and
+             without promo codes"/>
+  <int value="6"
+      label="Form submitted after promo code suggestion was filled on
+             suggestion acceptance (once). This is used to see the funnel for
+             how often users submit a form after filling a promo code
+             suggestion"/>
+  <int value="7"
+      label="Form submitted and promo code field contained a value (once).
+             This can be compared with the autofilled metric to see how often
+             users manually enter a promo code in the field"/>
+  <int value="8"
+      label="Manage offers footer in the promo code suggestions dropdown
+             clicked (once)"/>
 </enum>
 
-<!-- LINT.ThenChange(/components/autofill/core/browser/metrics/payments/promo_code_metrics.h:AutofillPromoCodeFormEvent) -->
+<!-- LINT.ThenChange(//components/autofill/core/browser/metrics/payments/promo_code_metrics.h:AutofillPromoCodeFormEvent) -->
 
 <enum name="AutofillPromptStatus">
   <int value="0" label="Address and credit card"/>
@@ -4747,7 +4776,9 @@ Called by update_autofill_enums.py.-->
   <int value="0" label="Shown successfully"/>
   <int value="1" label="Not shown: already acknowledged according to server"/>
   <int value="2" label="Not shown: already acknowledged according to pref"/>
-  <int value="3" label="Not shown: network or server error"/>
+  <int value="3"
+      label="Not shown: ineligible according to server (or network/server
+             error)"/>
   <int value="4" label="Not shown: preempted by mandatory reauth"/>
   <int value="5" label="Not shown: preempted by VCN enrollment"/>
   <int value="6" label="Not shown: preempted by card or CVC save"/>
@@ -5119,6 +5150,17 @@ Called by update_autofill_enums.py.-->
   <int value="4" label="Flow was cancelled"/>
   <int value="5" label="Unexpected errors"/>
 </enum>
+
+<!-- LINT.IfChange(CardVerificationStatus) -->
+
+<enum name="CardVerificationStatus">
+  <int value="0" label="Card is verified on this device"/>
+  <int value="1"
+      label="Card is not verified on this device (forces required CVC auth)"/>
+  <int value="2" label="Preflight call timed out (forces fallback CVC auth)"/>
+</enum>
+
+<!-- LINT.ThenChange(/components/autofill/core/browser/metrics/payments/better_auth_metrics.h:CardVerificationStatus) -->
 
 <enum name="CheckBoxStatus">
   <int value="0" label="Not shown"/>
@@ -5828,6 +5870,8 @@ Called by update_autofill_enums.py.-->
 
 <!-- LINT.ThenChange(/components/one_time_tokens/android/backend/common/java/src/org/chromium/components/one_time_tokens/backend/OneTimeTokensBackendErrorCode.java) -->
 
+<!-- LINT.IfChange(OneTimeTokensPhishGuardVerdict) -->
+
 <enum name="OneTimeTokensPhishGuardVerdict">
   <summary>
     The verdict of a PhishGuard check before offering to autofill one-time
@@ -5836,7 +5880,10 @@ Called by update_autofill_enums.py.-->
   <int value="0" label="Unknown"/>
   <int value="1" label="Phishing"/>
   <int value="2" label="Not Phishing"/>
+  <int value="3" label="Timed Out"/>
 </enum>
+
+<!-- LINT.ThenChange(//components/autofill/core/browser/integrators/one_time_tokens/otp_types.h:OneTimeTokensPhishGuardVerdict) -->
 
 <!-- LINT.IfChange(OneTimeTokensTickleArrival) -->
 
@@ -5951,6 +5998,7 @@ Called by update_autofill_enums.py.-->
   <int value="9" label="Find and Fill with Gemini settings disabled"/>
   <int value="10" label="Not G1 subscriber or Android premium device"/>
   <int value="11" label="Eligible"/>
+  <int value="12" label="Unsupported Glic provider"/>
 </enum>
 
 <!-- LINT.ThenChange(//components/personal_context/core/personal_context_types.h:PersonalContextNonEligibilityReason) -->
@@ -6160,23 +6208,6 @@ Called by update_autofill_enums.py.-->
 
 <!-- LINT.ThenChange(/components/one_time_tokens/android/backend/sms/sms_otp_retrieval_api_error_codes.h:SmsOtpRetrievalApiErrorCode) -->
 
-<!-- LINT.IfChange(SubmissionBlockedReasonIOS) -->
-
-<enum name="SubmissionBlockedReasonIOS">
-  <summary>
-    Represents the various reasons why a form submission might be blocked or
-    ignored by Autofill on iOS.
-  </summary>
-  <int value="0" label="No user gesture"/>
-  <int value="1" label="Autofill disabled"/>
-  <int value="2" label="No frame"/>
-  <int value="3" label="No driver"/>
-  <int value="4" label="Cross-origin frame"/>
-  <int value="5" label="No delegate"/>
-</enum>
-
-<!-- LINT.ThenChange(//components/autofill/ios/browser/autofill_util.h:SubmissionBlockedReasonIOS) -->
-
 <!-- LINT.IfChange(SuggestionsFromGeminiAction) -->
 
 <enum name="SuggestionsFromGeminiAction">
@@ -6314,6 +6345,7 @@ Called by update_autofill_enums.py.-->
   <int value="101" label="Open Gmail for OTPs"/>
   <int value="102" label="Manage offers"/>
   <int value="103" label="AtMemory shortcut settings promo"/>
+  <int value="104" label="Pending state trusted vault error"/>
 </enum>
 
 <!-- LINT.ThenChange(/components/autofill/core/browser/suggestions/suggestion_type.h:SuggestionType) -->

@@ -1297,7 +1297,7 @@ Called by update_use_counter_feature_enum.py.-->
   <int value="859" label="V8MouseEvent_LayerY_AttributeGetter"/>
   <int value="860" label="InnerTextWithShadowTree"/>
   <int value="861" label="SelectionToStringWithShadowTree"/>
-  <int value="862" label="WindowFindWithShadowTree"/>
+  <int value="862" label="OBSOLETE_WindowFindWithShadowTree"/>
   <int value="863" label="V8CompositionEvent_InitCompositionEvent_Method"/>
   <int value="864" label="V8CustomEvent_InitCustomEvent_Method"/>
   <int value="865" label="V8DeviceMotionEvent_InitDeviceMotionEvent_Method"/>
@@ -4885,14 +4885,15 @@ Called by update_use_counter_feature_enum.py.-->
   <int value="4260" label="OBSOLETE_DeferredShapingReshapedByForceLayout"/>
   <int value="4261" label="MediaSourceGetHandle"/>
   <int value="4262" label="IdentityInCanMakePaymentEvent"/>
-  <int value="4263" label="SharedStorageAPI_SharedStorage_DOMReference"/>
-  <int value="4264" label="SharedStorageAPI_AddModule_Method"/>
-  <int value="4265" label="SharedStorageAPI_Set_Method"/>
-  <int value="4266" label="SharedStorageAPI_Append_Method"/>
-  <int value="4267" label="SharedStorageAPI_Delete_Method"/>
-  <int value="4268" label="SharedStorageAPI_Clear_Method"/>
-  <int value="4269" label="SharedStorageAPI_SelectURL_Method"/>
-  <int value="4270" label="SharedStorageAPI_Run_Method"/>
+  <int value="4263"
+      label="OBSOLETE_SharedStorageAPI_SharedStorage_DOMReference"/>
+  <int value="4264" label="OBSOLETE_SharedStorageAPI_AddModule_Method"/>
+  <int value="4265" label="OBSOLETE_SharedStorageAPI_Set_Method"/>
+  <int value="4266" label="OBSOLETE_SharedStorageAPI_Append_Method"/>
+  <int value="4267" label="OBSOLETE_SharedStorageAPI_Delete_Method"/>
+  <int value="4268" label="OBSOLETE_SharedStorageAPI_Clear_Method"/>
+  <int value="4269" label="OBSOLETE_SharedStorageAPI_SelectURL_Method"/>
+  <int value="4270" label="OBSOLETE_SharedStorageAPI_Run_Method"/>
   <int value="4271" label="ViewTimelineConstructor"/>
   <int value="4272" label="OBSOLETE_H1UserAgentFontSizeInSectionApplied"/>
   <int value="4273" label="OBSOLETE_kV8PendingBeacon_Constructor"/>
@@ -4960,7 +4961,8 @@ Called by update_use_counter_feature_enum.py.-->
   <int value="4329" label="ReplacedElementPaintedWithLargeOverflow"/>
   <int value="4330" label="FlexboxAbsPosJustifyContent"/>
   <int value="4331" label="MultipleFetchHandlersInServiceWorker"/>
-  <int value="4332" label="StorageAccessAPI_requestStorageAccessFor_Method"/>
+  <int value="4332"
+      label="OBSOLETE_StorageAccessAPI_requestStorageAccessFor_Method"/>
   <int value="4333" label="OBSOLETE_PrivateAggregationApiAll"/>
   <int value="4334" label="OBSOLETE_PrivateAggregationApiFledge"/>
   <int value="4335" label="OBSOLETE_PrivateAggregationApiSharedStorage"/>
@@ -4980,7 +4982,8 @@ Called by update_use_counter_feature_enum.py.-->
   <int value="4348" label="OBSOLETE_DeferredShaping2ReshapedByLastResort"/>
   <int value="4349" label="AudioContextSinkId"/>
   <int value="4350" label="AudioContextSetSinkId"/>
-  <int value="4351" label="ViewportDependentLazyLoadedImageWithSizesAttribute"/>
+  <int value="4351"
+      label="OBSOLETE_ViewportDependentLazyLoadedImageWithSizesAttribute"/>
   <int value="4352" label="XRWebGLBindingGetCameraImage"/>
   <int value="4353" label="OBSOLETE_SelectiveInOrderScript"/>
   <int value="4354" label="V8AsyncStackTaggingCreateTaskCall"/>
@@ -5013,7 +5016,7 @@ Called by update_use_counter_feature_enum.py.-->
   <int value="4379" label="OBSOLETE_PerformanceEntryBufferSwaps"/>
   <int value="4380" label="ClearPerformanceEntries"/>
   <int value="4381"
-      label="ViewportDependentLazyLoadedImageWithoutSizesAttribute"/>
+      label="OBSOLETE_ViewportDependentLazyLoadedImageWithoutSizesAttribute"/>
   <int value="4382" label="V8MediaStreamTrack_ApplyConstraints_Method"/>
   <int value="4383" label="ViewTransition"/>
   <int value="4384" label="ElementTogglePopover"/>
@@ -5281,8 +5284,10 @@ Called by update_use_counter_feature_enum.py.-->
   <int value="4621" label="OBSOLETE_ORBBlockWithOnLoadAndOnErrorEventHandler"/>
   <int value="4622" label="OBSOLETE_ORBBlockWithAnyEventHandler"/>
   <int value="4623" label="V8RTCEncodedVideoFrame_SetMetadata_Method"/>
-  <int value="4624" label="V8RTCEncodedVideoFrame_SetTimestamp_Method"/>
-  <int value="4625" label="V8RTCEncodedAudioFrame_SetTimestamp_Method"/>
+  <int value="4624"
+      label="OBSOLETE_V8RTCEncodedVideoFrame_SetTimestamp_Method"/>
+  <int value="4625"
+      label="OBSOLETE_V8RTCEncodedAudioFrame_SetTimestamp_Method"/>
   <int value="4626" label="CSSAtRuleViewTransition"/>
   <int value="4627" label="SharedDictionaryUsedWithSharedBrotli"/>
   <int value="4628" label="SharedDictionaryUsedWithSharedZstd"/>
@@ -5294,9 +5299,9 @@ Called by update_use_counter_feature_enum.py.-->
   <int value="4634" label="XPathMissingVariableEvaluated"/>
   <int value="4635" label="ClientHintsPrefersReducedTransparency"/>
   <int value="4636" label="ElementCapture"/>
-  <int value="4637" label="SharedStorageAPI_Fetch_Attribute"/>
-  <int value="4638" label="SharedStorageAPI_Image_Attribute"/>
-  <int value="4639" label="SharedStorageAPI_Iframe_Attribute"/>
+  <int value="4637" label="OBSOLETE_SharedStorageAPI_Fetch_Attribute"/>
+  <int value="4638" label="OBSOLETE_SharedStorageAPI_Image_Attribute"/>
+  <int value="4639" label="OBSOLETE_SharedStorageAPI_Iframe_Attribute"/>
   <int value="4640" label="VirtualKeyboardShow"/>
   <int value="4641" label="VirtualKeyboardHide"/>
   <int value="4642" label="VirtualKeyboardOverlayPolicy"/>
@@ -5543,7 +5548,7 @@ Called by update_use_counter_feature_enum.py.-->
   <int value="4833" label="FirstPartySharedWorkerSameSiteCookiesNone"/>
   <int value="4834" label="OBSOLETE_CSSCustomStateDeprecatedSyntax"/>
   <int value="4835" label="FullscreenAllowedByContentSetting"/>
-  <int value="4836" label="SharedStorageAPI_CreateWorklet_Method"/>
+  <int value="4836" label="OBSOLETE_SharedStorageAPI_CreateWorklet_Method"/>
   <int value="4837" label="Canvas2DLayers"/>
   <int value="4838" label="UserFeatureNuxtImage"/>
   <int value="4839" label="UserFeatureNuxtPicture"/>
@@ -5663,7 +5668,7 @@ Called by update_use_counter_feature_enum.py.-->
   <int value="4943"
       label="OBSOLETE_V8DeviceProperties_UniqueId_AttributeGetter"/>
   <int value="4944"
-      label="SharedStorageAPI_SelectURLOverallPageloadBudgetInsufficient"/>
+      label="OBSOLETE_SharedStorageAPI_SelectURLOverallPageloadBudgetInsufficient"/>
   <int value="4945" label="OBSOLETE_V8LanguageTranslator_Translate_Method"/>
   <int value="4946" label="OBSOLETE_V8Translation_CanTranslate_Method"/>
   <int value="4947" label="OBSOLETE_V8Translation_CreateTranslator_Method"/>
@@ -5728,7 +5733,7 @@ Called by update_use_counter_feature_enum.py.-->
   <int value="5005" label="OBSOLETE_EventTimingOrphanPointerupWithClick"/>
   <int value="5006" label="OBSOLETE_DisableReduceAcceptLanguage"/>
   <int value="5007"
-      label="SharedStorageAPI_CreateWorklet_CrossOriginScriptDefaultDataOrigin"/>
+      label="OBSOLETE_SharedStorageAPI_CreateWorklet_CrossOriginScriptDefaultDataOrigin"/>
   <int value="5008" label="DeprecatedAIModel"/>
   <int value="5009" label="DeprecatedAICanCreateGenericSession"/>
   <int value="5010" label="DeprecatedAICreateGenericSession"/>
@@ -5749,7 +5754,8 @@ Called by update_use_counter_feature_enum.py.-->
   <int value="5025" label="V8MLContext_Dispatch_Method"/>
   <int value="5026" label="CSSMixins"/>
   <int value="5027" label="DurationFormat"/>
-  <int value="5028" label="SharedStorageAPI_AddModule_CrossOriginScript"/>
+  <int value="5028"
+      label="OBSOLETE_SharedStorageAPI_AddModule_CrossOriginScript"/>
   <int value="5029" label="CrossOriginOpenerPolicyNoopenerAllowPopups"/>
   <int value="5030"
       label="CrossOriginOpenerPolicyNoopenerAllowPopupsReportOnly"/>
@@ -5778,10 +5784,10 @@ Called by update_use_counter_feature_enum.py.-->
   <int value="5053" label="OBSOLETE_V8AISummarizer_Destroy_Method"/>
   <int value="5054" label="OBSOLETE_V8AISummarizerFactory_Capabilities_Method"/>
   <int value="5055" label="OBSOLETE_V8AISummarizerFactory_Create_Method"/>
-  <int value="5056" label="SharedStorageWriteFromBidderGenerateBid"/>
-  <int value="5057" label="SharedStorageWriteFromBidderReportWin"/>
-  <int value="5058" label="SharedStorageWriteFromSellerScoreAd"/>
-  <int value="5059" label="SharedStorageWriteFromSellerReportResult"/>
+  <int value="5056" label="OBSOLETE_SharedStorageWriteFromBidderGenerateBid"/>
+  <int value="5057" label="OBSOLETE_SharedStorageWriteFromBidderReportWin"/>
+  <int value="5058" label="OBSOLETE_SharedStorageWriteFromSellerScoreAd"/>
+  <int value="5059" label="OBSOLETE_SharedStorageWriteFromSellerReportResult"/>
   <int value="5060" label="OBSOLETE_CSSInsetAreaProperty"/>
   <int value="5061" label="StructuredCloneMethod"/>
   <int value="5062" label="OBSOLETE_V8AI_Writer_AttributeGetter"/>
@@ -5962,7 +5968,7 @@ Called by update_use_counter_feature_enum.py.-->
   <int value="5207" label="Canvas2DIsPointInStroke"/>
   <int value="5208" label="Canvas2DGetImageData"/>
   <int value="5209" label="V8ExtendingNonExtensibleWithPrivate"/>
-  <int value="5210" label="SharedStorageAPI_BatchUpdate_Method"/>
+  <int value="5210" label="OBSOLETE_SharedStorageAPI_BatchUpdate_Method"/>
   <int value="5211" label="PreservesPitch"/>
   <int value="5212" label="SelectionCustomProperty"/>
   <int value="5213" label="VerticalFormControls"/>
@@ -6141,7 +6147,8 @@ Called by update_use_counter_feature_enum.py.-->
   <int value="5362" label="OBSOLETE_BlockingAttributeFullFrameRateToken"/>
   <int value="5363" label="CrossOriginOwnerInterestGroupSubframeCheckFailed"/>
   <int value="5364" label="PreferredAudioOutputDevices"/>
-  <int value="5365" label="SharedStorageAPI_SelectURL_Method_CalledWithOneURL"/>
+  <int value="5365"
+      label="OBSOLETE_SharedStorageAPI_SelectURL_Method_CalledWithOneURL"/>
   <int value="5366" label="OBSOLETE_V8AIRewriter_MeasureInputUsage_Method"/>
   <int value="5367" label="OBSOLETE_V8AIRewriter_InputQuota_AttributeGetter"/>
   <int value="5368" label="OBSOLETE_V8AISummarizer_MeasureInputUsage_Method"/>
@@ -6525,7 +6532,7 @@ Called by update_use_counter_feature_enum.py.-->
   <int value="5728" label="V8Origin_Parse_Method"/>
   <int value="5729" label="ExtendedTextMetrics"/>
   <int value="5730" label="OBSOLETE_UseCssSizingProperties"/>
-  <int value="5731" label="SharedStorageAPIAll"/>
+  <int value="5731" label="OBSOLETE_SharedStorageAPIAll"/>
   <int value="5732" label="GamepadRawInputChangeEventListener"/>
   <int value="5733" label="LetterSpacingWithMargin"/>
   <int value="5734"
@@ -6573,7 +6580,7 @@ Called by update_use_counter_feature_enum.py.-->
   <int value="5771" label="SetCookieWithEmptyName"/>
   <int value="5772" label="SetCookieWithEmptyNameAndAmbiguousValue"/>
   <int value="5773"
-      label="StorageAccessAPI_requestStorageAccessFor_Method_AsyncSuccess"/>
+      label="OBSOLETE_StorageAccessAPI_requestStorageAccessFor_Method_AsyncSuccess"/>
   <int value="5774" label="WebAudioRenderSizeHint"/>
   <int value="5775" label="WebAudioRenderQuantumSize"/>
   <int value="5776" label="ImageElementTimingNotImageOrVideoNode"/>
@@ -6795,7 +6802,8 @@ Called by update_use_counter_feature_enum.py.-->
   <int value="5980" label="UAReplaceEndAddListener"/>
   <int value="5981" label="AdImageHDR"/>
   <int value="5982" label="AdVideoHDR"/>
-  <int value="5983" label="LocalNetworkAccessShouldTreatAsPublicAddressCsp"/>
+  <int value="5983"
+      label="OBSOLETE_LocalNetworkAccessShouldTreatAsPublicAddressCsp"/>
   <int value="5984" label="CreateBytesModuleScript"/>
   <int value="5985" label="V8ModuleNamespaceMissingDefaultWithStarExport"/>
   <int value="5986" label="V8WasmGCAllocation"/>
@@ -6857,6 +6865,73 @@ Called by update_use_counter_feature_enum.py.-->
   <int value="6040" label="HTMLSelectedContentElement"/>
   <int value="6041" label="WebTransportExportKeyingMaterial"/>
   <int value="6042" label="OfflineAudioContextClose"/>
+  <int value="6043" label="ViewTransitionPreventSvgFilterPaint"/>
+  <int value="6044" label="MulticastControllerJoinGroupWithSourceAddress"/>
+  <int value="6045" label="CSSGridLanesLayout"/>
+  <int value="6046" label="SmartCardContextRelease"/>
+  <int value="6047" label="SameDocumentSameSiteCrossOriginInitiator"/>
+  <int value="6048" label="SameDocumentCrossSiteInitiator"/>
+  <int value="6049" label="StickyPopOutVideoAdDetected"/>
+  <int value="6050" label="DeviceBoundSessionRegistrationObserver"/>
+  <int value="6051" label="V8BigInt"/>
+  <int value="6052" label="XMLDocumentParserLibxml2"/>
+  <int value="6053" label="BeforeUnloadShowedDialogWithUserEdit"/>
+  <int value="6054" label="BeforeUnloadShowedDialogWithoutUserEdit"/>
+  <int value="6055" label="BeforeUnloadDialogBlockedUnloadWithUserEdit"/>
+  <int value="6056" label="BeforeUnloadDialogBlockedUnloadWithoutUserEdit"/>
+  <int value="6057" label="BeforeUnloadShowedDialogWithSameOriginUserEdit"/>
+  <int value="6058" label="BeforeUnloadShowedDialogWithSameSiteUserEdit"/>
+  <int value="6059" label="BeforeUnloadShowedDialogWithCrossSiteUserEdit"/>
+  <int value="6060"
+      label="BeforeUnloadDialogBlockedUnloadWithSameOriginUserEdit"/>
+  <int value="6061"
+      label="BeforeUnloadDialogBlockedUnloadWithSameSiteUserEdit"/>
+  <int value="6062"
+      label="BeforeUnloadDialogBlockedUnloadWithCrossSiteUserEdit"/>
+  <int value="6063" label="BeforeUnloadShowedDialogWithFormEdit"/>
+  <int value="6064" label="BeforeUnloadShowedDialogWithoutFormEdit"/>
+  <int value="6065" label="BeforeUnloadDialogBlockedUnloadWithFormEdit"/>
+  <int value="6066" label="BeforeUnloadDialogBlockedUnloadWithoutFormEdit"/>
+  <int value="6067" label="BeforeUnloadShowedDialogWithSameOriginFormEdit"/>
+  <int value="6068" label="BeforeUnloadShowedDialogWithSameSiteFormEdit"/>
+  <int value="6069" label="BeforeUnloadShowedDialogWithCrossSiteFormEdit"/>
+  <int value="6070"
+      label="BeforeUnloadDialogBlockedUnloadWithSameOriginFormEdit"/>
+  <int value="6071"
+      label="BeforeUnloadDialogBlockedUnloadWithSameSiteFormEdit"/>
+  <int value="6072"
+      label="BeforeUnloadDialogBlockedUnloadWithCrossSiteFormEdit"/>
+  <int value="6073" label="HTMLMediaElementMutedAttributeWouldMute"/>
+  <int value="6074" label="CookieReadInvalidHost"/>
+  <int value="6075" label="CookieWriteInvalidHost"/>
+  <int value="6076" label="OverlayPrestitialAd"/>
+  <int value="6077" label="WebTransportErrorLegacyConstructor"/>
+  <int value="6078" label="CustomizableSelectBadContentModel"/>
+  <int value="6079"
+      label="V8PerformanceResourceTiming_WorkerMatchedRouterSource_AttributeGetter"/>
+  <int value="6080"
+      label="V8PerformanceResourceTiming_WorkerFinalRouterSource_AttributeGetter"/>
+  <int value="6081"
+      label="PerformanceResourceTimingWorkerMatchedSourceTypeNonEmpty"/>
+  <int value="6082"
+      label="PerformanceResourceTimingWorkerFinalSourceTypeNonEmpty"/>
+  <int value="6083"
+      label="PerformanceResourceTimingWorkerMatchedRouterSourceNonEmpty"/>
+  <int value="6084"
+      label="PerformanceResourceTimingWorkerFinalRouterSourceNonEmpty"/>
+  <int value="6085"
+      label="PerformanceResourceTimingWorkerMatchedBothGettersNonEmpty"/>
+  <int value="6086"
+      label="PerformanceResourceTimingWorkerFinalBothGettersNonEmpty"/>
+  <int value="6087" label="SemanticEmbedder_EmbeddingSpace"/>
+  <int value="6088" label="WindowAlwaysOnTopPopup"/>
+  <int value="6089" label="WindowOpenAlwaysOnTop"/>
+  <int value="6090" label="SemanticEmbedder_Params"/>
+  <int value="6091" label="RenderBlockingAttributeTargetingFrameOwner"/>
+  <int value="6092" label="BeforeUnloadShowedDialogWithoutUserOrFormEdit"/>
+  <int value="6093"
+      label="BeforeUnloadDialogBlockedUnloadWithoutUserOrFormEdit"/>
+  <int value="6094" label="WebAuthnAmbientUiGet"/>
 </enum>
 
 <!-- LINT.ThenChange(//third_party/blink/public/mojom/use_counter/metrics/web_feature.mojom:WebFeature) -->
@@ -6964,8 +7039,8 @@ Called by update_permissions_policy_enum.py.-->
   <int value="94" label="ClientHintUAFull"/>
   <int value="95" label="ClientHintUAWoW64"/>
   <int value="96" label="Deprecated: ClientHintPartitionedCookies"/>
-  <int value="97" label="BrowsingTopics"/>
-  <int value="98" label="BrowsingTopicsBackwardCompatible"/>
+  <int value="97" label="Deprecated: BrowsingTopics"/>
+  <int value="98" label="Deprecated: BrowsingTopicsBackwardCompatible"/>
   <int value="99" label="ClientHintSaveData"/>
   <int value="100" label="LocalFonts"/>
   <int value="101" label="Bluetooth"/>
@@ -7017,6 +7092,8 @@ Called by update_permissions_policy_enum.py.-->
   <int value="147" label="WebNN"/>
   <int value="148" label="Haptics"/>
   <int value="149" label="PublicKeyCredentialsRemoteClientDataJson"/>
+  <int value="150" label="UnboundedElement"/>
+  <int value="151" label="SemanticEmbedder"/>
 </enum>
 
 <!-- LINT.IfChange(FedCmAccountChooserResult) -->
@@ -8593,7 +8670,7 @@ Called by update_use_counter_css.py.-->
   <int value="805" label="text-wrap-mode"/>
   <int value="806" label="text-wrap-style"/>
   <int value="807" label="masonry-track (obsolete)"/>
-  <int value="808" label="flow-tolerance"/>
+  <int value="808" label="fit-tolerance"/>
   <int value="809" label="caret-animation"/>
   <int value="810" label="view-transition-capture-mode (obsolete)"/>
   <int value="811" label="interactivity"/>
@@ -8752,6 +8829,15 @@ Called by update_use_counter_css.py.-->
   <int value="964" label="text-decoration-inset"/>
   <int value="965" label="overscroll-container-type"/>
   <int value="966" label="link-parameters"/>
+  <int value="967" label="border-block-end-radius"/>
+  <int value="968" label="border-block-start-radius"/>
+  <int value="969" label="border-inline-end-radius"/>
+  <int value="970" label="border-inline-start-radius"/>
+  <int value="971" label="border-bottom-radius"/>
+  <int value="972" label="border-left-radius"/>
+  <int value="973" label="border-right-radius"/>
+  <int value="974" label="border-top-radius"/>
+  <int value="975" label="animation-navigation-behavior"/>
 </enum>
 
 <!-- LINT.ThenChange(//third_party/blink/public/mojom/use_counter/metrics/css_property_id.mojom:CSSSampleId) -->
@@ -8817,6 +8903,17 @@ Called by update_use_counter_css.py.-->
   <int value="1" label="NormalPriority"/>
 </enum>
 
+<!-- LINT.IfChange(RegistrationObserverAbortedStatus) -->
+
+<enum name="RegistrationObserverAbortedStatus">
+  <int value="0" label="Completed">
+    Script called disconnect() on an observer that was observing.
+  </int>
+  <int value="1" label="Aborted">Observer was aborted via AbortSignal.</int>
+</enum>
+
+<!-- LINT.ThenChange(//third_party/blink/renderer/modules/deviceboundsessions/device_bound_session_registration_observer.cc:RegistrationObserverAbortedStatus) -->
+
 <enum name="RevalidationPolicy">
   <int value="0" label="Use"/>
   <int value="1" label="Revalidate"/>
@@ -8879,6 +8976,18 @@ Called by update_use_counter_css.py.-->
   <int value="8" label="Inline speculation rules failed parsing"/>
   <int value="9" label="Browser injected speculation rules failed parsing"/>
 </enum>
+
+<!-- LINT.IfChange(TextEncoderFastPathResult) -->
+
+<enum name="TextEncoderFastPathResult">
+  <int value="0" label="Empty string"/>
+  <int value="1" label="8-bit ASCII direct copy"/>
+  <int value="2" label="Short string stack buffer (&lt;= 85 code units)"/>
+  <int value="3" label="Heap fallback (string &gt; 85 code units)"/>
+  <int value="4" label="Disabled (kTextEncoderFastPath feature flag disabled)"/>
+</enum>
+
+<!-- LINT.ThenChange(//third_party/blink/renderer/modules/encoding/text_encoder.h:TextEncoderFastPathResult) -->
 
 <enum name="ViewTransitionSkipReason">
   <int value="0" label="Expected"/>
@@ -9332,7 +9441,7 @@ Called by update_use_counter_feature_enum.py.-->
   <int value="421" label="Proofreader"/>
   <int value="422" label="Rewriter"/>
   <int value="423" label="Writer"/>
-  <int value="424" label="DRAFT_InstallElement"/>
+  <int value="424" label="Install"/>
   <int value="425" label="Languagedetector"/>
   <int value="426" label="Translator"/>
   <int value="427" label="DocumentModelcontext"/>
@@ -9382,6 +9491,8 @@ Called by update_use_counter_feature_enum.py.-->
   <int value="8" label="Success Avar2 font"/>
 </enum>
 
+<!-- LINT.IfChange(WebGLANGLEImplementation) -->
+
 <enum name="WebGLANGLEImplementation">
   <int value="0" label="WebGL1, None"/>
   <int value="1" label="WebGL1, D3D9"/>
@@ -9406,6 +9517,8 @@ Called by update_use_counter_feature_enum.py.-->
   <int value="29" label="WebGL2, Default"/>
   <int value="30" label="WebGL2, D3D11Warp"/>
 </enum>
+
+<!-- LINT.ThenChange(//third_party/blink/renderer/modules/webgl/webgl_rendering_context_base.cc:WebGLANGLEImplementation) -->
 
 <enum name="WebOTPBackendAvailability">
   <int value="0" label="Available"/>

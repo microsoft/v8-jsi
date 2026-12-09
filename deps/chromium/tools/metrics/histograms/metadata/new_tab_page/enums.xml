@@ -48,6 +48,7 @@ chromium-metrics-reviews@google.com.
   <int value="16" label="Photo Spark"/>
   <int value="17" label="Bolt"/>
   <int value="18" label="Image Create"/>
+  <int value="19" label="Prompt Suggestion"/>
 </enum>
 
 <!-- LINT.ThenChange(//components/omnibox/browser/suggest_template_info.mojom:IconType) -->
@@ -414,6 +415,7 @@ chromium-metrics-reviews@google.com.
   <int value="8" label="Upload Image Photo Picker"/>
   <int value="9" label="Chrome Default"/>
   <int value="10" label="Theme Tip"/>
+  <int value="11" label="Theme History Scrollable List"/>
 </enum>
 
 <enum name="NtpCustomizationEntryPoint">
@@ -644,10 +646,35 @@ chromium-metrics-reviews@google.com.
   <int value="9" label="NTP Colors Violet"/>
 </enum>
 
+<!-- LINT.IfChange(NTPThreadsRailAction) -->
+
 <enum name="NTPThreadsRailAction">
   <summary>User actions on the threads rail.</summary>
-  <int value="0" label="Show history clicked"/>
+  <int value="0" label="(Obsolete) Show history clicked"/>
+  <int value="1" label="Expand rail item clicked"/>
+  <int value="2" label="Focus realbox AIM item clicked"/>
+  <int value="3" label="Navigate item clicked"/>
+  <int value="4" label="Logo clicked"/>
+  <int value="5" label="Rail background clicked"/>
+  <int value="6" label="Unspecified navigate item clicked"/>
+  <int value="7" label="Fallback navigate item clicked"/>
 </enum>
+
+<!-- LINT.ThenChange(//ui/webui/resources/cr_components/composebox/threads_rail.ts:NTPThreadsRailAction) -->
+
+<!-- LINT.IfChange(NTPThreadsRailExpandedAction) -->
+
+<enum name="NTPThreadsRailExpandedAction">
+  <summary>
+    User actions on the expanded threads rail handled in Chrome.
+  </summary>
+  <int value="0" label="Close clicked"/>
+  <int value="1" label="New thread clicked"/>
+  <int value="2" label="Navigate clicked"/>
+  <int value="3" label="Logo clicked"/>
+</enum>
+
+<!-- LINT.ThenChange(//chrome/browser/resources/new_tab_page/metrics_utils.ts:NTPThreadsRailExpandedAction) -->
 
 <enum name="NTPTileTitleSource">
   <summary>
@@ -731,35 +758,6 @@ chromium-metrics-reviews@google.com.
   <int value="5" label="Unauthorized error"/>
 </enum>
 
-<!-- LINT.IfChange(PromoBrowserCommandEnum) -->
-
-<enum name="PromoBrowserCommandEnum">
-  <int value="0" label="Unknown Command"/>
-  <int value="1" label="Open Safety Check"/>
-  <int value="2" label="Open SafeBrowsing Enhanced Protection"/>
-  <int value="3" label="Open Chrome feedback form"/>
-  <int value="4" label="Open Privacy Guide"/>
-  <int value="5" label="Start Tab Group Tutorial"/>
-  <int value="6" label="Open Password Manager"/>
-  <int value="7" label="NoOp Command"/>
-  <int value="8" label="Open Performance Settings"/>
-  <int value="9" label="Open New Tab Page and Start Customize Chrome Tutorial"/>
-  <int value="10" label="Start Password Manager Tutorial"/>
-  <int value="11" label="Start Saved Tab Group Tutorial"/>
-  <int value="12" label="Open AI Settings"/>
-  <int value="13" label="Open Safety Check from What's New"/>
-  <int value="14" label="Open Payments Settings"/>
-  <int value="15" label="[Deprecated] Open History Search Settings"/>
-  <int value="16" label="Open Glic"/>
-  <int value="17" label="Open Glic settings"/>
-  <int value="18" label="[Deprecated] Prewarm Glic FRE"/>
-  <int value="19" label="Open Split View"/>
-  <int value="20" label="[Deprecated] Open Autofill Settings"/>
-  <int value="21" label="Enable Vertical Tabs"/>
-</enum>
-
-<!-- LINT.ThenChange(//ui/webui/resources/js/browser_command/browser_command.mojom:Command) -->
-
 <!-- LINT.IfChange(TabLaunchType) -->
 
 <enum name="TabLaunchType">
@@ -800,6 +798,7 @@ chromium-metrics-reviews@google.com.
   <int value="34" label="From Tab List Interface Background"/>
   <int value="35" label="From Session Startup With Urls Pref"/>
   <int value="36" label="From Omnibox Background"/>
+  <int value="37" label="From Undo Closure"/>
 </enum>
 
 <!-- LINT.ThenChange(//chrome/browser/ui/android/tab_model/tab_model.h:TabLaunchType) -->

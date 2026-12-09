@@ -22,12 +22,6 @@ chromium-metrics-reviews@google.com.
 
 <histograms>
 
-<variants name="CookieAccessReceiver">
-  <variant name="NavigationRequest"/>
-  <variant name="RenderFrameHost"/>
-  <variant name="StoragePartitionImpl"/>
-</variants>
-
 <!-- LINT.IfChange(NoSpareRendererReason) -->
 
 <variants name="NoSpareRendererReason">
@@ -81,6 +75,7 @@ chromium-metrics-reviews@google.com.
   <variant name="ShoppingInsights" summary="shopping insights"/>
   <variant name="SidePanelDev" summary="side panel dev feature"/>
   <variant name="SideSearch" summary="side search"/>
+  <variant name="TabsFromOtherDevices" summary="tabs from other devices"/>
   <variant name="TestTabScopedEntry" summary="test tab scoped entry"/>
   <variant name="WebView" summary="web view"/>
 </variants>
@@ -219,20 +214,6 @@ chromium-metrics-reviews@google.com.
     relies on client side logic to roll the dice for device selection. This is
     recorded when the Hats pipeline ends processing, which is usually when the
     controller is destroyed.
-  </summary>
-</histogram>
-
-<histogram
-    name="Browser.CookieAccessObserver.{CookieAccessReceiver}.Duration.Subsampled"
-    units="microseconds" expires_after="2026-11-29">
-  <owner>acondor@chromium.org</owner>
-  <owner>clank-performance-team@google.com</owner>
-  <summary>
-    Records the latency of CookieAccessObserver's callbacks.
-
-    Subsampled to 1/100.
-
-    Not reported for clients with low-resolution clocks.
   </summary>
 </histogram>
 
@@ -870,7 +851,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Browser.MainThreadsCongestion{UsageScenario}" units="janks"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>pmonette@chromium.org</owner>
   <owner>catan-team@chromium.org</owner>
   <improvement direction="LOWER_IS_BETTER"/>
@@ -1042,7 +1023,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Browser.PaintPreview.Player.TimeToFirstBitmap" units="ms"
-    expires_after="2027-02-09">
+    expires_after="2027-04-11">
   <owner>ckitagawa@chromium.org</owner>
   <owner>fredmello@chromium.org</owner>
   <owner>chrome-fdt@google.com</owner>
@@ -1122,7 +1103,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Browser.PaintPreview.TabbedPlayer.UpTime{TabbedPaintPreviewPlayerUptime}"
-    units="ms" expires_after="2027-02-09">
+    units="ms" expires_after="2027-04-11">
   <owner>ckitagawa@chromium.org</owner>
   <owner>fredmello@chromium.org</owner>
   <owner>chrome-fdt@google.com</owner>
@@ -1160,7 +1141,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Browser.Responsiveness.IOJanksTotalPerMinute" units="janks"
-    expires_after="2027-02-28">
+    expires_after="2027-05-02">
   <owner>gab@chromium.org</owner>
   <owner>olivierli@chromium.org</owner>
   <summary>
@@ -1286,7 +1267,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Browser.Tabs.TotalIncompleteSwitchDuration3{TabSwitchingType}"
-    units="ms" expires_after="2027-02-07">
+    units="ms" expires_after="2027-04-11">
   <owner>fdoray@chromium.org</owner>
   <owner>jonross@chromium.org</owner>
   <owner>joenotcharles@google.com</owner>
@@ -1351,7 +1332,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Browser.WindowCount.Guest" units="units"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>rhalavati@chromium.org</owner>
   <owner>chrome-privacy-core@google.com</owner>
   <summary>
@@ -1550,18 +1531,6 @@ chromium-metrics-reviews@google.com.
   </summary>
 </histogram>
 
-<histogram name="BrowserRenderProcessHost.FastShutdownIfPossible.Total"
-    enum="Boolean" expires_after="2025-06-29">
-  <owner>mych@chromium.org</owner>
-  <owner>bfcache-dev@chromium.org</owner>
-  <summary>
-    Records true when an attempt is made to fast shutdown a RenderProcessHost.
-
-    Warning: this histogram was expired from 2024-04-29 to 2024-12-09; data may
-    be missing.
-  </summary>
-</histogram>
-
 <histogram name="BrowserRenderProcessHost.LabeledInTaskManager"
     enum="BooleanLabeledRendererTask" expires_after="2024-06-30">
   <owner>creis@chromium.org</owner>
@@ -1695,7 +1664,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="BrowserRenderProcessHost.SpareProcessEvictedOtherSpare"
-    enum="Boolean" expires_after="2027-02-07">
+    enum="Boolean" expires_after="2027-04-11">
   <owner>jam@chromium.org</owner>
   <owner>cduvall@chromium.org</owner>
   <summary>
@@ -1706,7 +1675,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="BrowserRenderProcessHost.SpareProcessMaybeTakeAction"
-    enum="SpareProcessMaybeTakeAction" expires_after="2027-02-07">
+    enum="SpareProcessMaybeTakeAction" expires_after="2027-04-11">
   <owner>alexmos@chromium.org</owner>
   <owner>lukasza@chromium.org</owner>
   <summary>
@@ -1743,7 +1712,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="BrowserRenderProcessHost.SpareProcessMaybeTakeTime.{SpareProcessMaybeTakeAction}"
-    units="seconds" expires_after="2027-02-07">
+    units="seconds" expires_after="2027-04-11">
   <owner>gjc@google.com</owner>
   <owner>chrome-loading@google.com</owner>
   <summary>
@@ -1986,7 +1955,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="BrowserServices.VerificationTime.Offline" units="ms"
-    expires_after="2027-02-14">
+    expires_after="2027-04-18">
   <owner>peconn@chromium.org</owner>
   <owner>peter@chromium.org</owner>
   <summary>
@@ -2151,7 +2120,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="BrowserSwitcher.LaunchTime" units="ms"
-    expires_after="2027-02-28">
+    expires_after="2027-05-02">
   <owner>nicolaso@chromium.org</owner>
   <owner>pastarmovj@chromium.org</owner>
   <summary>
@@ -2192,7 +2161,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="InfoBar.Centralized.{Action}" enum="InfoBarIdentifier"
-    expires_after="2027-07-13">
+    expires_after="2027-05-02">
   <owner>musalmaan@chromium.org</owner>
   <owner>top-chrome-desktop-ui@google.com</owner>
   <summary>
@@ -2216,6 +2185,8 @@ chromium-metrics-reviews@google.com.
                  close or navigation expiry"/>
     <variant name="LinkClicked" summary="Link click action"/>
     <variant name="Show" summary="Show/display action"/>
+    <variant name="SuppressedByPolicy"
+        summary="Show/replace request suppressed by enterprise policy"/>
   </token>
 </histogram>
 
@@ -2230,6 +2201,43 @@ chromium-metrics-reviews@google.com.
     for this metric is set to 10. It is less plausible to have 10 infobars at
     the same time, so this maximum value will help to capture all the lower
     buckets distinctly.
+  </summary>
+</histogram>
+
+<histogram name="InfoBar.PendingIndicator.CountAtShow" units="InfoBars"
+    expires_after="2027-09-01">
+  <owner>koretadaniel@chromium.org</owner>
+  <owner>top-chrome-desktop-ui@google.com</owner>
+  <summary>
+    Records the pending-queue depth at the moment the queued-count pill becomes
+    visible on an infobar, or moves to a new host infobar. Also re-recorded when
+    a tab whose bottom infobar hosts the pill is re-activated, since the
+    container re-attaches on every tab switch. The maximum bucket is 10.
+  </summary>
+</histogram>
+
+<histogram name="InfoBar.PendingIndicator.HostResolveTime" units="ms"
+    expires_after="2027-09-01">
+  <owner>koretadaniel@chromium.org</owner>
+  <owner>top-chrome-desktop-ui@google.com</owner>
+  <summary>
+    The time between the queued-count pill appearing on an infobar and that
+    infobar being removed from its manager (closed or accepted). Not recorded
+    when the infobar is merely detached from the container by a tab switch or
+    window teardown. Measures whether the pill's expectation-setting shortens
+    how long the host infobar stays up.
+  </summary>
+</histogram>
+
+<histogram name="InfoBar.PendingIndicator.Shown" enum="InfoBarIdentifier"
+    expires_after="2027-09-01">
+  <owner>koretadaniel@chromium.org</owner>
+  <owner>top-chrome-desktop-ui@google.com</owner>
+  <summary>
+    Records the identifier of the infobar that hosts the queued-count pill, each
+    time the pill becomes visible or moves to a new host infobar. Also
+    re-recorded when a tab whose bottom infobar hosts the pill is re-activated,
+    since the container re-attaches on every tab switch.
   </summary>
 </histogram>
 
@@ -2356,7 +2364,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="SidePanel.ReadAnything.ShownDurationMax1Day" units="ms"
-    expires_after="2027-02-28">
+    expires_after="2027-05-02">
   <owner>alfredohiguera@google.com</owner>
   <owner>top-chrome-desktop-ui@google.com</owner>
   <summary>
@@ -2368,7 +2376,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="{SidePanelType}.OpenDuration" units="ms"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>corising@chromium.org</owner>
   <owner>top-chrome-desktop-ui@google.com</owner>
   <summary>
@@ -2405,7 +2413,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="{SidePanelType}.ResizedWidth" units="px"
-    expires_after="2027-02-14">
+    expires_after="2027-04-18">
   <owner>emshack@chromium.org</owner>
   <owner>top-chrome-desktop-ui@google.com</owner>
   <summary>
@@ -2416,7 +2424,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="{SidePanelType}.ResizedWidthPercentage"
-    units="% of window width" expires_after="2026-12-16">
+    units="% of window width" expires_after="2027-04-18">
   <owner>emshack@chromium.org</owner>
   <owner>top-chrome-desktop-ui@google.com</owner>
   <summary>
@@ -2442,7 +2450,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="{SidePanelType}.{SidePanelAnimationType}.AnimationFPS"
-    units="fps" expires_after="2027-02-14">
+    units="fps" expires_after="2027-04-18">
   <owner>corising@chromium.org</owner>
   <owner>top-chrome-desktop-ui@google.com</owner>
   <summary>
@@ -2468,7 +2476,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="{SidePanelType}.{SidePanelEntry}.ResizedWidth" units="px"
-    expires_after="2027-02-14">
+    expires_after="2027-04-18">
   <owner>emshack@chromium.org</owner>
   <owner>top-chrome-desktop-ui@google.com</owner>
   <summary>
@@ -2480,7 +2488,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="{SidePanelType}.{SidePanelEntry}.ResizedWidthPercentage"
-    units="% of window width" expires_after="2027-02-14">
+    units="% of window width" expires_after="2027-04-18">
   <owner>emshack@chromium.org</owner>
   <owner>top-chrome-desktop-ui@google.com</owner>
   <summary>
@@ -2506,7 +2514,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="{SidePanelType}.{SidePanelEntry}.ShowTriggered"
-    enum="SidePanelOpenTrigger" expires_after="2027-02-07">
+    enum="SidePanelOpenTrigger" expires_after="2027-04-11">
   <owner>corising@chromium.org</owner>
   <owner>top-chrome-desktop-ui@google.com</owner>
   <summary>

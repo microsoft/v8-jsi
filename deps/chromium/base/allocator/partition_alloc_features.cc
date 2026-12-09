@@ -99,6 +99,12 @@ BASE_FEATURE_PARAM(int,
                    "ring-size",
                    partition_alloc::internal::SlotSpanRingMaxSize::kMedium);
 
+BASE_FEATURE(kPartitionAllocMinProvisioningSize, FEATURE_DISABLED_BY_DEFAULT);
+BASE_FEATURE_PARAM(size_t,
+                   kPartitionAllocMinProvisioningSizeInBytes,
+                   &kPartitionAllocMinProvisioningSize,
+                   16 * 1024);
+
 BASE_FEATURE(kPartitionAllocWithAdvancedChecks, FEATURE_ENABLED_BY_DEFAULT);
 constexpr FeatureParam<PartitionAllocWithAdvancedChecksEnabledProcesses>::Option
     kPartitionAllocWithAdvancedChecksEnabledProcessesOptions[] = {
@@ -138,7 +144,6 @@ constinit const FeatureParam<std::string>
             "main":{
               "branch-capacity-in-bytes":524288,
               "enable-quarantine":true,
-              "enable-zapping":true,
               "leak-on-destruction":false
             }
           },
@@ -146,7 +151,6 @@ constinit const FeatureParam<std::string>
             "amsc":{
               "branch-capacity-in-bytes":524288,
               "enable-quarantine":true,
-              "enable-zapping":true,
               "leak-on-destruction":false
             }
           }
@@ -157,7 +161,6 @@ constinit const FeatureParam<std::string>
             "amsc":{
               "branch-capacity-in-bytes":524288,
               "enable-quarantine":true,
-              "enable-zapping":true,
               "leak-on-destruction":false
             }
           }
@@ -171,11 +174,13 @@ BASE_FEATURE(kPartitionAllocEventuallyZeroFreedMemory,
 #endif  // PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC)
 
 BASE_FEATURE(kPartitionAllocBackupRefPtr,
-#if PA_BUILDFLAG(ENABLE_BACKUP_REF_PTR_FEATURE_FLAG)
+#if PA_BUILDFLAG(ENABLE_BACKUP_REF_PTR_FEATURE_FLAG) || \
+    PA_BUILDFLAG(USE_ASAN_BACKUP_REF_PTR)
              FEATURE_ENABLED_BY_DEFAULT
 #else
              FEATURE_DISABLED_BY_DEFAULT
-#endif
+#endif  // PA_BUILDFLAG(ENABLE_BACKUP_REF_PTR_FEATURE_FLAG) ||
+        // PA_BUILDFLAG(USE_ASAN_BACKUP_REF_PTR)
 );
 
 constexpr FeatureParam<BackupRefPtrEnabledProcesses>::Option
@@ -212,13 +217,7 @@ constinit const FeatureParam<bool> kBackupRefPtrSuppressDoubleFreeDetectedCrash{
     false};
 constinit const FeatureParam<bool> kBackupRefPtrSuppressCorruptionDetectedCrash{
     &kPartitionAllocBackupRefPtr, "brp-suppress-corruption-detected-crash",
-#if PA_BUILDFLAG(IS_IOS)
-    // TODO(crbug.com/41497028): Continue investigation and remove once
-    // addressed.
-    true};
-#else
     false};
-#endif
 
 BASE_FEATURE(kPartitionAllocMemoryTagging,
 #if PA_BUILDFLAG(USE_FULL_MTE) || BUILDFLAG(IS_ANDROID)
@@ -429,5 +428,7 @@ BASE_FEATURE(kPartitionAllocUsePriorityInheritanceLocks,
 
 BASE_FEATURE(kPartitionAllocTighterAlignedAllocBound,
              FEATURE_DISABLED_BY_DEFAULT);
+
+BASE_FEATURE(kPartitionAllocMemoryPressureMonitor, FEATURE_ENABLED_BY_DEFAULT);
 
 }  // namespace base::features

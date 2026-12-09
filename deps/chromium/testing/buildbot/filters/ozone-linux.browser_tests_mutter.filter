@@ -8,7 +8,6 @@
 
 -All/PDFExtensionJSInk2Test.Ink2/*
 -All/PDFExtensionJSInk2Test.Ink2BottomToolbar/*
--All/PDFExtensionJSInk2Test.Ink2TextBottomToolbar/*
 -All/PDFExtensionScrollTest.WithArrowLeftRightScrollToPage/*
 -All/PDFExtensionJSInk2TextTest.Ink2TextBottomToolbar/*
 -All/SearchEnginePreconnectorNoDelaysBrowserTest.PreconnectOnlyInForeground/*
@@ -20,20 +19,13 @@
 -FedCmAccountSelectionViewBrowserTest.DisabledWhenOccluded
 
 -FindInPageControllerTest.FindMovesOnTabClose_Issue1343052
--FindInPageControllerTest.FindMovesWhenObscuring
 -LayoutInstabilityTest.*
--PageLoadMetricsBrowserTest.MainFrameIntersectionsMainFrame
--PolicyTest.DefaultSearchProvider
 -PrintBrowserTest.NoResizeEvent
 -PrintBrowserTest.NoScrolling
 -ProfilePickerEnterpriseCreationFlowBrowserTest.CreateSignedInProfileWithSuggestedTwoFactorAuthSetup
--ReadAnythingReadAloudPhraseHighlightingMochaTest.*
--SessionRestoreTest.RestoredTabsHaveCorrectInitialSize
 -All/WebAppBrowserTest.PWASizeIsCorrectlyRestored/*
 -All/WebAppBrowserTest.SetBounds/*
 -All/WebAppBrowserTest.WindowOffsetsClampedToScreen/*
-
--WebAppFrameToolbarBrowserTest_WindowControlsOverlay.DownloadIconVisibilityForAppDownload
 
 #################################################
 # Also flaky/failing weston and/or other builders
@@ -52,24 +44,14 @@
 -All/WebRtcScreenCaptureBrowserTestWithPicker.ScreenCaptureVideoAndAudio/Standard_Accept
 
 -BackForwardCachePageLoadMetricsObserverBrowserTest.CumulativeLayoutShiftAfterBackForwardCacheRestore
--BrowserViewTest.GetAccessibleTabModalDialogTree
 -CrElementsTest.CrLazyList
 -DevModeToggle/UserScriptsUITest.ToggleControls_UserScriptsAPIUsage/0
--EnclaveAuthenticatorWithTimeout.SecurityDomainCheckTimesOut
 -ExtensionWebRequestApiTest.ExtensionRequestRedirectToServer
--FrameNodeImplBrowserTest.ViewportIntersection_PartiallyVisible
--HeadlessModeProtocolBrowserTest.InputClipboardOps
 -OmniboxSearchAggregatorTest.*
--ParameterizedFrameNodeImplBrowserTest.ViewportIntersection_OutOfView/*
 -ProfileHelperTest.OpenNewWindowForProfile
 -SearchPrefetchServiceNavigationPrefetchBrowserTest.NavigationPrefetchIsServedForOmniboxOpenSelection
 
--TabRestoreTest.RestoreGroupWithUnloadHandlerRejected
-
-# TODO(crbug.com/334413759) The test fails due to a DCHECK in
-# wm::FocusController only on the try bots with OzoneBubblesUsePlatformWidgets
-# enabled.
--PermissionElementBrowserTest.TabSwitchingClosesPrompt
-
 # TODO(crbug.com/40799125): Flaky.
 -PageLoadMetricsBrowserTest.SoftNavigation
+# TODO(crbug.com/589603614): Chronically flaky RunLoop timeout on Ozone Wayland.
+-MultiContentsViewWebContentsReLayoutBrowserTest.EnterAndExitFullscreenInSplitTabShouldResizeTwoTimes

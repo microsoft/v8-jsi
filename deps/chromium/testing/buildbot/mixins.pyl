@@ -169,6 +169,9 @@
       '--test-launcher-filter-file=../../testing/buildbot/filters/chromeos.reven.chromeos_integration_tests.filter',
     ],
   },
+  'experiments': {
+    'experiment_percentage': 100,
+  },
   'gce': {
     'swarming': {
       'dimensions': {
@@ -224,11 +227,6 @@
   'gpu_force_angle_swiftshader': {
     'args': [
       '--extra-browser-args=--use-angle=swiftshader',
-    ],
-  },
-  'gpu_force_angle_vulkan': {
-    'args': [
-      '--extra-browser-args=--use-angle=vulkan',
     ],
   },
   'gpu_force_command_decoder_passthrough': {
@@ -602,6 +600,18 @@
       },
     },
   },
+  'linux_intel_uhd_770_wayland_stable': {
+    'fail_if_unused': False,
+    'swarming': {
+      'dimensions': {
+        'gpu': '8086:4680-26.0.8',
+        'os': 'Ubuntu-26.04',
+        'display_attached': '1',
+        'display_server': 'wayland',
+        'pool': 'chromium.tests.gpu',
+      },
+    },
+  },
   'linux_nvidia_gtx_1660_experimental': {
     'fail_if_unused': False,
     'swarming': {
@@ -618,8 +628,8 @@
     'swarming': {
       'dimensions': {
         'display_server': 'x11',
-        'gpu': '10de:2184-535.183.01',
-        'os': 'Ubuntu-22.04',
+        'gpu': '10de:2184-535.183.01|10de:2184-595.104.02',
+        'os': 'Ubuntu-22.04|Ubuntu-24.04',
         'pool': 'chromium.tests.gpu',
       },
     },
@@ -628,6 +638,7 @@
     'fail_if_unused': False,
     'swarming': {
       'dimensions': {
+        'display_attached': '1',
         'display_server': 'wayland',
         'gpu': '10de:2783-595.91.07',
         'os': 'Ubuntu-26.04',
@@ -850,7 +861,6 @@
   'skia_gold_test': {
     'args': [
       '--git-revision=${got_revision}',
-      '--bypass-skia-gold-functionality',
     ],
     'precommit_args': [
       '--gerrit-issue=${patch_issue}',
@@ -1036,8 +1046,8 @@
     'swarming': {
       'dimensions': {
         'display_attached': '1',
-        'gpu': '10de:2184-31.0.15.4601',
-        'os': 'Windows-10-19045',
+        'gpu': '10de:2184-31.0.15.4601|10de:2184-32.0.16.1074',
+        'os': 'Windows-10-19045|Windows-11-26200',
         'pool': 'chromium.tests.gpu',
       },
     },
@@ -1132,11 +1142,32 @@
       },
     },
   },
+  'win_cpu_ai_wpt_dimensions': {
+    'fail_if_unused': False,
+    'swarming': {
+      'dimensions': {
+        'cpu': 'x86-64',
+        'os': 'Windows',
+      },
+    },
+  },
+  'win_gpu_ai_wpt_dimensions': {
+    'fail_if_unused': False,
+    'swarming': {
+      'dimensions': {
+        'cpu': 'x86-64',
+        'gpu': '10de|8086|1002:7340|1002:744c|1002:7480|1002:7550',
+        'os': 'Windows',
+      },
+    },
+  },
   'win_gpu_gemma4_ai_wpt_dimensions': {
     'fail_if_unused': False,
     'swarming': {
       'dimensions': {
+        'cpu': 'x86-64',
         'gpu': '10de',
+        'os': 'Windows',
       },
     },
   },

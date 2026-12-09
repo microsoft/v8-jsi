@@ -14,7 +14,6 @@ import tempfile
 import zipfile
 
 from util import build_utils
-from util import parallel
 import action_helpers
 import zip_helpers
 
@@ -85,6 +84,26 @@ AAPT_IGNORE_PATTERN = ':'.join(
         '*.backup',  # Some tools create temporary backup files.
     ]
 )
+
+
+def Aapt2Env():
+    """Returns the environment to use when running aapt2."""
+    # aapt2 makes a huge number of small allocations. Using a larger tcache and
+    # avoiding repeatedly growing / trimming the heap makes "aapt2 link" ~18%
+    # faster for chrome_apk. Unknown tunables are ignored, and non-glibc hosts
+    # ignore the variable altogether.
+    tunables = [
+        'glibc.malloc.tcache_count=65535',
+        'glibc.malloc.top_pad=67108864',
+        'glibc.malloc.trim_threshold=1073741824',
+        'glibc.malloc.hugetlb=1',
+    ]
+    env = os.environ.copy()
+    existing = env.get('GLIBC_TUNABLES')
+    if existing:
+        tunables.append(existing)
+    env['GLIBC_TUNABLES'] = ':'.join(tunables)
+    return env
 
 
 def ToAndroidLocaleName(chromium_locale):
@@ -176,6 +195,54 @@ def IsAndroidLocaleQualifier(string):
     ) or _RE_ANDROID_LOCALE_QUALIFIER_2.match(string)
 
 
+# Grammatical gender resource qualifier (added in Android 14 / API 34), which
+# immediately follows the locale qualifier (e.g. 'values-fr-feminine'). aapt2
+# treats qualifiers case-insensitively, and GRIT generates them in upper case
+# (e.g. 'values-fr-FEMININE').
+_RE_GRAMMATICAL_GENDER_QUALIFIER = re.compile(
+    r'^(.+)-(feminine|masculine|neuter)$', re.IGNORECASE
+)
+
+
+def SplitGrammaticalGenderQualifier(qualifiers):
+    """Splits a trailing grammatical gender qualifier off of |qualifiers|.
+
+    Args:
+      qualifiers: A resource directory's qualifiers (e.g. 'fr-rCA-FEMININE').
+    Returns:
+      A (qualifiers_without_gender, gender) tuple (e.g. ('fr-rCA', 'FEMININE')).
+      |gender| keeps its original case, and is None if |qualifiers| does not
+      end with a grammatical gender qualifier.
+    """
+    m = _RE_GRAMMATICAL_GENDER_QUALIFIER.match(qualifiers)
+    if not m:
+        return qualifiers, None
+    return m.group(1), m.group(2)
+
+
+def FindLocaleAndGenderInStringResourceFilePath(file_path):
+    """Return Android locale and grammatical gender of a string resource path.
+
+    Args:
+      file_path: A file path.
+    Returns:
+      If |file_path| is of the format '.../values-<locale>/<name>.xml' or
+      '.../values-<locale>-<gender>/<name>.xml', return a (<locale>, <gender>)
+      tuple, where <locale> is an Android locale qualifier and <gender> is a
+      grammatical gender qualifier or None. Otherwise return (None, None).
+    """
+    if not file_path.endswith('.xml'):
+        return None, None
+    prefix = 'values-'
+    dir_name = os.path.basename(os.path.dirname(file_path))
+    if not dir_name.startswith(prefix):
+        return None, None
+    locale, gender = SplitGrammaticalGenderQualifier(dir_name[len(prefix) :])
+    if not IsAndroidLocaleQualifier(locale):
+        return None, None
+    return locale, gender
+
+
 def FindLocaleInStringResourceFilePath(file_path):
     """Return Android locale name of a string resource file path.
 
@@ -184,15 +251,10 @@ def FindLocaleInStringResourceFilePath(file_path):
     Returns:
       If |file_path| is of the format '.../values-<locale>/<name>.xml', return
       the value of <locale> (and Android locale qualifier). Otherwise return None.
+      A trailing grammatical gender qualifier (e.g. 'values-fr-FEMININE') is
+      not included in the returned locale.
     """
-    if not file_path.endswith('.xml'):
-        return None
-    prefix = 'values-'
-    dir_name = os.path.basename(os.path.dirname(file_path))
-    if not dir_name.startswith(prefix):
-        return None
-    qualifier = dir_name[len(prefix) :]
-    return qualifier if IsAndroidLocaleQualifier(qualifier) else None
+    return FindLocaleAndGenderInStringResourceFilePath(file_path)[0]
 
 
 def ToAndroidLocaleList(locale_list):
@@ -249,23 +311,6 @@ All resource files must follow a structure of "$ROOT/$SUBDIR/$FILE"."""
                 raise Exception(msg.format('\n  '.join(bad_sources)))
 
     return list(resource_dirs)
-
-
-def IterResourceFilesInDirectories(
-    directories, ignore_pattern=AAPT_IGNORE_PATTERN
-):
-    globs = GenerateGlobs(ignore_pattern)
-    for d in directories:
-        for root, _, files in os.walk(d):
-            for f in files:
-                archive_path = f
-                parent_dir = os.path.relpath(root, d)
-                if parent_dir != '.':
-                    archive_path = os.path.join(parent_dir, f)
-                path = os.path.join(root, f)
-                if build_utils.MatchesGlob(archive_path, globs):
-                    continue
-                yield path, archive_path
 
 
 class ResourceInfoFile:
@@ -874,39 +919,6 @@ def ExtractBinaryManifestValues(aapt2_path, apk_path):
     version_name = re.search(r'versionName.*?="(.*?)"', output).group(1)
     package_name = re.search(r'package.*?="(.*?)"', output).group(1)
     return version_code, version_name, package_name
-
-
-def _ExtractSingleDep(z, deps_dir):
-    subdirname = z.replace(os.path.sep, '_')
-    subdir = os.path.join(deps_dir, subdirname)
-    build_utils.ExtractAll(z, path=subdir)
-    return subdir
-
-
-def ExtractDeps(dep_zips, deps_dir):
-    """Extract a list of resource dependency zip files.
-
-    Args:
-       dep_zips: A list of zip file paths, each one will be extracted to
-         a subdirectory of |deps_dir|, named after the zip file's path (e.g.
-         '/some/path/foo.zip' -> '{deps_dir}/some_path_foo/').
-      deps_dir: Top-level extraction directory.
-    Returns:
-      The list of all sub-directory paths, relative to |deps_dir|.
-    Raises:
-      Exception: If a sub-directory already exists with the same name before
-        extraction.
-    """
-    seen_subdirs = set()
-    for z in dep_zips:
-        subdirname = z.replace(os.path.sep, '_')
-        subdir = os.path.join(deps_dir, subdirname)
-        if subdirname in seen_subdirs or os.path.exists(subdir):
-            raise Exception('Resource zip name conflict: ' + subdirname)
-        seen_subdirs.add(subdirname)
-
-    arg_tuples = [(z, deps_dir) for z in dep_zips]
-    return list(parallel.BulkForkAndCall(_ExtractSingleDep, arg_tuples))
 
 
 class _ResourceBuildContext:
