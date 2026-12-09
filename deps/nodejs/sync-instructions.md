@@ -44,9 +44,12 @@ the API, compiler phase, or default that our patch originally extended.
   decompressed slot. Keep the removal of both the verification block and its unused
   cage base; drop this local change once a future sync vendors V8 containing the
   commit.
-- **Deterministic narrow profile:** v8-jsi configure disables Temporal before
-  Rust detection and opts out of Node's LIEF/SEA tooling. An explicit Temporal
-  opt-in is rejected; upstream Node builds retain their original defaults.
+- **Deterministic narrow profile:** vcbuild's `v8jsi`, `v8jsisb`, and
+  `v8jsilegacy` tokens pass `--v8-disable-temporal-support`, which skips the
+  upstream Cargo preflight. Configure disables Temporal
+  before Rust detection and opts out of Node's LIEF/SEA tooling for these
+  profiles. An explicit Temporal opt-in is rejected; upstream Node builds,
+  including full/shared LibNode builds, retain their original defaults.
 - **`no-node` / `no-cctest` / `no-embedtest` / `no-openssl-cli` / `no-fuzzers` /
   `no-nop` / `no-overlapped-checker`** in vcbuild.bat and the **"Additive
   target-list mode"** block that consumes them (`target_list`,

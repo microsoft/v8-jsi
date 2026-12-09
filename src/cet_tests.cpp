@@ -4,6 +4,7 @@
 #include "jsi/test/testlib.h"
 #include "jsi_abi/v8_jsi_abi.h"
 #include "jsi_abi/JsiAbiRuntime.h"
+#include "jsi_abi/v8_snapshot_container.h"
 #include <cwchar>
 #include <thread>
 #include <algorithm>
@@ -1024,7 +1025,7 @@ TEST(CetShadowStack, SnapshotFirst) {
   size_t size = 0;
   ASSERT_EQ(v8_jsi_abi_snapshot_create("", 0, "empty.js", false, &blob, &size), jsi_status_ok);
   std::unique_ptr<uint8_t, decltype(&v8_jsi_abi_snapshot_destroy)> owner(blob, v8_jsi_abi_snapshot_destroy);
-  ASSERT_GE(size, 24u);
+  ASSERT_GE(size, v8rt_snapshot::kHeaderSize);
   // CachedDataVersionTag in the container header, finalized after V8 init.
   uint32_t tag;
   std::memcpy(&tag, blob + 8, sizeof(tag));

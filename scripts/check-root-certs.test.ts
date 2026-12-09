@@ -28,7 +28,7 @@ function vendoredSources(): RootStoreSources {
   };
 }
 
-// emSign Root CA - G1, the eMudhra root that upstream Node.js 26.13.1 still ships.
+// emSign Root CA - G1, an eMudhra root certificate.
 const g1Pem = `-----BEGIN CERTIFICATE-----
 MIIDlDCCAnygAwIBAgIKMfXkYgxsWO3W2DANBgkqhkiG9w0BAQsFADBnMQswCQYDVQQGEwJJ
 TjETMBEGA1UECxMKZW1TaWduIFBLSTElMCMGA1UEChMcZU11ZGhyYSBUZWNobm9sb2dpZXMg
@@ -83,7 +83,11 @@ test("both root lists and the key block list parse", () => {
   const sources = vendoredSources();
   assert.ok(readRootCertsHeader(sources.header).length > 100);
   assert.ok(readCertdata(sources.certdata).length > 100);
-  assert.equal(readBlockedSpkis(sources.cryptoContext).length, requiredBlockedSpkis.length);
+  const fixtureSpki = "41c2d1c42468466a54248369f6659a9552c5a416f8d5fcd8dd55a875d720aac2";
+  assert.deepEqual(
+    readBlockedSpkis(sources.cryptoContext).sort(),
+    [...requiredBlockedSpkis, fixtureSpki].sort(),
+  );
 });
 
 test("a planted G1 root in node_root_certs.h is reported", () => {

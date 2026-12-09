@@ -40,7 +40,8 @@ param(
     [string]$Platform = 'x64',
     [string]$PkgDir,
     [switch]$UseV8Sandbox,
-    [string]$CetLauncher
+    [string]$CetLauncher,
+    [string]$PreservedSnapshot
 )
 
 $ErrorActionPreference = 'Stop'
@@ -53,6 +54,7 @@ if ($CetLauncher -and ($Platform -ne 'x64' -or -not (Test-Path $CetLauncher -Pat
     throw '-CetLauncher requires x64 and an existing cetrun.exe'
 }
 if ($CetLauncher) { $CetLauncher = (Resolve-Path $CetLauncher).Path }
+if ($PreservedSnapshot) { $PreservedSnapshot = (Resolve-Path $PreservedSnapshot).Path }
 
 # Keep stderr separate: a successful fallback is not a successful snapshot load.
 function Invoke-SnapshotProcess {
@@ -166,11 +168,15 @@ try {
         -UseV8Sandbox:$UseV8Sandbox
 
     function Assert-SnapshotConsumer {
-        param([string]$Blob, [string]$Mode = 'off', [switch]$HostOptIn, [switch]$Reject)
+        param([string]$Blob, [string]$Mode = 'off', [switch]$HostOptIn, [switch]$Reject,
+              [string]$Reason)
         $arguments = @($(if ($Reject) { '--snapshot-reject' } else { '--snapshot' }), $Blob)
         if ($HostOptIn) { $arguments += '--cet-compatible' }
         $result = Invoke-SnapshotProcess -File $exe -Arguments $arguments -Mode $Mode
         if ($result.ExitCode -ne 0) { throw "snapshot consumer failed ($Mode, exit $($result.ExitCode))" }
+        if ($Reason -and $result.Stdout -notmatch [regex]::Escape("snapshot validation: $Reason")) {
+            throw "Expected snapshot compatibility reason: $Reason"
+        }
         $warning = 'ignoring incompatible startup snapshot:'
         if ($Reject) {
             if ($result.Stderr -notmatch $warning -or
@@ -186,6 +192,25 @@ try {
     }
 
     Assert-SnapshotConsumer -Blob $ownBlob
+    # Each mutation isolates one compatibility field while retaining a real payload.
+    $bytes = [IO.File]::ReadAllBytes($ownBlob)
+    if ($bytes.Length -lt 32 -or [BitConverter]::ToUInt32($bytes, 4) -ne 2) {
+        throw 'Expected a version 2 snapshot container'
+    }
+    foreach ($case in @(
+        @{ Name = 'previous-format'; Offset = 4; Value = 1; Reason = 'unsupported container format version' },
+        @{ Name = 'full-version'; Offset = 24; Value = ($bytes[24] -bxor 1); Reason = 'V8 version or CachedDataVersionTag mismatch' },
+        @{ Name = 'build-flags'; Offset = 12; Value = ($bytes[12] -bxor 1); Reason = 'engine build-flags mismatch' }
+    )) {
+        $changed = $bytes.Clone()
+        $changed[$case.Offset] = [byte]$case.Value
+        $path = Join-Path $snapDir ($case.Name + '.bin')
+        [IO.File]::WriteAllBytes($path, $changed)
+        Assert-SnapshotConsumer -Blob $path -Reject -Reason $case.Reason
+    }
+    if ($PreservedSnapshot) {
+        Assert-SnapshotConsumer -Blob $PreservedSnapshot -Reject
+    }
     if ($cetBlob) {
         $defaultTag = [BitConverter]::ToUInt32([IO.File]::ReadAllBytes($ownBlob), 8)
         $cetTag = [BitConverter]::ToUInt32([IO.File]::ReadAllBytes($cetBlob), 8)
