@@ -3,10 +3,8 @@
 //
 // Single source of truth for the startup-snapshot blob CONTAINER format. A
 // container is a small fixed-width header followed by the raw v8::StartupData
-// bytes. The header lets a stale or cross-engine blob be REJECTED instead of
-// fed to V8 and crashing: a V8 startup blob is only loadable by an engine built
-// with the identical V8 version and cage / pointer-compression / lite flags, and
-// V8 has no graceful failure for a mismatched blob.
+// bytes. The header checks the V8 version, V8 build flags, and snapshot format
+// before passing the blob to V8.
 //
 // Used on BOTH the write path (v8_jsi_abi_snapshot_create) and the read paths
 // (v8_jsi_abi_snapshot_check + v8_core's createIsolate), so the format is
@@ -32,7 +30,7 @@
 
 namespace v8rt_snapshot {
 
-// Fixed 24-byte header prefixed to the raw v8::StartupData. All v8-jsi RIDs are
+// Fixed 32-byte header prefixed to the raw v8::StartupData. All v8-jsi RIDs are
 // little-endian (x64 / x86 / arm64 Windows), so multi-byte fields are stored in
 // host order via memcpy.
 //
@@ -42,17 +40,18 @@ namespace v8rt_snapshot {
 //   8      4    cached_data_version (uint32, v8 CachedDataVersionTag)
 //   12     4    engine_flags (uint32 bitset of compile-time V8 build flags)
 //   16     8    blob_size (uint64, bytes of StartupData that follow)
-//   24     ...  raw StartupData bytes
-inline constexpr size_t kHeaderSize = 24;
-inline constexpr uint32_t kFormatVersion = 1;
+//   24     8    full_version_hash (uint64, FNV-1a of V8::GetVersion())
+//   32     ...  raw StartupData bytes
+inline constexpr size_t kHeaderSize = 32;
+inline constexpr uint32_t kFormatVersion = 2;
 inline constexpr uint8_t kMagic[4] = {'V', '8', 'S', 'N'};
 
-// Compile-time identity of the V8 build. The blob is only loadable by an engine
+// Compile-time V8 build flags. The blob is only loadable by an engine
 // with the same value. These macros reach v8jsi's own sources via common.gypi
 // (see src/v8jsi.gyp) and separate v8jsi2.dll (cage off) from v8jsi2sb.dll (cage +
 // shared-cage + external-code-space on). Computed identically on the write and
-// validate paths, so identical builds always agree and differently-configured
-// engines always differ — independent of runtime flags or init state.
+// validate paths, so engines with the same values for these flags agree —
+// independent of runtime flags or init state.
 inline uint32_t currentEngineFlags() {
   uint32_t f = 0;
 #ifdef V8_ENABLE_SANDBOX
@@ -74,6 +73,15 @@ inline uint32_t currentCachedDataVersion() {
   return v8::ScriptCompiler::CachedDataVersionTag();
 }
 
+inline constexpr uint64_t versionHash(const char *version) {
+  uint64_t hash = UINT64_C(14695981039346656037);
+  for (; *version; ++version) {
+    hash ^= static_cast<unsigned char>(*version);
+    hash *= UINT64_C(1099511628211);
+  }
+  return hash;
+}
+
 // Reason codes — kept in sync with v8_jsi_abi_snapshot_compat in v8_jsi_abi.h
 // (the public mirror consumers see).
 enum Compat {
@@ -81,7 +89,7 @@ enum Compat {
   kTruncated = 1,       // smaller than the container header
   kBadMagic = 2,        // not a v8jsi snapshot container
   kBadFormat = 3,       // unknown container format version
-  kVersionMismatch = 4, // CachedDataVersionTag differs
+  kVersionMismatch = 4, // full V8 version or CachedDataVersionTag differs
   kFlagsMismatch = 5,   // engine build flags differ (cage / ptr-compression)
   kSizeMismatch = 6,    // header blob_size != trailing bytes, or payload > INT_MAX
 };
@@ -97,17 +105,19 @@ inline uint64_t readU64(const uint8_t *p) {
   return v;
 }
 
-// Write the 24-byte header into dst (caller guarantees >= kHeaderSize bytes).
+// Write the 32-byte header into dst (caller guarantees >= kHeaderSize bytes).
 // Must be called AFTER V8 init so currentCachedDataVersion() is final.
 inline void writeHeader(uint8_t *dst, uint64_t blob_size) {
   const uint32_t fmt = kFormatVersion;
   const uint32_t cdv = currentCachedDataVersion();
   const uint32_t flg = currentEngineFlags();
+  const uint64_t version = versionHash(v8::V8::GetVersion());
   std::memcpy(dst + 0, kMagic, 4);
   std::memcpy(dst + 4, &fmt, 4);
   std::memcpy(dst + 8, &cdv, 4);
   std::memcpy(dst + 12, &flg, 4);
   std::memcpy(dst + 16, &blob_size, 8);
+  std::memcpy(dst + 24, &version, 8);
 }
 
 // Validate a container against THIS engine. Returns kOk or a reason code. Must
@@ -119,7 +129,8 @@ inline int validate(const uint8_t *data, size_t size) {
     return kBadMagic;
   if (readU32(data + 4) != kFormatVersion)
     return kBadFormat;
-  if (readU32(data + 8) != currentCachedDataVersion())
+  if (readU32(data + 8) != currentCachedDataVersion() ||
+      readU64(data + 24) != versionHash(v8::V8::GetVersion()))
     return kVersionMismatch;
   if (readU32(data + 12) != currentEngineFlags())
     return kFlagsMismatch;
@@ -148,7 +159,7 @@ inline const char *compatString(int code) {
     case kBadFormat:
       return "unsupported container format version";
     case kVersionMismatch:
-      return "V8 CachedDataVersionTag mismatch (engine version/flags differ)";
+      return "V8 version or CachedDataVersionTag mismatch";
     case kFlagsMismatch:
       return "engine build-flags mismatch (cage / pointer-compression differ)";
     case kSizeMismatch:

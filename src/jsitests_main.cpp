@@ -31,6 +31,7 @@
 #include "jsi_abi/JsiAbiRuntime.h"
 #include "jsi_abi/jsi_abi_helpers.h"
 #include "jsi_abi/v8_jsi_abi.h"
+#include "jsi_abi/v8_snapshot_container.h"
 #define NAPI_EXPERIMENTAL
 #include "v8_node_api.h"
 #include "jsi_abi/v8_node_api_attach.h"
@@ -3435,37 +3436,49 @@ std::vector<uint8_t> emptySnapshotHeader() {
   size_t size = 0;
   EXPECT_EQ(v8_jsi_abi_snapshot_create("", 0, "header.js", false, &blob, &size), jsi_status_ok);
   std::unique_ptr<uint8_t, decltype(&v8_jsi_abi_snapshot_destroy)> owner(blob, v8_jsi_abi_snapshot_destroy);
-  if (!blob || size < 24) return {};
-  std::vector<uint8_t> header(blob, blob + 24);
-  std::fill(header.begin() + 16, header.end(), 0); // Declare an empty payload.
+  if (!blob || size < 32) return {};
+  std::vector<uint8_t> header(blob, blob + 32);
+  std::fill(header.begin() + 16, header.begin() + 24, 0); // Declare an empty payload.
   return header;
 }
 } // namespace
 
 TEST(JsiAbiSnapshot, HeaderFieldsAndBoundaries) {
   auto header = emptySnapshotHeader();
-  ASSERT_EQ(header.size(), 24u);
+  ASSERT_EQ(header.size(), 32u);
+  EXPECT_EQ(header[4], 2);
   EXPECT_EQ(v8_jsi_abi_snapshot_check(nullptr, header.size()), v8_jsi_abi_snapshot_compat_truncated);
   struct Case { size_t size; int changedByte; v8_jsi_abi_snapshot_compat code; };
   // Isolate each header field and the boundaries without passing payload bytes to V8.
   const Case cases[] = {
       {0, -1, v8_jsi_abi_snapshot_compat_truncated},
-      {23, -1, v8_jsi_abi_snapshot_compat_truncated},
-      {24, -1, v8_jsi_abi_snapshot_compat_ok},
-      {25, -1, v8_jsi_abi_snapshot_compat_size_mismatch},
-      {24, 0, v8_jsi_abi_snapshot_compat_bad_magic},
-      {24, 4, v8_jsi_abi_snapshot_compat_bad_format},
-      {24, 8, v8_jsi_abi_snapshot_compat_version_mismatch},
-      {24, 12, v8_jsi_abi_snapshot_compat_flags_mismatch},
-      {24, 16, v8_jsi_abi_snapshot_compat_size_mismatch},
+      {24, -1, v8_jsi_abi_snapshot_compat_truncated},
+      {31, -1, v8_jsi_abi_snapshot_compat_truncated},
+      {32, -1, v8_jsi_abi_snapshot_compat_ok},
+      {33, -1, v8_jsi_abi_snapshot_compat_size_mismatch},
+      {32, 0, v8_jsi_abi_snapshot_compat_bad_magic},
+      {32, 4, v8_jsi_abi_snapshot_compat_bad_format},
+      {32, 8, v8_jsi_abi_snapshot_compat_version_mismatch},
+      {32, 12, v8_jsi_abi_snapshot_compat_flags_mismatch},
+      {32, 16, v8_jsi_abi_snapshot_compat_size_mismatch},
+      {32, 24, v8_jsi_abi_snapshot_compat_version_mismatch},
+      {32, 31, v8_jsi_abi_snapshot_compat_version_mismatch},
   };
   for (const auto &test : cases) {
     SCOPED_TRACE(::testing::Message() << "changedByte=" << test.changedByte << ", size=" << test.size);
     auto bytes = header;
-    bytes.resize(25);
-    if (test.changedByte >= 0) bytes[test.changedByte] ^= 1;
+    bytes.resize(33);
+    if (test.changedByte == 4) bytes[4] = v8rt_snapshot::kFormatVersion - 1;
+    else if (test.changedByte >= 0) bytes[test.changedByte] ^= 1;
     EXPECT_EQ(v8_jsi_abi_snapshot_check(bytes.data(), test.size), test.code);
   }
+}
+
+TEST(JsiAbiSnapshot, FullVersionHashIncludesNodeSuffix) {
+  EXPECT_EQ(v8rt_snapshot::versionHash(""), UINT64_C(14695981039346656037));
+  EXPECT_EQ(v8rt_snapshot::versionHash("foobar"), UINT64_C(0x85944171f73967e8));
+  EXPECT_NE(v8rt_snapshot::versionHash("14.6.202.34-node.40"),
+            v8rt_snapshot::versionHash("14.6.202.34-node.58"));
 }
 
 TEST(JsiAbiSnapshot, OversizedPayloadFallsBackAndDeletesOnce) {
@@ -3473,7 +3486,7 @@ TEST(JsiAbiSnapshot, OversizedPayloadFallsBackAndDeletesOnce) {
   GTEST_SKIP() << "Reserving an INT_MAX+1 payload requires Windows x64 or ARM64";
 #else
   auto header = emptySnapshotHeader();
-  ASSERT_EQ(header.size(), 24u);
+  ASSERT_EQ(header.size(), 32u);
   const size_t size = header.size() + static_cast<size_t>(INT_MAX) + 1;
   auto bytes = static_cast<uint8_t *>(VirtualAlloc(nullptr, size, MEM_RESERVE, PAGE_NOACCESS));
   auto release = [](uint8_t *p) { if (p) VirtualFree(p, 0, MEM_RELEASE); };

@@ -295,14 +295,15 @@ typedef jsi_status(JSI_ABI_CDECL *v8_jsi_abi_set_v8_flags_fn)(
  * context from the blob instead of re-evaluating the script.
  *
  * The output is a self-describing CONTAINER: a fixed header (magic, format
- * version, V8 CachedDataVersionTag, engine build-flag digest, raw size)
- * followed by the raw V8 StartupData bytes. The header lets an engine reject
- * a stale or cross-build blob before V8 sees it (a raw V8 startup blob is
- * only loadable by an engine with the identical V8 version and cage /
- * pointer-compression / lite build). Callers (e.g. mkv8snapshot) write the
- * container verbatim; v8_jsi_abi_config_set_startup_snapshot / the runtime
- * strip and validate it. Use v8_jsi_abi_snapshot_check to pre-check a blob
- * read back from disk.
+ * version, V8 CachedDataVersionTag, engine build flags, raw size, and a
+ * hash of the full V8 version string, including its Node.js suffix)
+ * followed by the raw V8 StartupData bytes. The header checks the V8 version,
+ * V8 build flags, and snapshot format before V8 sees the blob. Callers
+ * (e.g. mkv8snapshot) write the container verbatim;
+ * v8_jsi_abi_config_set_startup_snapshot / the runtime strip and validate it.
+ * Use v8_jsi_abi_snapshot_check to pre-check a blob
+ * read back from disk. Earlier container formats are rejected; regenerate
+ * snapshots with the engine that will load them.
  *
  * script_length may be JSI_ABI_AUTO_LENGTH. On success returns jsi_status_ok
  * and sets *out_data to a freshly allocated container of *out_size bytes
@@ -398,7 +399,8 @@ JSI_ABI_ENUM(int32_t, v8_jsi_abi_snapshot_compat){
     v8_jsi_abi_snapshot_compat_truncated = 1, ///< smaller than the container header
     v8_jsi_abi_snapshot_compat_bad_magic = 2, ///< not a v8jsi snapshot container
     v8_jsi_abi_snapshot_compat_bad_format = 3, ///< unknown container format version
-    v8_jsi_abi_snapshot_compat_version_mismatch = 4, ///< V8 CachedDataVersionTag differs
+    /// Full V8 version or CachedDataVersionTag differs.
+    v8_jsi_abi_snapshot_compat_version_mismatch = 4,
     /// engine build flags differ (cage, pointer compression, lite mode)
     v8_jsi_abi_snapshot_compat_flags_mismatch = 5,
     /// header raw size != actual bytes, or payload exceeds INT_MAX
