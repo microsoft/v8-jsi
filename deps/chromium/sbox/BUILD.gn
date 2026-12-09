@@ -1,6 +1,14 @@
 # The trust policy of the product binaries (sbox.exe, v8sbhost.dll).
 import("//sbox/trust.gni")
 
+# Only the broker role calls these DLLs. AppContainer workers must start
+# without loading user32 (also imported by ole32) on service desktops.
+broker_delay_load_flags = [
+  "/DELAYLOAD:user32.dll",
+  "/DELAYLOAD:shell32.dll",
+  "/DELAYLOAD:ole32.dll",
+]
+
 # The product single-image sbox.exe (broker + worker, persona by argv) + the
 # broker/target C ABI it links statically. Built with the Chromium toolchain;
 # the EXE loads v8sbhost.dll (the engine payload) at runtime.
@@ -56,14 +64,8 @@ executable("sbox") {
   #   sbox.exe.stela.res — the embedded Stela manifest (resource STELA 1);
   #   source_link_gen_gyp.json — the SourceLink map, injected as the PDB
   #     "sourcelink" stream (lld-link has no /SOURCELINK).
-  # Delay-load user32/shell32/ole32 (ole32 imports user32): only the broker
-  # role calls them. An AppContainer worker that loads user32 dies with
-  # STATUS_DLL_INIT_FAILED when its desktop doesn't grant app packages, as on a
-  # service logon's Service-0x0-<luid>$ window station.
-  ldflags = [
-    "/DELAYLOAD:user32.dll",
-    "/DELAYLOAD:shell32.dll",
-    "/DELAYLOAD:ole32.dll",
+  ldflags = broker_delay_load_flags
+  ldflags += [
     "/DEPENDENTLOADFLAG:0xA00",
     "version_info_sbox.res",
     "sbox.exe.stela.res",
@@ -100,7 +102,7 @@ if (current_cpu == "x64") {
     libs = [ "userenv.lib" ]  # AppContainer profile APIs (broker/case role)
 
     # Resolve statically-imported DLLs only from System32 + the app dir.
-    ldflags = [ "/DEPENDENTLOADFLAG:0xA00" ]
+    ldflags = broker_delay_load_flags + [ "/DEPENDENTLOADFLAG:0xA00" ]
   }
 }
 
