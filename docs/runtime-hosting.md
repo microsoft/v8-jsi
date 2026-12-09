@@ -55,6 +55,12 @@ general stack-switching guard for arbitrary experimental V8 flags.
 
 ### Startup snapshots
 
+A snapshot blob loads only into an engine with the same V8 version, V8 build
+flags, and snapshot format as the engine that made it. Other blobs, including
+any made with an earlier package, are rejected, and the runtime starts without
+them. Regenerate blobs with the packaged `mkv8snapshot` whenever the package is
+updated.
+
 A snapshot blob's version tag includes V8's CET mode as well as its version
 and other flags. To ship one blob to x64 hosts with or without shadow stacks:
 
