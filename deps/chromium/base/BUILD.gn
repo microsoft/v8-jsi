@@ -1156,7 +1156,6 @@ component("base") {
   ]
 
   deps = [
-    ":base64_rust_shim",
     ":check_version_internal",
     "//base/allocator:buildflags",
     "//base/third_party/cityhash",
@@ -2727,15 +2726,6 @@ source_set("compiler_specific") {
 source_set("dcheck_is_on") {
   public = [ "dcheck_is_on.h" ]
   deps = [ ":debugging_buildflags" ]
-}
-
-rust_static_library("base64_rust_shim") {
-  visibility = [ ":base" ]
-  allow_unsafe = true  # Needed for FFI that underpins the `cxx` crate.
-  crate_root = "base64_rust_shim.rs"
-  sources = [ "base64_rust_shim.rs" ]
-  cxx_bindings = [ "base64_rust_shim.rs" ]
-  deps = [ "//third_party/rust/base64/v0_23:lib" ]
 }
 
 if (is_android) {
