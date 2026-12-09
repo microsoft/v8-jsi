@@ -431,14 +431,22 @@ test("RID notices are the exact unions of engines sandbox sources and embedded d
 
 test("SWC notice records the pinned Wasm runtime closure rather than the string-derived lower bound", () => {
   const notice = fs.readFileSync(path.join(repoRoot, "scripts/notices/texts/swc-wasm-crates.txt"), "utf8");
-  assert.match(notice, /Amaro v1\.1\.11/);
-  assert.match(notice, /73f0f386da64fe432975183f9ccf28429b52638a/);
-  assert.match(notice, /Cargo\.lock SHA-256 \(LF file as published by upstream\): 66577eee2bb8381b9093f89ad20303983a15ae0a1751dedd88c878b9b77617a2/);
-  assert.equal((notice.match(/^Crate: /gm) ?? []).length, 127);
-  assert.match(notice, /Crate: smartstring 1\.0\.1\nLicense: MPL-2\.0\+/);
-  assert.match(notice, /smartstring source availability/);
-  assert.match(notice, /Crate: swc_ecma_transforms_typescript /);
+  const amaro = JSON.parse(fs.readFileSync(path.join(repoRoot, "deps/nodejs/deps/amaro/package.json"), "utf8"));
+  assert.ok(notice.includes(`Amaro v${amaro.version} (`));
+  assert.match(notice, /da2d4196a95db6fd8560bde0a361fb371bcc2c74/);
+  const lockHash = "c47cdf743acc360195c911e8fde9ecd91659b83278bdc7b050b5dae73495959b";
+  assert.ok(notice.includes(`Cargo.lock SHA-256 (LF file as published by upstream): ${lockHash}`));
+  assert.equal((notice.match(/^Crate: /gm) ?? []).length, 128);
+  assert.match(notice, /Crate: amaro 1\.2\.0\nLicense: Apache-2\.0/);
+  assert.match(notice, /Crate: swc_ts_fast_strip 59\.0\.1\nLicense: Apache-2\.0/);
+  assert.match(notice, /Crate: icu_segmenter 2\.3\.0\nLicense: Unicode-3\.0/);
+  assert.match(notice, /Crate: unicode-id-start 1\.5\.0\nLicense: \(MIT OR Apache-2\.0\) AND Unicode-3\.0/);
+  assert.match(notice, /Crate: swc_ecma_transforms_typescript 56\.0\.0/);
   assert.doesNotMatch(notice, /^Crate: (syn|quote|proc-macro2|wasm-bindgen-macro) /m);
+  const component = loadManifest().components.find(c => c.id === "swc-wasm")!;
+  assert.ok(component.evidence!.includes(`Amaro v${amaro.version}'s crates/amaro/Cargo.lock`));
+  assert.ok(component.evidence!.includes(lockHash));
+  assert.match(component.license, /Unicode-3\.0/);
 });
 
 test("binary membership guards reject every unknown staged implementation and warn for optional omissions", () => {

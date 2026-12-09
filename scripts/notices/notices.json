@@ -1836,7 +1836,7 @@
     {
       "id": "swc-wasm",
       "name": "SWC TypeScript Wasm and runtime crates",
-      "license": "Apache-2.0 AND MIT AND BSD-3-Clause AND MPL-2.0 AND Unicode-3.0 AND Unicode-DFS-2016",
+      "license": "Apache-2.0 AND MIT AND BSD-3-Clause AND Unicode-3.0 AND (Apache-2.0 WITH LLVM-exception OR BSL-1.0)",
       "texts": [
         {
           "file": "deps/nodejs/deps/amaro/dist/LICENSE"
@@ -1848,7 +1848,7 @@
       "in": [
         "@libnode"
       ],
-      "evidence": "Amaro's embedded Wasm; exact wasm32 normal, non-proc-macro closure from Amaro v1.1.11's SWC v1.15.43 Cargo.lock."
+      "evidence": "Amaro's embedded Wasm; exact wasm32 normal, non-proc-macro closure from Amaro v1.3.0's crates/amaro/Cargo.lock (SHA-256 c47cdf743acc360195c911e8fde9ecd91659b83278bdc7b050b5dae73495959b), including swc_ts_fast_strip 59.0.1."
     }
   ],
   "packages": [
