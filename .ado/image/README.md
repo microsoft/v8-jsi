@@ -25,8 +25,8 @@ LibNode's build and package smoke tests; see [Linux images](#linux-images-and-li
 
 ## Pool ↔ image mapping (how pipelines select an image)
 
-Both pools contain Windows and Linux images, so jobs must select their image
-explicitly. Windows build/test jobs select images as follows:
+The managed build pools contain Windows and Linux images, so jobs must select
+their image explicitly. The Windows examples show the Office pool names:
 
 - **Windows x64 / x86** → pool **`fabric-internal-pool-large`**, image **`windows-2025-1espt`**,
   selected with an explicit image demand:
@@ -36,10 +36,10 @@ explicitly. Windows build/test jobs select images as follows:
     demands: ImageOverride -equals windows-2025-1espt
   ```
   `fabric-internal-pool-large` hosts multiple images, so the image **must** be
-  named via `ImageOverride`. The V8 jobs inherit this from the top-level pool in
-  [`windows-jobs.yml`](../windows-jobs.yml); the sandbox jobs also state it
-  explicitly in their non-ARM64 branch. LibNode declares the same demand in
-  [`libnode-jobs.yml`](../libnode-jobs.yml).
+  named via `ImageOverride`. The Office Legacy and New builds inherit this from
+  the top-level pool in [`windows-jobs.yml`](../windows-jobs.yml); the ms builds
+  and all sandbox jobs state it explicitly in their non-ARM64 branches. The
+  LibNode `platforms` matrix in `windows-jobs.yml` declares the same demand.
 
 - **Windows ARM64** → pool **`windows-2025-1espt-arm64`**, image **`windows-2025-1espt-arm64`**:
   ```yaml
@@ -56,13 +56,22 @@ explicitly. Windows build/test jobs select images as follows:
   an ARM VM SKU (`An amd64 architecture has been specified, but this is an arm64
   pool`).
 
-The Linux build and smoke jobs in [`libnode-jobs.yml`](../libnode-jobs.yml)
-use the following selections, both with `os: linux`:
+The LibNode `platforms` matrix in [`windows-jobs.yml`](../windows-jobs.yml)
+supplies the following Linux build and smoke selections, both with `os: linux`:
 
-| Target | Pool | `image` | `hostArchitecture` |
-|--------|------|---------|--------------------|
+| Target | Office pool | `image` | `hostArchitecture` |
+|--------|-------------|---------|--------------------|
 | Linux x64 | `fabric-internal-pool-large` | `azurelinux3-1espt` | default (`amd64`) |
 | Linux ARM64 | `windows-2025-1espt-arm64` | `azurelinux3-1espt-arm64` | `arm64` |
+
+[`windows-jobs.yml`](../windows-jobs.yml) sets the Office `AgentPool` defaults.
+[`windows-pr-ms.yml`](../windows-pr-ms.yml) keeps the same image selectors but
+uses `ogx-e4ds-oss-pool-untrusted` (`Medium`) for x64 non-build jobs,
+`ogx-e8ds-oss-pool-untrusted` (`Large`) for x64/x86 builds, and
+`ogx-e8pds-oss-pool-untrusted` (`Arm64`) for native ARM64 jobs. Office uses
+`fabric-internal-pool-large` for both `Medium` and `Large`. The ms PR entry
+omits the `Cet` and `MacOS` pools, so it does not run dedicated hardware CET
+or macOS LibNode jobs.
 
 > The `windows-release.yml` pipeline runs its publish/download jobs on the hosted
 > `Azure-Pipelines-1ESPT-ExDShared` pool (it does not build v8-jsi), so it does not
@@ -303,12 +312,13 @@ standard library and there is no ARM64EC MSI. `Rustlang.Rustup` runs the same
 The vendored Node.js crates require Rust 1.86 or later (`rust-version` in
 `deps/nodejs/deps/crates/Cargo.toml`); `stable` follows the weekly rebuilds.
 
-Windows LibNode jobs in [`libnode-jobs.yml`](../libnode-jobs.yml) install
+Windows LibNode jobs in the Office pipelines use [`libnode-jobs.yml`](../libnode-jobs.yml) to install
 Microsoft's production Rust SDK with `RustInstaller@1`, using the
 `ms-prod-1.99` channel. Its tools precede the image's public Rust on the job's
 `PATH`; a subsequent check fails unless `rustc -vV` includes `codegen-utc-hash`.
 Fork pull-request builds skip both steps because their restricted token may
-lack toolchain-feed access, and use the image's public Rust instead. Microsoft
+lack toolchain-feed access, and use the image's public Rust instead. All
+`ms/react-native-windows` PR builds also use the image's public Rust. Microsoft
 Rust is a per-job dependency, not an image component; changing that job's SDK
 channel does not require rebuilding the VM images.
 

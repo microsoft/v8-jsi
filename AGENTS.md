@@ -149,7 +149,9 @@ policy, verifies it, and resumes it. `off` disables shadow stacks; `compat`
 and `strict` enable them. `SKIP: user CET not available` is a coverage gap,
 not a pass. `CETRUN_REQUIRE_CET=1` turns unavailability into failure;
 `build.ts` sets it for evidence rows after probing a capable host.
-CI CET coverage runs on Windows Server agents with required user-mode CET.
+Office pipelines run dedicated CET jobs on Windows Server agents with required
+user-mode CET. The `ms/react-native-windows` PR pipeline runs the rows its build
+agents support and reports unsupported rows as skipped.
 Death-test children do not inherit the launcher's policy: the CETCOMPAT
 JSI test executable runs those children in compat mode on capable hosts.
 Startup-policy tests instead launch explicit-policy children through cetrun.
@@ -263,10 +265,9 @@ node scripts\libnode-build.ts --smoke out\libnode\packages
   `x86_64-apple-darwin` target (`rustup target add x86_64-apple-darwin`).
 - CI's Windows jobs build with Microsoft Rust, which BinSkim's BA2030 requires
   for Windows binaries: `RustInstaller@1` installs it from the office
-  `RustTools` feed ahead of the image's public Rust on PATH. Builds of pull
-  requests from forks skip that install and use the image's public Rust: their
-  restricted token may lack access to that feed, and they skip Guardian. Linux
-  and macOS use public Rust (the build container and the hosted Macs).
+  `RustTools` feed ahead of the image's public Rust on PATH. Office PR builds
+  from forks and all `ms/react-native-windows` PR builds use the image's public
+  Rust. Linux and macOS use public Rust (the build container and the hosted Macs).
 - `src/libnode_settings.gypi`, which `common.gypi` includes for shared builds,
   gives Windows the Hybrid CRT and v8jsi's hardening. On Linux it links
   libstdc++, libgcc, and libatomic into libnode.so and hides their symbols
@@ -299,11 +300,11 @@ node scripts\libnode-build.ts --smoke out\libnode\packages
   or an exported C++ runtime symbol, and on macOS anything outside
   `/usr/lib` and `/System/Library`. Review a new dependency before allowing it.
 - CI runs these steps in `.ado/libnode-jobs.yml`: one job per platform
-  (Windows arm64 and Linux arm64 on the ARM64 pool, Linux x64 on
-  `fabric-internal-pool-large`, both macOS builds on the hosted
-  `macos-15-arm64`), then pack, which makes the six per-RID packages and the
+  (Windows arm64 and Linux arm64 on the ARM64 pool, both macOS builds on the
+  hosted `macos-15-arm64`), then pack, which makes the six per-RID packages and the
   `Microsoft.JavaScript.LibNode` meta package, then a smoke job per platform
-  (osx-x64 on the hosted Intel `macos-15`).
+  (osx-x64 on the hosted Intel `macos-15`). The `ms/react-native-windows` PR
+  pipeline omits macOS LibNode jobs and packs only the Windows and Linux RIDs.
   CI builds of main sign libnode.dll and the packages. Its key should be
   CP-231522, the key for third-party and open-source components (libnode.dll
   is Node.js); until the pipeline's ESRP client can use it,

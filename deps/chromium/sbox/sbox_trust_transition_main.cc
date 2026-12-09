@@ -17,6 +17,7 @@
 #endif
 #include <windows.h>
 
+#include <delayimp.h>
 #include <sddl.h>
 #include <tlhelp32.h>
 #include <userenv.h>
@@ -47,6 +48,18 @@ extern "C" OriginalFunctions g_originals;
 }
 
 namespace {
+constexpr UINT kDelayLoadRefused = 19;
+bool g_worker_role = false;
+
+FARPROC WINAPI WorkerDelayLoadGuard(unsigned notify, PDelayLoadInfo info) {
+  if (g_worker_role && notify == dliStartProcessing) {
+    printf("[trust-transition-tests] worker: refused delay load of %s\n",
+           info && info->szDll ? info->szDll : "?");
+    ::TerminateProcess(::GetCurrentProcess(), kDelayLoadRefused);
+  }
+  return nullptr;
+}
+
 using EntryBytes = std::array<unsigned char, 16>;
 enum class EntryArch { X64, Arm64 };
 enum class EntryKind { Unpatched, Patched, Foreign };
@@ -1666,8 +1679,9 @@ int RunCaseRunner(int argc, char **argv) {
   ok = RunFilePolicyAllowDeny() && ok;
   ok = RunExitDiagnostics() && ok;
   ok = RunWithoutControl("missing-control") && ok;
-  ok = !sbox_trust_transition_test_set_next_case(999, 1) && ok;
-  printf("[trust-transition-tests] unknown-control -> %s\n", ok ? "PASS" : "FAIL");
+  const bool unknown_control_ok = !sbox_trust_transition_test_set_next_case(999, 1);
+  printf("[trust-transition-tests] unknown-control -> %s\n", unknown_control_ok ? "PASS" : "FAIL");
+  ok = unknown_control_ok && ok;
   uint64_t serial = 1;
   for (const auto &spec : kCases)
     ok = RunCase(spec, serial++) && ok;
@@ -1689,9 +1703,12 @@ bool IsWorkerRole(int argc, char **argv) {
 
 }  // namespace
 
+extern "C" const PfnDliHook __pfnDliNotifyHook2 = WorkerDelayLoadGuard;
+
 int main(int argc, char **argv) {
+  g_worker_role = IsWorkerRole(argc, argv);
   setvbuf(stdout, nullptr, _IONBF, 0);
-  if (IsWorkerRole(argc, argv))
+  if (g_worker_role)
     return RunWorker();
   return RunCaseRunner(argc, argv);
 }
