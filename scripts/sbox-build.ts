@@ -384,6 +384,8 @@ function gnArgsContent(
       "symbol_level = 2",
       "treat_warnings_as_errors = false",
       "enable_rust = false",
+      // VS clang 22 rejects alloc-token mode; re-enable with a toolchain that supports it.
+      "use_alloc_token = false",
       // Drop the JS protobuf generator (protoc-gen-js). base's tracing protos
       // only need C++ generation, but Chromium's protoc target pulls in the JS
       // plugin whose sources live in a separate DEPS checkout we don't vendor.
