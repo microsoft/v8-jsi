@@ -299,8 +299,8 @@ if defined compile_commands set configure_flags=%configure_flags% -C
 if defined cfg              set configure_flags=%configure_flags% --control-flow-guard
 if defined v8temporal       set configure_flags=%configure_flags% --v8-enable-temporal-support
 if defined v8windbg         set configure_flags=%configure_flags% --enable-v8windbg
-if defined build_v8jsi_legacy set configure_flags=%configure_flags% --build-v8jsi-legacy
-if defined build_v8jsi      set configure_flags=%configure_flags% --build-v8jsi
+if defined build_v8jsi_legacy set configure_flags=%configure_flags% --build-v8jsi-legacy --v8-disable-temporal-support
+if defined build_v8jsi      set configure_flags=%configure_flags% --build-v8jsi --v8-disable-temporal-support
 if defined build_v8jsisb    set configure_flags=%configure_flags% --build-v8jsisb
 if defined with_perfetto    set configure_flags=%configure_flags% --with-perfetto
 
