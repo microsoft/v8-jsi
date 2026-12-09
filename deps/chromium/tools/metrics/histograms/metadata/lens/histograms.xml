@@ -43,10 +43,12 @@ chromium-metrics-reviews@google.com.
   <variant name="AIHub"/>
   <variant name="AppBarAimButton"/>
   <variant name="AppMenu"/>
+  <variant name="AppMenuAskGoogle"/>
   <variant name="CobrowsePinnedToolbarButton"/>
   <variant name="CobrowseToolbarButton"/>
   <variant name="ContentAreaContextMenuImage"/>
   <variant name="ContentAreaContextMenuPage"/>
+  <variant name="ContentAreaContextMenuPageAskGoogle"/>
   <variant name="ContentAreaContextMenuText"/>
   <variant name="ContentAreaContextMenuVideo"/>
   <variant name="ContextMenu"/>
@@ -64,6 +66,7 @@ chromium-metrics-reviews@google.com.
   <variant name="OmniboxContextualSuggestion"/>
   <variant name="OmniboxPageAction"/>
   <variant name="OmniboxPopupButton"/>
+  <variant name="SelectionSuggestion"/>
   <variant name="Toolbar"/>
   <variant name="Unknown"/>
 </variants>
@@ -111,7 +114,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram name="Lens.Composebox.ClusterInfo.ResponseTime" units="ms"
     expires_after="2027-03-21">
-  <owner>hujasonx@chromium.org</owner>
+  <owner>hujasonx@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
     Recorded when a Composebox ClusterInfo response is received. Measures the
@@ -122,7 +125,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram name="Lens.Composebox.ClusterInfo.Status"
     enum="LensComposeboxClusterInfoStatus" expires_after="2027-03-21">
-  <owner>hujasonx@chromium.org</owner>
+  <owner>hujasonx@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
     Recorded when a Composebox ClusterInfo fetch request completes, fails, is
@@ -132,7 +135,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram name="Lens.Composebox.ContextUpload.FailureResponseTime" units="ms"
     expires_after="2027-03-21">
-  <owner>hujasonx@chromium.org</owner>
+  <owner>hujasonx@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
     Recorded when a context upload request fails. Measures the time elapsed
@@ -142,8 +145,8 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Lens.Composebox.ContextUpload.SuccessResponseTime" units="ms"
-    expires_after="2027-02-07">
-  <owner>hujasonx@chromium.org</owner>
+    expires_after="2027-04-11">
+  <owner>hujasonx@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
     Recorded when a context upload request succeeds. Measures the time elapsed
@@ -154,7 +157,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram name="Lens.Composebox.ContextUpload.TerminalStatus"
     enum="ContextUploadTerminalStatus" expires_after="2027-03-21">
-  <owner>hujasonx@chromium.org</owner>
+  <owner>hujasonx@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
     Recorded exactly once per contextual file upload request (or upon file
@@ -175,8 +178,8 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Lens.Composebox.ImageUpload.Java.C2paDetected" enum="Boolean"
-    expires_after="2027-02-07">
-  <owner>hujasonx@chromium.org</owner>
+    expires_after="2027-04-18">
+  <owner>hujasonx@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
     Records whether C2PA metadata was detected in an image attachment during
@@ -186,7 +189,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram name="Lens.Composebox.ImageUpload.{UploadType}.C2paDetected"
     enum="Boolean" expires_after="2027-02-07">
-  <owner>hujasonx@chromium.org</owner>
+  <owner>hujasonx@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
     Recorded when an image is processed for {UploadType}. Logs whether C2PA
@@ -197,8 +200,8 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Lens.Composebox.ImageUpload.{UploadType}.DownscaleAndEncodeFailed"
-    enum="Boolean" expires_after="2027-02-07">
-  <owner>hujasonx@chromium.org</owner>
+    enum="Boolean" expires_after="2027-04-11">
+  <owner>hujasonx@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
     Recorded when a {UploadType} request is created. Logs whether the background
@@ -208,8 +211,8 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Lens.Composebox.ImageUpload.{UploadType}.InputImageInvalid"
-    enum="Boolean" expires_after="2027-02-07">
-  <owner>hujasonx@chromium.org</owner>
+    enum="Boolean" expires_after="2027-04-11">
+  <owner>hujasonx@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
     Recorded when a {UploadType} is processed. Logs whether the input bitmap was
@@ -219,8 +222,8 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Lens.Composebox.ImageUpload.{UploadType}.InputMaxDimension"
-    units="pixels" expires_after="2027-02-07">
-  <owner>hujasonx@chromium.org</owner>
+    units="pixels" expires_after="2027-04-11">
+  <owner>hujasonx@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
     Recorded when a {UploadType} is processed. Logs the maximum dimension (width
@@ -230,8 +233,8 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Lens.Composebox.ImageUpload.{UploadType}.LimitMaxDimension"
-    units="pixels" expires_after="2027-02-07">
-  <owner>hujasonx@chromium.org</owner>
+    units="pixels" expires_after="2027-04-11">
+  <owner>hujasonx@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
     Recorded when a {UploadType} is processed. Logs the maximum allowed
@@ -242,8 +245,8 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Lens.Composebox.ImageUpload.{UploadType}.ProcessedMaxDimension"
-    units="pixels" expires_after="2027-02-07">
-  <owner>hujasonx@chromium.org</owner>
+    units="pixels" expires_after="2027-04-11">
+  <owner>hujasonx@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
     Recorded when a {UploadType} request is created. Logs the maximum dimension
@@ -254,7 +257,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram name="Lens.Composebox.SearchUrl.ContextFilesAttached" units="files"
     expires_after="2027-03-21">
-  <owner>hujasonx@chromium.org</owner>
+  <owner>hujasonx@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
     Recorded when a Composebox Search URL is generated with context attachments.
@@ -264,7 +267,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram name="Lens.Composebox.SearchUrl.ContextFilesValidatedAndIncluded"
     units="files" expires_after="2027-03-21">
-  <owner>hujasonx@chromium.org</owner>
+  <owner>hujasonx@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
     Recorded when a Composebox Search URL is generated with context attachments.
@@ -275,7 +278,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram name="Lens.Composebox.SearchUrl.HasClusterInfo" enum="Boolean"
     expires_after="2027-03-21">
-  <owner>hujasonx@chromium.org</owner>
+  <owner>hujasonx@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
     Recorded when a Composebox Search URL is requested for multimodal context.
@@ -284,7 +287,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Lens.Composebox.ShownInSession" enum="Boolean"
-    expires_after="2027-02-28">
+    expires_after="2027-05-02">
   <owner>mercerd@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
@@ -295,7 +298,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Lens.Composebox.UserAction" enum="ComposeboxUserAction"
-    expires_after="2027-02-28">
+    expires_after="2027-05-02">
   <owner>mercerd@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
@@ -305,7 +308,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Lens.Composebox.UserActionInSession"
-    enum="ComposeboxUserAction" expires_after="2026-12-27">
+    enum="ComposeboxUserAction" expires_after="2027-12-27">
   <owner>mercerd@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
@@ -316,7 +319,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram name="Lens.IdentityDelegation.AccountErrorReason"
     enum="LensIdentityDelegationAccountErrorReason" expires_after="2027-09-01">
-  <owner>hujasonx@chromium.org</owner>
+  <owner>hujasonx@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
     Recorded when FetchIdentityDelegationHeaders resolves to Account Error (i.e.
@@ -334,7 +337,7 @@ chromium-metrics-reviews@google.com.
 <histogram
     name="Lens.IdentityDelegation.AccountErrorReason.{CookieJarFreshness}"
     enum="LensIdentityDelegationAccountErrorReason" expires_after="2027-09-01">
-  <owner>hujasonx@chromium.org</owner>
+  <owner>hujasonx@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
     Recorded alongside Lens.IdentityDelegation.AccountErrorReason, split by
@@ -352,7 +355,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram name="Lens.IdentityDelegation.CookieJarAccountCount"
     units="accounts" expires_after="2027-09-01">
-  <owner>hujasonx@chromium.org</owner>
+  <owner>hujasonx@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
     Recorded each time FetchIdentityDelegationHeaders reads the Gaia cookie jar.
@@ -364,7 +367,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram name="Lens.IdentityDelegation.CookieJarAccountsFresh" enum="Boolean"
     expires_after="2027-09-01">
-  <owner>hujasonx@chromium.org</owner>
+  <owner>hujasonx@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
     Recorded each time FetchIdentityDelegationHeaders reads the Gaia cookie jar.
@@ -376,7 +379,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram name="Lens.IdentityDelegation.FetchHeadersStatus"
     enum="LensIdentityDelegationFetchStatus" expires_after="2027-09-01">
-  <owner>hujasonx@chromium.org</owner>
+  <owner>hujasonx@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
     Recorded when FetchIdentityDelegationHeaders completes. Tracks the overall
@@ -387,7 +390,7 @@ chromium-metrics-reviews@google.com.
 <histogram
     name="Lens.IdentityDelegation.FetchHeadersStatus.{ChromeSignInState}"
     enum="LensIdentityDelegationFetchStatus" expires_after="2027-09-01">
-  <owner>hujasonx@chromium.org</owner>
+  <owner>hujasonx@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
     Recorded when FetchIdentityDelegationHeaders completes, alongside
@@ -404,9 +407,21 @@ chromium-metrics-reviews@google.com.
   </token>
 </histogram>
 
+<histogram name="Lens.IdentityDelegation.RetriedWithoutAuthOn401"
+    enum="LensIdentityDelegationRetryRequestType" expires_after="2027-09-01">
+  <owner>hujasonx@google.com</owner>
+  <owner>lens-chrome@google.com</owner>
+  <summary>
+    Recorded when a Lens or Composebox request sent with an identity delegation
+    Authorization header fails with HTTP 401 Unauthorized (e.g. due to stale
+    login cookies) and is retried once anonymously without the Authorization
+    header.
+  </summary>
+</histogram>
+
 <histogram name="Lens.IdentityDelegation.TimeToFetchCookies" units="ms"
     expires_after="2027-09-01">
-  <owner>hujasonx@chromium.org</owner>
+  <owner>hujasonx@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
     Recorded when the cookie query in FetchIdentityDelegationHeaders finishes.
@@ -417,7 +432,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram name="Lens.IdentityDelegation.TimeToFetchHeaders" units="ms"
     expires_after="2027-09-01">
-  <owner>hujasonx@chromium.org</owner>
+  <owner>hujasonx@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
     Recorded when FetchIdentityDelegationHeaders finishes. Measures the elapsed
@@ -428,7 +443,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram name="Lens.IdentityDelegation.TimeToFetchHeaders.{Status}"
     units="ms" expires_after="2027-09-01">
-  <owner>hujasonx@chromium.org</owner>
+  <owner>hujasonx@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
     Recorded when FetchIdentityDelegationHeaders finishes, sliced by {Status}.
@@ -440,7 +455,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram name="Lens.IdentityDelegation.TimeToGenerateSapisidHash"
     units="microseconds" expires_after="2027-09-01">
-  <owner>hujasonx@chromium.org</owner>
+  <owner>hujasonx@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
     Recorded when GenerateSapisidHash successfully computes a hash. Measures the
@@ -507,7 +522,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Lens.Overlay.ByDocumentType.{DocumentType}.Invoked"
-    enum="Boolean" expires_after="2027-02-07">
+    enum="Boolean" expires_after="2027-04-11">
   <owner>stanfield@google.com</owner>
   <owner>mercerd@google.com</owner>
   <owner>lens-chrome@google.com</owner>
@@ -520,8 +535,8 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Lens.Overlay.ByInvocationSource.{InvocationSource}.ContextMenuOption.Shown"
-    enum="LensOverlayContextMenuOption" expires_after="2027-02-07">
-  <owner>hujasonx@chromium.org</owner>
+    enum="LensOverlayContextMenuOption" expires_after="2027-04-11">
+  <owner>hujasonx@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
     Recorded once when a context menu option is shown in the Lens overlay. This
@@ -547,7 +562,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Lens.Overlay.ByInvocationSource.{InvocationSource}.SelectionState.CloseButtonEvent"
-    enum="LensOverlaySelectionCloseButtonEvent" expires_after="2027-02-28">
+    enum="LensOverlaySelectionCloseButtonEvent" expires_after="2027-05-02">
   <owner>juanmojica@google.com</owner>
   <owner>lens-chrome-eng@google.com</owner>
   <summary>
@@ -560,7 +575,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Lens.Overlay.ByInvocationSource.{InvocationSource}.SessionDuration"
-    units="ms" expires_after="2027-02-07">
+    units="ms" expires_after="2027-04-11">
   <owner>jdonnelly@chromium.org</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
@@ -587,7 +602,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Lens.Overlay.ByInvocationSource.{InvocationSource}.TimeToFirstInteraction"
-    units="ms" expires_after="2027-02-07">
+    units="ms" expires_after="2027-04-11">
   <owner>jdonnelly@chromium.org</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
@@ -624,7 +639,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram name="Lens.Overlay.ClusterInfo.ResponseTime" units="ms"
     expires_after="2027-03-21">
-  <owner>hujasonx@chromium.org</owner>
+  <owner>hujasonx@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
     Recorded when a Lens Overlay ClusterInfo response is received. Measures the
@@ -635,7 +650,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram name="Lens.Overlay.ClusterInfo.Status"
     enum="LensOverlayClusterInfoStatus" expires_after="2027-03-21">
-  <owner>hujasonx@chromium.org</owner>
+  <owner>hujasonx@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
     Recorded when a Lens Overlay ClusterInfo fetch request completes or fails.
@@ -643,8 +658,8 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Lens.Overlay.ContextMenuOption.Shown"
-    enum="LensOverlayContextMenuOption" expires_after="2027-02-28">
-  <owner>hujasonx@chromium.org</owner>
+    enum="LensOverlayContextMenuOption" expires_after="2027-05-02">
+  <owner>hujasonx@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
     Recorded once when a context menu option is shown in the Lens overlay. This
@@ -671,7 +686,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Lens.Overlay.ContextualSearchBox.ByPageContentType.{PageContentType}.FocusedInSession"
-    enum="Boolean" expires_after="2027-02-07">
+    enum="Boolean" expires_after="2027-04-11">
   <owner>niharm@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
@@ -684,7 +699,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Lens.Overlay.ContextualSearchBox.ByPageContentType.{PageContentType}.ShownInSession"
-    enum="BooleanShown" expires_after="2027-02-07">
+    enum="BooleanShown" expires_after="2027-04-11">
   <owner>stanfield@google.com</owner>
   <owner>mercerd@google.com</owner>
   <owner>lens-chrome@google.com</owner>
@@ -698,7 +713,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Lens.Overlay.ContextualSearchBox.ByPageContentType.{PageContentType}.TimeFromInvocationToFirstFocus"
-    units="ms" expires_after="2027-02-07">
+    units="ms" expires_after="2027-04-11">
   <owner>mercerd@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
@@ -764,7 +779,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Lens.Overlay.ContextualSuggest.ByPageContentType.{PageContentType}.QueryIssuedInSession"
-    enum="Boolean" expires_after="2027-02-07">
+    enum="Boolean" expires_after="2027-04-11">
   <owner>niharm@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
@@ -797,7 +812,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Lens.Overlay.ContextualSuggest.FollowUpQuery.QueryIssuedInSessionBeforeSuggestShown"
-    enum="Boolean" expires_after="2026-11-15">
+    enum="Boolean" expires_after="2027-11-15">
   <owner>mercerd@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
@@ -813,7 +828,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Lens.Overlay.ContextualSuggest.InitialQuery.ByPageContentType.{PageContentType}.QueryIssuedInSessionBeforeSuggestShown"
-    enum="Boolean" expires_after="2027-02-07">
+    enum="Boolean" expires_after="2027-04-11">
   <owner>mercerd@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
@@ -828,7 +843,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Lens.Overlay.ContextualSuggest.InitialQuery.QueryIssuedInSessionBeforeSuggestShown"
-    enum="Boolean" expires_after="2025-10-31">
+    enum="Boolean" expires_after="2027-11-15">
   <owner>mercerd@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
@@ -853,7 +868,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Lens.Overlay.ContextualSuggest.ZPS.ByPageContentType.{PageContentType}.ShownInSession"
-    enum="Boolean" expires_after="2026-11-29">
+    enum="Boolean" expires_after="2027-01-17">
   <owner>niharm@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
@@ -869,7 +884,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Lens.Overlay.ContextualSuggest.ZPS.ByPageContentType.{PageContentType}.SuggestionUsedInSession"
-    enum="Boolean" expires_after="2026-11-29">
+    enum="Boolean" expires_after="2027-01-17">
   <owner>niharm@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
@@ -919,7 +934,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Lens.Overlay.ContextualTasks.QueryEligibility.ByInvocationSource.{InvocationSource}"
-    enum="LensContextualTasksQueryEligibility" expires_after="2027-02-07">
+    enum="LensContextualTasksQueryEligibility" expires_after="2027-04-11">
   <owner>juanmojica@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
@@ -971,7 +986,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Lens.Overlay.GeneratedTab" enum="LensOverlayNewTabSource"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>christianxu@chromium.org</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
@@ -981,7 +996,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Lens.Overlay.GeneratedTab.SessionCount" units="count"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>christianxu@chromium.org</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
@@ -1044,7 +1059,7 @@ chromium-metrics-reviews@google.com.
 <histogram
     name="Lens.Overlay.NonBlockingPrivacyNotice.ByInvocationSource.{InvocationSource}.Accepted"
     enum="LensOverlayNonBlockingPrivacyNoticeUserAction"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>nguyenbryan@chromium.org</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
@@ -1065,7 +1080,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Lens.Overlay.OcrDomSimilarity" units="%"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>mercerd@chromium.org</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
@@ -1081,7 +1096,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Lens.Overlay.Overlay.ByInvocationSource.{InvocationSource}.UserAction"
-    enum="LensOverlayUserAction" expires_after="2027-02-07">
+    enum="LensOverlayUserAction" expires_after="2027-04-11">
   <owner>jdonnelly@chromium.org</owner>
   <owner>mercerd@google.com</owner>
   <summary>
@@ -1143,7 +1158,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Lens.Overlay.PermissionBubble.ByInvocationSource.{InvocationSource}.UserAction"
-    enum="LensPermissionBubbleUserAction" expires_after="2027-02-07">
+    enum="LensPermissionBubbleUserAction" expires_after="2027-04-11">
   <owner>jdonnelly@chromium.org</owner>
   <owner>mercerd@google.com</owner>
   <summary>
@@ -1207,7 +1222,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Lens.Overlay.Shown" enum="BooleanEnabled"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>erikchen@chromium.org</owner>
   <owner>mercerd@google.com</owner>
   <summary>
@@ -1227,7 +1242,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Lens.Overlay.SidePanelResultStatus"
-    enum="SidePanelResultStatus" expires_after="2027-02-14">
+    enum="SidePanelResultStatus" expires_after="2027-04-18">
   <owner>juanmojica@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
@@ -1238,7 +1253,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Lens.Overlay.TextDirectiveResult"
-    enum="LensOverlayTextDirectiveResult" expires_after="2026-12-16">
+    enum="LensOverlayTextDirectiveResult" expires_after="2027-04-18">
   <owner>juanmojica@google.com</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>
@@ -1353,7 +1368,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Lens.Overlay.TimeToWebUIReady" units="ms"
-    expires_after="2027-02-28">
+    expires_after="2027-05-02">
   <owner>jdonnelly@chromium.org</owner>
   <owner>lens-chrome@google.com</owner>
   <summary>

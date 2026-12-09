@@ -34,6 +34,22 @@ chromium-metrics-reviews@google.com.
   <int value="4" label="Missing clean exit beacon key"/>
 </enum>
 
+<!-- LINT.IfChange(BeaconFileWriteResult) -->
+
+<enum name="BeaconFileWriteResult">
+  <int value="0" label="Failure">
+    Generic failure. Before M158, logged for all failures on all platforms, when
+    this histogram was a BooleanSuccess histogram. As of M158, only logged on
+    Windows; other platforms log the more specific failure values.
+  </int>
+  <int value="1" label="Success"/>
+  <int value="2" label="Failed to create temporary file"/>
+  <int value="3" label="Failed to write temporary file"/>
+  <int value="4" label="Failed to replace beacon file with temporary file"/>
+</enum>
+
+<!-- LINT.ThenChange(//components/metrics/clean_exit_beacon.h:BeaconFileWriteResult) -->
+
 <enum name="FeatureNameHash">
   <int value="0" label="Dummy"/>
 </enum>
@@ -104,6 +120,7 @@ chromium-metrics-reviews@google.com.
   <int value="2" label="Invalid Public Key (Obsolete 2026-06)"/>
   <int value="3" label="Invalid Signature for Seed"/>
   <int value="4" label="Valid Signature for Seed"/>
+  <int value="5" label="Legacy Key Distrusted"/>
 </enum>
 
 <enum name="VariationsFirstRunResult">
@@ -246,8 +263,9 @@ chromium-metrics-reviews@google.com.
     The experiment is not a strict killswitch (e.g., it enables features). No
     longer recorded: runtime mutability now supports enabling features.
   </int>
-  <int value="5" label="Not starts_active">
-    The study is not activated on startup (starts_active).
+  <int value="5" label="Not starts_active (Deprecated 10/2026)">
+    The study is not activated on startup (starts_active). No longer recorded:
+    replaced by Invalid Activation Type.
   </int>
   <int value="6" label="Not permanent consistency">
     The study does not have permanent consistency.
@@ -295,6 +313,15 @@ chromium-metrics-reviews@google.com.
   <int value="18" label="Feature Both Enabled And Disabled">
     The experiment specifies the same feature in both enable_feature and
     disable_feature.
+  </int>
+  <int value="19" label="Invalid Activation Type">
+    The study does not have a supported activation type (ACTIVATE_ON_STARTUP or
+    ACTIVATE_ON_QUERY).
+  </int>
+  <int value="20" label="Low Anonymity Study">
+    The study is low anonymity (e.g. it is filtered by Google group or
+    enterprise group membership). Runtime mutability does not support low
+    anonymity studies yet.
   </int>
 </enum>
 
@@ -347,10 +374,10 @@ chromium-metrics-reviews@google.com.
     A runtime-update was rejected because the targeted feature was not found to
     be enabled for runtime mutability.
   </int>
-  <int value="3" label="Failure - State Not Supported">
+  <int value="3" label="Failure - State Not Supported (Obsolete)">
     A runtime-update was rejected because the requested feature state is not
-    supported. V0, for example, only supports the disabling of runtime-mutable
-    features.
+    supported. V0, for example, only supported the disabling of runtime-mutable
+    features. All OverrideStates are now supported.
   </int>
   <int value="4" label="Failure - Command Line Override">
     The runtime-mutability of a feature has been disabled because the feature's

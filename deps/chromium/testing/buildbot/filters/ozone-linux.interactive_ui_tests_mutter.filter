@@ -1,6 +1,12 @@
 # TODO(crbug.com/40759171): implement the feature for Wayland.
 -GlobalCommandsApiTest.GlobalCommand
 
+# Wayland compositors don't let a client activate an already-mapped window
+# without an activation token from user input, so BaseWindow::Activate() can't
+# switch between two shown browser windows. See crbug.com/483363917 for context.
+-GlobalBrowserCollectionTest.TestObservationWithSingleProfile
+-GlobalBrowserCollectionTest.TestObservationWithMultipleProfiles
+
 # TODO(crbug.com/373738727): Extremely flaky on the bot, locally only sometimes times out.
 -BookmarkBarViewTest4.ContextMenus
 
@@ -17,11 +23,8 @@
 -DesktopWindowTreeHostPlatformImplTest.InputMethodFocus
 -ExtensionApiTest.WindowOpenFocus
 -GeolocationUsageObserverBrowsertest.GetCurrentPositionWhileWatchingPosition
--MediaDialogViewBrowserTest.PictureInPicture
 -NotificationsTestWithFakeMediaStream.ShouldQueueDuringScreenPresent
--PasswordBubbleInteractiveUiTest.AutoSigninNoFocus
 -PopupBlockerBrowserTest.ModalPopUnder
--SettingsGlicPageFocusTest.GlicPageFocus
 -StartupBrowserCreatorTest.LastUsedProfileActivated
 -WebAppProfileSwitcherBrowserTest.SwitchWebAppProfileActivateWindowOnly
 -WidgetInputMethodInteractiveTest.Activation
@@ -54,17 +57,12 @@
 -BookmarkBarViewTest21.ContextMenusForEmptyFolder
 
 # Failing on try bot due to DCHECK
--AnimationTimingTestSuiteInstantiation/PictureInPictureBrowserFrameViewTest.TestAnimationTiming/*
 -TabDragging/DetachToBrowserTabDragControllerTest.DragToSeparateWindow/*
 
 # TODO(crbug.com/334413759) The test can fail due to delays in omnibox popup
 # being launched when it is an accelerated bubble and so the subsequent click
 # to unselect it can fail.
 -*/DragAndDropBrowserTest.DropUrlIntoOmnibox/*
-
-# TODO(crbug.com/456675144): Disable HandleReauth, fails due to unsupported
-# window activation on Wayland/Mutter.
--All/AttemptLoginToolInteractiveUiTest.HandleReauth/1
 
 # TODO(crbug.com/569788689): failing on linux wayland mutter.
 -WebUILocationBarInteractiveUiTest.ClickLocationIcon/Full

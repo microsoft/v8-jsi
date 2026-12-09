@@ -18,7 +18,7 @@ as an attribute to the <action> tag.
 Please run extract_actions.py to add new actions and pretty-print this file.
 
 If a user action is not being used any more, it can now be deleted instead of
-marked osolete..
+marked obsolete..
 
 Please send CLs to chromium-metrics-reviews@google.com rather than to specific
 individuals. These CLs will be automatically reassigned to a reviewer within
@@ -76,9 +76,12 @@ should be able to be added at any place in this file.
       summary="Show read anything side panel action"/>
   <variant name=".kActionSidePanelShowReadingList"
       summary="Show reading list side panel action"/>
+  <variant name=".kActionSidePanelShowTabsFromOtherDevices"
+      summary="Show tabs from other devices side panel action"/>
   <variant name=".kActionSplitTab" summary="Split view action"/>
   <variant name=".kActionTabSearch" summary="Tab search action"/>
   <variant name=".kActionTaskManager" summary="Task manager action"/>
+  <variant name=".kActionTtcToolbar" summary="TTC toolbar action"/>
 </variants>
 
 <variants name="ChromeOS_Settings_Languages_Type">
@@ -255,20 +258,28 @@ should be able to be added at any place in this file.
       summary="For AddToHomescreen IPH feature using text bubble (obsolete)."/>
   <variant name="_AimActivationHint"
       summary="A hint to activate AI Mode on Android Desktop via keystrokes."/>
-  <variant name="_AndroidBottomBarGlic"
-      summary="Describes the GLIC button added in the bottom bar."/>
-  <variant name="_AndroidBottomBarNewTab"
-      summary="Describes the new tab button moved down in the bottom bar."/>
-  <variant name="_AndroidBottomBarPromoDialog"
-      summary="For the promo dialog shown to introduce the bottom bar."/>
+  <variant name="_AndroidBottomBarAddressBar"
+      summary="For nudging the user to move the top address bar to the bottom
+               in the Android bottom bar education flow."/>
+  <variant name="_AndroidBottomBarEducation"
+      summary="For the education onboarding flow and IPHs for the Android
+               bottom bar."/>
+  <variant name="_AndroidBottomBarEducationTooltips"
+      summary="For the education tooltips for the Android bottom bar."/>
   <variant name="_AndroidTabDeclutter" summary="For archived tabs on android."/>
+  <variant name="_AndroidTipsOptInPromo"
+      summary="For the Android Tips Notifications opt-in bottom sheet promo."/>
   <variant name="_AndroidVerticalTabsNewLabel"
       summary="Enables the 'New' label for Android Vertical Tabs."/>
   <variant name="_AndroidVerticalTabsPromo"
       summary="For the vertical tabs promo on android horizontal tab strip."/>
+  <variant name="_AppLanguagePromo"
+      summary="For the App Language prompt on Android."/>
   <variant name="_AppRatingPrompt" summary="For App Rating Prompt feature."/>
   <variant name="_AppSpecificHistory"
       summary="For App Specific History feature."/>
+  <variant name="_ArchivedTabsAutoDeletePromo"
+      summary="For the Archived Tabs auto-delete decision bottom sheet promo."/>
   <variant name="_AutoDarkOptOut" summary="For AutoDarkOptOut dialog feature."/>
   <variant name="_AutoDarkUserEducationMessage"
       summary="For AutoDarkUserEducationMessage feature."/>
@@ -280,6 +291,8 @@ should be able to be added at any place in this file.
       summary="For AutofillAiOptIn feature. (obsolete)"/>
   <variant name="_AutofillAiValuables"
       summary="For AutofillAiValuables feature."/>
+  <variant name="_AutofillAmbientAutofillSpiiDisclaimer"
+      summary="For AutofillAmbientAutofillSpiiDisclaimer feature."/>
   <variant name="_AutofillAtMemory"
       summary="For AutofillAtMemory IPH feature."/>
   <variant name="_AutofillBnplAffirmOrZipSuggestion"
@@ -383,6 +396,8 @@ should be able to be added at any place in this file.
       summary="For ContextualSuggestions feature."/>
   <variant name="_ContextualTasksEphemeralToolbarButton"
       summary="For Contextual Tasks ephemeral toolbar button."/>
+  <variant name="_ContextualTasksPinnedIconChanged"
+      summary="For Contextual Tasks pinned toolbar button icon change toast."/>
   <variant name="_CookieControls"
       summary="For CookieControls feature. (obsolete)"/>
   <variant name="_CriticalActionAppMenu"
@@ -417,6 +432,11 @@ should be able to be added at any place in this file.
   <variant name="_DesktopSnoozeFeature"
       summary="For DesktopSnoozeFeature feature."/>
   <variant name="_DesktopTabGroupsNewGroup" summary="For desktop Tab Groups."/>
+  <variant name="_Dictation"
+      summary="For Dictation IPH shown next to a focused text field."/>
+  <variant name="_DictationHotkey"
+      summary="For Dictation keyboard shortcut IPH shown after the user has
+               invoked Dictation a couple of times."/>
   <variant name="_DiscardRing" summary="For new tab discard ring."/>
   <variant name="_DiscoverFeedHeaderMenu"
       summary="For DiscoverFeedHeaderMenu feature."/>
@@ -495,8 +515,12 @@ should be able to be added at any place in this file.
       summary="For FocusHelpBubbleScreenReaderPromo feature."/>
   <variant name="_FollowWhileBrowsing"
       summary="For Follow While-Browsing IPH feature."/>
+  <variant name="_FullscreenSigninPromo"
+      summary="For the fullscreen sign-in (re-FRE) promo on Android."/>
   <variant name="_FuseboxAttachment"
       summary="For engagement with Fusebox attachments."/>
+  <variant name="_FuseboxPlusButtonHint"
+      summary="For the Omnibox Fusebox (+) attachment button IPH."/>
   <variant name="_GenericAlwaysTriggerHelpUiFeature"
       summary="For generic always show help UI feature."/>
   <variant name="_GestureUserEducation"
@@ -535,6 +559,11 @@ should be able to be added at any place in this file.
   <variant name="_IncognitoIndicatorCloseAllWindows"
       summary="For the Incognito indicator close all windows IPH."/>
   <variant name="_IncognitoWindow" summary="For IncognitoWindow feature."/>
+  <variant name="_IndigoContextMenuSnooze"
+      summary="For Indigo context menu discovery snooze promo on eligible
+               product pages."/>
+  <variant name="_IndigoContextMenuToast"
+      summary="For Indigo context menu discovery toast after transformation."/>
   <variant name="_InstanceSwitcher" summary="For Instance switcher feature."/>
   <variant name="_IntentChip"
       summary="In product help for opening a webpage in an app using the
@@ -551,8 +580,6 @@ should be able to be added at any place in this file.
   <variant name="_IOSBWGPromoFeature" summary="For IOSBWGPromoFeature feature"/>
   <variant name="_iOSChoiceScreen"
       summary="(obsolete) For iOSChoiceScreen feature"/>
-  <variant name="_iOSContextualPanelPriceInsights"
-      summary="For iOSContextualPanelPriceInsights feature"/>
   <variant name="_iOSContextualPanelSampleModel"
       summary="For iOSContextualPanelSampleModel feature"/>
   <variant name="_iOSDefaultBrowserBadgeEligibility"
@@ -709,11 +736,8 @@ should be able to be added at any place in this file.
       summary="For iOSTabGridSwipeRightForIncognito feature"/>
   <variant name="_iOSTabGroupsDesktop"
       summary="For iOSTabGroupsDesktopFeature"/>
-  <variant name="_iOSWelcomeBack" summary="For iOSWelcomeBack feature"/>
   <variant name="_KeyboardAccessoryPaymentOffer"
       summary="For KeyboardAccessoryPaymentOffer feature."/>
-  <variant name="_LauncherSearchHelpUi"
-      summary="For launcher search IPH feature."/>
   <variant name="_LensOverlay" summary="For Lens Overlay IPH feature."/>
   <variant name="_LiveCaption" summary="For LiveCaption feature. (obsolete)"/>
   <variant name="_LongPressToolbarTip" summary="For LongPressToolbar feature."/>
@@ -736,7 +760,14 @@ should be able to be added at any place in this file.
       summary="For NewTabPageHomeButton feature. (obsolete)"/>
   <variant name="_NewTabPageThemeCustomization"
       summary="In product help for NewTabPage theme customization feature."/>
+  <variant name="_NewTabPageThemeCustomizationMagicStack"
+      summary="For NewTabPage theme customization promo card in the Magic
+               Stack."/>
   <variant name="_NewTabTip" summary="For NewTabTip feature."/>
+  <variant name="_NotificationPermissionPromo"
+      summary="For the OS notification permission prompt on Android."/>
+  <variant name="_OmniboxAskGLensIcon"
+      summary="In product help for the Lens icon in the omnibox popup."/>
   <variant name="_OmniboxEverywhereLensPromo"
       summary="In product help for the Lens search feature in Omnibox
                Everywhere."/>
@@ -826,8 +857,6 @@ should be able to be added at any place in this file.
       summary="For reading mode omnibox entrypoint."/>
   <variant name="_ReadingModePresentationMode"
       summary="For changing reading mode presentation mode onboarding."/>
-  <variant name="_ReadingModeSidePanel"
-      summary="For reading mode side panel feature."/>
   <variant name="_ReadLaterAppMenuBookmarks"
       summary="For ReadLaterAppMenuBookmarks feature."/>
   <variant name="_ReadLaterAppMenuBookmarkThisPage"
@@ -848,10 +877,10 @@ should be able to be added at any place in this file.
       summary="For the RequestDesktopSiteWindowSetting feature."/>
   <variant name="_RestoreTabsOnFRE"
       summary="For the RestoreTabsOnFRE feature."/>
-  <variant name="_ResumptionRail"
-      summary="For Resumption Rail feature entrypoint."/>
   <variant name="_RtlGestureNavigation"
       summary="For the gesture navigation in RTL mode."/>
+  <variant name="_SearchEngineChoicePromo"
+      summary="For the regulatory search engine choice dialog on Android."/>
   <variant name="_SearchPromotionFeature"
       summary="IPH for Search extension promo on Windows"/>
   <variant name="_SendTabToSelfOmnibox"
@@ -887,9 +916,6 @@ should be able to be added at any place in this file.
       summary="For side search feature automatic triggering."/>
   <variant name="_SideSearchPageActionLabel"
       summary="For side search feature page action label triggering."/>
-  <variant name="_SignInBenefits" summary="For sign-in benefits IPH feature."/>
-  <variant name="_SignInBenefitsNewSignin"
-      summary="For sign-in benefits IPH feature."/>
   <variant name="_SiteControls" summary="For SiteControls IPH feature."/>
   <variant name="_SmartTabSharingDefaultOnFeature"
       summary="For Smart Tab Sharing Default On custom UI feature."/>
@@ -906,6 +932,8 @@ should be able to be added at any place in this file.
       summary="For tab group creation dialog sync text."/>
   <variant name="_TabGroupsDragAndDrop"
       summary="For drop-to-merge in tab group."/>
+  <variant name="_TabGroupsFocusingFeature"
+      summary="For the tab groups focusing IPH feature."/>
   <variant name="_TabGroupSharedNotificationBubbleOnStrip"
       summary="For tab group shared notification bubble on tablet tab strip."/>
   <variant name="_TabGroupShareNotice"
@@ -918,6 +946,8 @@ should be able to be added at any place in this file.
   <variant name="_TabGroupShareVersionUpdate"
       summary="For notifying users that updating Chrome regains access to
                shared tab groups."/>
+  <variant name="_TabGroupsNonGroupFocusingFeature"
+      summary="For the tab groups non-group focusing IPH feature."/>
   <variant name="_TabGroupsQuicklyComparePages"
       summary="For long press links to create tab groups."/>
   <variant name="_TabGroupsRemoteGroup" summary="For a synced tab group."/>
@@ -934,18 +964,20 @@ should be able to be added at any place in this file.
       summary="For tab group surface after hiding a tab group while on the
                GTS."/>
   <variant name="_TabGroupsTapToSeeAnotherTab" summary="For tab strip."/>
+  <variant name="_TabGroupsUnfocusingFeature"
+      summary="For the tab groups unfocusing IPH feature."/>
   <variant name="_TabGroupSyncOnStrip"
       summary="For tab group sync on tablet tab strip."/>
   <variant name="_TabGroupsYourTabsTogether"
       summary="For tab switcher with tab groups."/>
   <variant name="_TabOrganizationSuccess"
       summary="For the tab organization feature. (obsolete)"/>
+  <variant name="_TabPickerSelectTabs"
+      summary="For the first-time tab selection IPH in the tab picker."/>
   <variant name="_TabPinnedFeature" summary="For tab pinned overflow hint."/>
   <variant name="_TabScrollButtonFeature"
       summary="For the tab scroll button feature."/>
   <variant name="_TabSearch" summary="For the tab search feature."/>
-  <variant name="_TabSearchComboButton"
-      summary="For the tab search migration to a tab strip combo button."/>
   <variant name="_TabSearchToolbarButton"
       summary="For the tab search migration to a toolbar button."/>
   <variant name="_TabSwitcherAddToGroup"
@@ -978,6 +1010,9 @@ should be able to be added at any place in this file.
   <variant name="_VerticalTabsExpandOnHoverFeature"
       summary="For showing the vertical tabs expand on hover feature when in
                vertical tabs mode."/>
+  <variant name="_VerticalTabsTabGroupsInOrganizerFeature"
+      summary="For showing the tab groups moved to organizer IPH feature when
+               in vertical tabs mode."/>
   <variant name="_VerticalTabstripTutorialFeature"
       summary="For showing the vertical tabs feature when the horizontal
                tabstrip is crowded."/>
@@ -1041,6 +1076,7 @@ should be able to be added at any place in this file.
   <variant name="ShoppingInsights" summary="shopping insights"/>
   <variant name="SidePanelDev" summary="side panel dev feature"/>
   <variant name="SideSearch" summary="side search"/>
+  <variant name="TabsFromOtherDevices" summary="tabs from other devices"/>
   <variant name="TestTabScopedEntry" summary="test tab scoped entry"/>
   <variant name="WebView" summary="web view"/>
 </variants>
@@ -1067,6 +1103,7 @@ should be able to be added at any place in this file.
   <variant name=".DiceUserMigrated" summary="DICe user migrated"/>
   <variant name=".EnhancedBundledSecuritySettings"
       summary="Enhanced protection user migrated"/>
+  <variant name=".Glic" summary="Glic toast"/>
   <variant name=".GlicSelectionHiddenForSite"
       summary="Glic selection hidden for site"/>
   <variant name=".MultistepFilterSuggestion" summary="Filter suggested"/>
@@ -1078,6 +1115,7 @@ should be able to be added at any place in this file.
       summary="Enhanced Protection setting has been synced to On"/>
   <variant name=".Translate" summary="Translate"/>
   <variant name=".TtcGenericError" summary="TTC generic error"/>
+  <variant name=".TtcInactivityTimeout" summary="TTC inactivity timeout"/>
   <variant name=".TtcNoMicrophoneError" summary="TTC no microphone error"/>
 </variants>
 
@@ -1092,6 +1130,8 @@ should be able to be added at any place in this file.
       summary="Gemini Site Search Shortcut"/>
   <variant name=".GenerativeThemes" summary="Generative Themes"/>
   <variant name=".GenerativeTheming" summary="Generative Theming"/>
+  <variant name=".GlicWhatsNewLuminous" summary="Gemini in Chrome: Luminous"/>
+  <variant name=".GlicWhatsNewQuizzes" summary="Gemini in Chrome: Quizzes"/>
   <variant name=".GoogleLens" summary="Google Lens"/>
   <variant name=".Googlepayreauth" summary="Google Pay Re-auth"/>
   <variant name=".HeadlessLiveCaption" summary="Headless Live Caption"/>
@@ -2265,6 +2305,16 @@ should be able to be added at any place in this file.
   <description>
     A user has tapped the button to change the position of the autoclick bubble
     menu.
+  </description>
+</action>
+
+<action name="Accessibility.CrosCursorShakeToLocate.Enlarged">
+  <owner>jackgeng@google.com</owner>
+  <owner>cros-sw-perf@google.com</owner>
+  <owner>ash/accessibility/OWNERS</owner>
+  <description>
+    A Chrome OS user shook the mouse and Shake to Locate Cursor enlarged the
+    cursor. Only recorded when the setting is enabled.
   </description>
 </action>
 
@@ -7095,7 +7145,6 @@ should be able to be added at any place in this file.
 </action>
 
 <action name="BookmarkBar_ContextMenu_Move">
-  <owner>amelies@google.com</owner>
   <owner>chrome-signin-team@google.com</owner>
   <description>
     The user decided to move one or more bookmarks using the context menu (e.g.
@@ -9501,6 +9550,61 @@ should be able to be added at any place in this file.
   </description>
 </action>
 
+<action name="ContentSettings.Notifications.SystemPermissionIconShown">
+  <owner>mek@chromium.org</owner>
+  <owner>pwa-team@google.com</owner>
+  <description>
+    The notifications blocked icon is shown because the macOS system-level
+    notification permission is not granted for the web app.
+  </description>
+</action>
+
+<action name="ContentSettings.NotificationsDialog.AllowClicked">
+  <owner>mek@chromium.org</owner>
+  <owner>pwa-team@google.com</owner>
+  <description>
+    The user clicked 'Allow' from the content settings notifications bubble to
+    request macOS system notification permission for the web app (which triggers
+    the OS permission prompt and opens macOS System Settings).
+  </description>
+</action>
+
+<action name="ContentSettings.NotificationsDialog.Closed">
+  <owner>mek@chromium.org</owner>
+  <owner>pwa-team@google.com</owner>
+  <description>
+    The content settings notifications bubble for macOS system permission is
+    closed.
+  </description>
+</action>
+
+<action name="ContentSettings.NotificationsDialog.DontAllowClicked">
+  <owner>mek@chromium.org</owner>
+  <owner>pwa-team@google.com</owner>
+  <description>
+    The user clicked 'Don't allow' from the content settings notifications
+    bubble to block notifications for the site in Chrome.
+  </description>
+</action>
+
+<action name="ContentSettings.NotificationsDialog.OpenSystemSettingsClicked">
+  <owner>mek@chromium.org</owner>
+  <owner>pwa-team@google.com</owner>
+  <description>
+    The user clicked 'Open System Settings' from the content settings
+    notifications bubble.
+  </description>
+</action>
+
+<action name="ContentSettings.NotificationsDialog.Shown">
+  <owner>mek@chromium.org</owner>
+  <owner>pwa-team@google.com</owner>
+  <description>
+    The content settings notifications bubble for macOS system permission was
+    shown, either automatically or by clicking the indicator icon.
+  </description>
+</action>
+
 <action name="ContentSuggestions.Feed.CardAction.ClosedContextMenu">
   <owner>harringtond@chromium.org</owner>
   <owner>carlosk@chromium.org</owner>
@@ -10270,12 +10374,50 @@ should be able to be added at any place in this file.
   </description>
 </action>
 
-<action name="ContextualTasks.EphemeralToolbarButton.Shown">
+<action name="ContextualTasks.EphemeralToolbarButton.Shown{PanelState}">
   <owner>dianaou@chromium.org</owner>
   <owner>chrome-contextual-tasks-eng@google.com</owner>
   <description>
     Recorded when the ephemeral contextual tasks toolbar button becomes visible
-    in the browser toolbar.
+    in the browser toolbar. {PanelState}
+  </description>
+  <token key="PanelState">
+    <variant name="" summary="Recorded for all states combined."/>
+    <variant name=".ActivePanelCollapsed"
+        summary="Recorded when the button is shown in its collapsed
+                 (ephemeral thread) state while the side panel is closed."/>
+    <variant name=".ActivePanelOpen"
+        summary="Recorded when the button is shown in its active state while
+                 the side panel is open."/>
+  </token>
+</action>
+
+<action
+    name="ContextualTasks.EphemeralToolbarButton.UserAction.OpenContextMenu{CloseSidePanelOptionState}">
+  <owner>dianaou@chromium.org</owner>
+  <owner>chrome-contextual-tasks-eng@google.com</owner>
+  <description>
+    Recorded when the user opens the context menu on the ephemeral contextual
+    tasks toolbar button. {CloseSidePanelOptionState}
+  </description>
+  <token key="CloseSidePanelOptionState">
+    <variant name="" summary="Recorded for all context menu opens combined."/>
+    <variant name=".CloseSidePanelOptionHidden"
+        summary="Recorded when the Close/Hide side panel (or Remove) option
+                 is not visible in the context menu."/>
+    <variant name=".CloseSidePanelOptionVisible"
+        summary="Recorded when the Close/Hide side panel (or Remove) option
+                 is visible in the context menu."/>
+  </token>
+</action>
+
+<action
+    name="ContextualTasks.EphemeralToolbarButton.UserAction.PinByContextMenu">
+  <owner>dianaou@chromium.org</owner>
+  <owner>chrome-contextual-tasks-eng@google.com</owner>
+  <description>
+    Recorded when the user pins the ephemeral contextual tasks toolbar button to
+    the toolbar via its context menu.
   </description>
 </action>
 
@@ -10313,6 +10455,173 @@ should be able to be added at any place in this file.
   <description>
     Recorded when the Lens region chip is shown in the Contextual Tasks
     composebox plate.
+  </description>
+</action>
+
+<action name="ContextualTasks.OnboardingTooltip.Accepted">
+  <owner>juanmojica@google.com</owner>
+  <owner>chrome-contextual-tasks-eng@google.com</owner>
+  <description>
+    Recorded when the user clicks the accept button of the contextual tasks
+    onboarding tooltip, which explains that the active tab is auto-suggested as
+    context. This is the only way to explicitly dismiss the tooltip.
+  </description>
+</action>
+
+<action name="ContextualTasks.OnboardingTooltip.Shown"
+    not_user_triggered="true">
+  <owner>juanmojica@google.com</owner>
+  <owner>chrome-contextual-tasks-eng@google.com</owner>
+  <description>
+    Recorded when the contextual tasks onboarding tooltip, which explains that
+    the active tab is auto-suggested as context, has been shown for at least the
+    impression delay, or when the user accepts it before the delay elapses.
+    Recorded at most once per time the tooltip is shown.
+  </description>
+</action>
+
+<action
+    name="ContextualTasks.PermanentToolbarButton.UserAction.OpenSidePanel.ContinueThread">
+  <owner>dianaou@chromium.org</owner>
+  <owner>chrome-contextual-tasks-eng@google.com</owner>
+  <description>
+    Recorded when the user clicks the permanently pinned contextual tasks
+    toolbar button to continue an existing thread under Pinning v2.
+  </description>
+</action>
+
+<action
+    name="ContextualTasks.PermanentToolbarButton.UserAction.OpenSidePanel.NewThread">
+  <owner>dianaou@chromium.org</owner>
+  <owner>chrome-contextual-tasks-eng@google.com</owner>
+  <description>
+    Recorded when the user clicks the permanently pinned contextual tasks
+    toolbar button to start a new thread under Pinning v2.
+  </description>
+</action>
+
+<action
+    name="ContextualTasks.PermanentToolbarButton.UserAction.RemoveByContextMenu">
+  <owner>dianaou@chromium.org</owner>
+  <owner>chrome-contextual-tasks-eng@google.com</owner>
+  <description>
+    Recorded when the user removes the current task via the
+    &quot;Close/Remove&quot; item in the permanently pinned contextual tasks
+    toolbar button's context menu.
+  </description>
+</action>
+
+<action name="ContextualTasks.SearchJourney.Armed">
+  <owner>juanmojica@google.com</owner>
+  <owner>chrome-contextual-tasks-eng@google.com</owner>
+  <description>
+    Recorded when an ABA search journey is armed because a Google search
+    committed in the search tab after the user left an eligible source tab.
+  </description>
+</action>
+
+<action name="ContextualTasks.SearchJourney.Cue.ChipClicked">
+  <owner>juanmojica@google.com</owner>
+  <owner>chrome-contextual-tasks-eng@google.com</owner>
+  <description>
+    Recorded when the user clicks the collapsed chip of the ABA search journey
+    contextual cue on the source tab, which re-shows its anchored message.
+  </description>
+</action>
+
+<action name="ContextualTasks.SearchJourney.Cue.Clicked">
+  <owner>juanmojica@google.com</owner>
+  <owner>chrome-contextual-tasks-eng@google.com</owner>
+  <description>
+    Recorded when the user clicks the ABA search journey contextual cue on the
+    source tab to restore the journey in the Contextual Tasks side panel.
+  </description>
+</action>
+
+<action name="ContextualTasks.SearchJourney.Cue.Shown"
+    not_user_triggered="true">
+  <owner>juanmojica@google.com</owner>
+  <owner>chrome-contextual-tasks-eng@google.com</owner>
+  <description>
+    Recorded when the ABA search journey contextual cue is shown on the source
+    tab.
+  </description>
+</action>
+
+<action name="ContextualTasks.SearchJourney.Cue.Shown.AnchoredMessage"
+    not_user_triggered="true">
+  <owner>juanmojica@google.com</owner>
+  <owner>chrome-contextual-tasks-eng@google.com</owner>
+  <description>
+    Recorded when the ABA search journey contextual cue is first shown on the
+    source tab as the expanded anchored message.
+  </description>
+</action>
+
+<action name="ContextualTasks.SearchJourney.Cue.Shown.Chip"
+    not_user_triggered="true">
+  <owner>juanmojica@google.com</owner>
+  <owner>chrome-contextual-tasks-eng@google.com</owner>
+  <description>
+    Recorded when the ABA search journey contextual cue is first shown on the
+    source tab as the collapsed omnibox chip.
+  </description>
+</action>
+
+<action name="ContextualTasks.SearchJourney.Eligible" not_user_triggered="true">
+  <owner>juanmojica@google.com</owner>
+  <owner>chrome-contextual-tasks-eng@google.com</owner>
+  <description>
+    Recorded once per ABA search journey on the first return to the source tab
+    when the journey has a restorable AI Overview and passes eligibility gates.
+  </description>
+</action>
+
+<action name="ContextualTasks.SearchJourney.PromoParamsReceived"
+    not_user_triggered="true">
+  <owner>juanmojica@google.com</owner>
+  <owner>chrome-contextual-tasks-eng@google.com</owner>
+  <description>
+    Recorded when the search results page registers AI Overview restore
+    parameters for an active ABA search journey.
+  </description>
+</action>
+
+<action name="ContextualTasks.SearchJourney.QuerySubmitted">
+  <owner>juanmojica@google.com</owner>
+  <owner>chrome-contextual-tasks-eng@google.com</owner>
+  <description>
+    Recorded when the user submits a query from the composebox of a Contextual
+    Tasks side panel session opened via the ABA search journey contextual cue.
+    The restored AI Overview turn isn't a submitted query, so this is recorded
+    for follow-up queries.
+  </description>
+</action>
+
+<action name="ContextualTasks.SearchJourney.Restored">
+  <owner>juanmojica@google.com</owner>
+  <owner>chrome-contextual-tasks-eng@google.com</owner>
+  <description>
+    Recorded when an ABA search journey's AI Overview is restored in the
+    Contextual Tasks side panel.
+  </description>
+</action>
+
+<action name="ContextualTasks.SearchJourney.ReturnedToSourceTab">
+  <owner>juanmojica@google.com</owner>
+  <owner>chrome-contextual-tasks-eng@google.com</owner>
+  <description>
+    Recorded when the user returns to the source tab of an active ABA search
+    journey while the tab is still on the navigation entry they left.
+  </description>
+</action>
+
+<action name="ContextualTasks.SidePanel.UserAction.Close.AbaOnRamp">
+  <owner>juanmojica@google.com</owner>
+  <owner>chrome-contextual-tasks-eng@google.com</owner>
+  <description>
+    Recorded when the user closes the side panel for a session entered via the
+    ABA search journey contextual cue.
   </description>
 </action>
 
@@ -10359,6 +10668,20 @@ should be able to be added at any place in this file.
   <description>
     Recorded when the user closes the side panel for a session with an entry
     point not covered by another action.
+  </description>
+</action>
+
+<action
+    name="ContextualTasks.SidePanel.UserAction.Close.PermanentToolbarButton">
+  <owner>dianaou@chromium.org</owner>
+  <owner>chrome-contextual-tasks-eng@google.com</owner>
+  <description>
+    Recorded when the user closes the side panel (e.g. via the side panel close
+    button) for a session resumed via the permanently pinned toolbar button
+    (functioning ephemerally under Pinning v2). Unlike
+    ContextualTasks.PermanentToolbarButton.UserAction.CloseSidePanel (which
+    records clicking the toolbar button itself to toggle any open side panel
+    closed), this slices side panel closures by the session's entry source.
   </description>
 </action>
 
@@ -10415,6 +10738,15 @@ should be able to be added at any place in this file.
   </description>
   <token key="ActionType">
     <variant name=".CloseSidePanel" summary="The user closed the side panel."/>
+    <variant name=".HoverAccountMenuButton"
+        summary="The user hovered over the account avatar button that opens
+                 the account menu."/>
+    <variant name=".ManageAccountFromAccountMenu"
+        summary="The user clicked the manage account item in the account
+                 menu."/>
+    <variant name=".OpenAccountMenu"
+        summary="The user opened the account menu by clicking the account
+                 avatar button."/>
     <variant name=".OpenFeedback" summary="The user opened the feedback page."/>
     <variant name=".OpenHelp" summary="The user opened the help page."/>
     <variant name=".OpenInNewTab"
@@ -10424,15 +10756,28 @@ should be able to be added at any place in this file.
     <variant name=".OpenNewThread" summary="The user opened a new thread."/>
     <variant name=".OpenOverflowMenu"
         summary="The user opened the overflow menu."/>
+    <variant name=".OpenPageInfo"
+        summary="The user clicked the logo button to open the page info
+                 bubble."/>
     <variant name=".OpenSourcesMenu"
         summary="The user opened the sources menu."/>
     <variant name=".OpenThreadHistory"
         summary="The user opened the thread history."/>
     <variant name=".PinSidePanel" summary="The user pinned the side panel."/>
+    <variant name=".PinSidePanel.AiPage"
+        summary="The user pinned the side panel while on the AI page."/>
+    <variant name=".PinSidePanel.Srp"
+        summary="The user pinned the side panel while on the SRP."/>
+    <variant name=".SignOutFromAccountMenu"
+        summary="The user clicked the sign out item in the account menu."/>
     <variant name=".TabFromSourcesMenuClicked"
         summary="The user clicked on a tab from the sources menu."/>
     <variant name=".UnpinSidePanel"
         summary="The user unpinned the side panel."/>
+    <variant name=".UnpinSidePanel.AiPage"
+        summary="The user unpinned the side panel while on the AI page."/>
+    <variant name=".UnpinSidePanel.Srp"
+        summary="The user unpinned the side panel while on the SRP."/>
   </token>
 </action>
 
@@ -11895,25 +12240,6 @@ should be able to be added at any place in this file.
   <description>
     Action indicating that the user navigated to the search engines settings
     page.
-  </description>
-</action>
-
-<action name="EnhancedAutofillSettingsBack">
-  <owner>sugoi@google.com</owner>
-  <owner>leozhao@google.com</owner>
-  <owner>bling-transactions@google.com</owner>
-  <description>
-    Reported when user goes back from Enhanced Autofill Settings UI to root
-    Settings screen. iOS only.
-  </description>
-</action>
-
-<action name="EnhancedAutofillSettingsClose">
-  <owner>sugoi@google.com</owner>
-  <owner>leozhao@google.com</owner>
-  <owner>bling-transactions@google.com</owner>
-  <description>
-    Reported when Enhanced Autofill Settings UI was dismissed. iOS only.
   </description>
 </action>
 
@@ -13472,19 +13798,6 @@ should be able to be added at any place in this file.
   </description>
 </action>
 
-<action name="Glic.Enabled">
-  <owner>iwells@google.com</owner>
-  <owner>erikchen@chromium.org</owner>
-  <description>
-    This metric is currently broken. It is logged once per profile
-    initialization if Glic is enabled for that profile. The only action a user
-    can take to enable Glic is to accept the FRE. Use
-    Glic.Onboarding.OptInAccept instead of this metric. All other actions that
-    might enable Glic are not user initiated. And not likely to occur once the
-    FRE has been accepted.
-  </description>
-</action>
-
 <action name="Glic.ExperimentalTriggering.OptIn.Actuation.Accepted">
   <owner>sauski@google.com</owner>
   <owner>nyquist@chromium.org</owner>
@@ -13601,6 +13914,18 @@ should be able to be added at any place in this file.
   </description>
 </action>
 
+<action name="Glic.Fre.NativeFreTriggered">
+  <owner>alexiswu@google.com</owner>
+  <owner>ritikagup@google.com</owner>
+  <description>
+    Logged each time a Glic panel open is routed to the Android native FRE for a
+    profile that has not consented. Logged once per panel open, not on re-show
+    after a tab switch or peek. Android only. Subtract from
+    Glic.Onboarding.OptInImpression (logged for native and web FRE) to estimate
+    web FRE impressions.
+  </description>
+</action>
+
 <action name="Glic.Fre.NoThanks">
   <owner>iwells@google.com</owner>
   <owner>erikchen@chromium.org</owner>
@@ -13613,6 +13938,19 @@ should be able to be added at any place in this file.
   <description>
     Logged if the Glic FRE is shown. Logged as soon as the widget is visible.
     This occurs before the UI is fully loaded.
+  </description>
+</action>
+
+<action name="Glic.Fre.UnexpectedWebFre">
+  <owner>alexiswu@google.com</owner>
+  <owner>ritikagup@google.com</owner>
+  <description>
+    Logged each time the web client reports that it showed the opt-in screen
+    while Chrome shows the Android native FRE and waits for the user to accept
+    it, for a profile that has not consented. A report that arrives before the
+    native FRE opens (for example, from a warmed client) is not counted. Can be
+    logged more than once per panel open. Android only. Compare with
+    Glic.Fre.NativeFreTriggered (logged once per native FRE open).
   </description>
 </action>
 
@@ -13728,6 +14066,15 @@ should be able to be added at any place in this file.
   <description>
     Logged when a Glic instance is hidden from the user (e.g., the side panel is
     closed, the tab is backgrounded, or the floaty is dismissed).
+  </description>
+</action>
+
+<action name="Glic.Instance.InputFocused">
+  <owner>dewittj@chromium.org</owner>
+  <owner>glic-dev@google.com</owner>
+  <description>
+    Logged when the Glic web client reports that its main prompt input field
+    received focus.
   </description>
 </action>
 
@@ -13945,6 +14292,15 @@ should be able to be added at any place in this file.
   </description>
 </action>
 
+<action name="Glic.Instance.WebUiStateChanged.GuestLoaded">
+  <owner>birnie@google.com</owner>
+  <owner>perrier@google.com</owner>
+  <description>
+    The Glic instance WebUI guest main page has loaded and is displayed while
+    waiting for the web client to initialize.
+  </description>
+</action>
+
 <action name="Glic.Instance.WebUiStateChanged.HoldLoading">
   <owner>birnie@google.com</owner>
   <owner>perrier@google.com</owner>
@@ -13973,6 +14329,16 @@ should be able to be added at any place in this file.
   <owner>birnie@google.com</owner>
   <owner>perrier@google.com</owner>
   <description>The Glic instance WebUI is offline.</description>
+</action>
+
+<action
+    name="Glic.Instance.WebUiStateChanged.PendingProviderChangeGeminiToGeic">
+  <owner>alexwchen@google.com</owner>
+  <owner>glic+metrics@google.com</owner>
+  <description>
+    The Glic instance WebUI is showing the pending Gemini to GEiC provider
+    change panel.
+  </description>
 </action>
 
 <action name="Glic.Instance.WebUiStateChanged.Ready">
@@ -14148,6 +14514,15 @@ should be able to be added at any place in this file.
   <description>
     Logged any time a pinned tab is navigated to a new origin and the tab is
     unpinned as a result.
+  </description>
+</action>
+
+<action name="Glic.ProviderChange.RelaunchClicked">
+  <owner>alexwchen@google.com</owner>
+  <owner>glic+metrics@google.com</owner>
+  <description>
+    Recorded when the user clicks the relaunch button on the Glic
+    relaunch-required panel to apply a pending provider change.
   </description>
 </action>
 
@@ -14542,31 +14917,6 @@ should be able to be added at any place in this file.
   </description>
 </action>
 
-<action name="GlicPanelResized">
-  <owner>fsenra@google.com</owner>
-  <owner>dewittj@google.com</owner>
-  <description>
-    Recorded when the glic panel is resized. The resizing can be triggered by an
-    animation, by the content expanding or by the user resizing the window.
-  </description>
-</action>
-
-<action name="GlicPanelUserResizeEnded">
-  <owner>fsenra@google.com</owner>
-  <owner>iwells@google.com</owner>
-  <description>
-    Recorded when the glic panel stops being resized by the user.
-  </description>
-</action>
-
-<action name="GlicPanelUserResizeStarted">
-  <owner>fsenra@google.com</owner>
-  <owner>iwells@google.com</owner>
-  <description>
-    Recorded when the glic panel starts being resized by the user.
-  </description>
-</action>
-
 <action name="GlicReactionCanned" not_user_triggered="true">
   <owner>harringtond@chromium.org</owner>
   <owner>carlosk@chromium.org</owner>
@@ -14663,28 +15013,6 @@ should be able to be added at any place in this file.
     Tracks a single response stop in glic, the cause is unspecified. This is
     reported for all stops in older server versions, and only successful
     completions in newer server versions.
-  </description>
-</action>
-
-<action name="GlicSessionBegin">
-  <owner>carlosk@chromium.org</owner>
-  <owner>harringtond@chromium.org</owner>
-  <owner>erikchen@chromium.org</owner>
-  <description>
-    A glic session is defined as the period of time from a user opening the glic
-    window to a user closing the glic window. This event tracks the opening of
-    the glic window.
-  </description>
-</action>
-
-<action name="GlicSessionEnd">
-  <owner>carlosk@chromium.org</owner>
-  <owner>harringtond@chromium.org</owner>
-  <owner>erikchen@chromium.org</owner>
-  <description>
-    A glic session is defined as the period of time from a user opening the glic
-    window to a user closing the glic window. This event tracks the act of
-    closing the glic window.
   </description>
 </action>
 
@@ -14861,6 +15189,15 @@ should be able to be added at any place in this file.
   <description>Please enter the description of this user action.</description>
 </action>
 
+<action name="HistoryPage_ClearAllFilters">
+  <owner>azamatmz@google.com</owner>
+  <owner>chrome-browser-privacy-team@google.com</owner>
+  <description>
+    User clicked the &quot;Clear all&quot; button near the history filter chips
+    to reset all applied filters.
+  </description>
+</action>
+
 <action name="HistoryPage_ConfirmRemoveSelected">
   <owner>Please list the metric's owners. Add more owner tags as needed.</owner>
   <description>Please enter the description of this user action.</description>
@@ -14881,6 +15218,16 @@ should be able to be added at any place in this file.
   <description>
     Triggered when the user expands the critical actions section on an actor
     visit item on chrome://history.
+  </description>
+</action>
+
+<action name="HistoryPage_DeviceFilterSelected">
+  <owner>azamatmz@google.com</owner>
+  <owner>chrome-browser-privacy-team@google.com</owner>
+  <description>
+    User selected an option in the history device filter dropdown/sheet. Not
+    recorded on resetting the filter by clicking on the &quot;All devices&quot;
+    option.
   </description>
 </action>
 
@@ -14959,6 +15306,24 @@ should be able to be added at any place in this file.
 <action name="HistoryPage_OlderHistoryClick">
   <owner>Please list the metric's owners. Add more owner tags as needed.</owner>
   <description>Please enter the description of this user action.</description>
+</action>
+
+<action name="HistoryPage_OpenActorFilterSheet">
+  <owner>azamatmz@google.com</owner>
+  <owner>chrome-browser-privacy-team@google.com</owner>
+  <description>
+    User opened the history actor filter dropdown/sheet by clicking or tapping
+    the actor filter chip.
+  </description>
+</action>
+
+<action name="HistoryPage_OpenDeviceFilterSheet">
+  <owner>azamatmz@google.com</owner>
+  <owner>chrome-browser-privacy-team@google.com</owner>
+  <description>
+    User opened the history device filter dropdown/sheet by clicking or tapping
+    the device filter chip.
+  </description>
 </action>
 
 <action name="HistoryPage_RemoveSelected">
@@ -15384,6 +15749,18 @@ should be able to be added at any place in this file.
   <description>Reported when the inforbar modal is cancelled.</description>
 </action>
 
+<action name="InProductHelp.CooldownGroupActive.IPH{InProductHelp_Type}"
+    not_user_triggered="true">
+  <owner>jhimawan@google.com</owner>
+  <owner>mschillaci@google.com</owner>
+  <owner>clank-app-team@google.com</owner>
+  <description>
+    Recorded when an in-product help query encounters an active cooldown group.
+    {InProductHelp_Type}
+  </description>
+  <token key="InProductHelp_Type" variants="InProductHelp_Type"/>
+</action>
+
 <action name="InProductHelp.Dismissed">
   <owner>dtrainor@chromium.org</owner>
   <owner>nyquist@chromium.org</owner>
@@ -15436,6 +15813,32 @@ should be able to be added at any place in this file.
   <description>
     The feature engagement tracker tried to determine whether in-product help
     should be shown to the user. {InProductHelp_Type}
+  </description>
+  <token key="InProductHelp_Type" variants="InProductHelp_Type"/>
+</action>
+
+<action
+    name="InProductHelp.ShouldTriggerHelpUIResult.BlockedByCooldownGroup.IPH{InProductHelp_Type}"
+    not_user_triggered="true">
+  <owner>jhimawan@google.com</owner>
+  <owner>mschillaci@google.com</owner>
+  <owner>clank-app-team@google.com</owner>
+  <description>
+    An in-product help feature was blocked from showing by its cooldown group.
+    {InProductHelp_Type}
+  </description>
+  <token key="InProductHelp_Type" variants="InProductHelp_Type"/>
+</action>
+
+<action
+    name="InProductHelp.ShouldTriggerHelpUIResult.BypassedCooldownGroup.IPH{InProductHelp_Type}"
+    not_user_triggered="true">
+  <owner>jhimawan@google.com</owner>
+  <owner>mschillaci@google.com</owner>
+  <owner>clank-app-team@google.com</owner>
+  <description>
+    An in-product help feature bypassed an active cooldown group.
+    {InProductHelp_Type}
   </description>
   <token key="InProductHelp_Type" variants="InProductHelp_Type"/>
 </action>
@@ -16671,28 +17074,6 @@ should be able to be added at any place in this file.
     unit conversion view controller) the user changes the unit type (title
     button) of a unit conversion view controller. iOS only.
   </description>
-</action>
-
-<action name="IOS.WelcomeBack.Dismissed">
-  <owner>cheickcisse@google.com</owner>
-  <owner>bling-mony-pod@google.com</owner>
-  <description>
-    Recorded when the user dismisses the Welcome Back screen. iOS only.
-  </description>
-</action>
-
-<action name="IOS.WelcomeBack.Impression">
-  <owner>cheickcisse@google.com</owner>
-  <owner>bling-mony-pod@google.com</owner>
-  <description>
-    Recorded when the Welcome Back screen is presented to the user. iOS only.
-  </description>
-</action>
-
-<action name="IOS.WelcomeBack.Stopped">
-  <owner>cheickcisse@google.com</owner>
-  <owner>bling-mony-pod@google.com</owner>
-  <description>TODO(crbug.com/483957938): Write the description.</description>
 </action>
 
 <action name="IOSAccountsSettingsCloseWithSwipe">
@@ -20379,29 +20760,12 @@ should be able to be added at any place in this file.
   </description>
 </action>
 
-<action name="MobileGeminiCameraSettingsBack">
-  <owner>joepeplowski@google.com</owner>
-  <owner>bling-alchemy-eng@google.com</owner>
-  <description>
-    Reported when user goes back from Gemini Camera Settings UI to Gemini
-    Settings screen. iOS only.
-  </description>
-</action>
-
-<action name="MobileGeminiCameraSettingsClose">
-  <owner>joepeplowski@google.com</owner>
-  <owner>bling-alchemy-eng@google.com</owner>
-  <description>
-    Reported when Gemini Camera Settings UI was dismissed. iOS only.
-  </description>
-</action>
-
 <action name="MobileGeminiCameraSettingsGeminiCameraPermissionToggledOff">
   <owner>joepeplowski@google.com</owner>
   <owner>bling-alchemy-eng@google.com</owner>
   <description>
     Reported when the user toggles the Gemini camera permission setting off from
-    the Gemini Camera Settings UI.
+    the Gemini Settings UI.
   </description>
 </action>
 
@@ -20410,7 +20774,7 @@ should be able to be added at any place in this file.
   <owner>bling-alchemy-eng@google.com</owner>
   <description>
     Reported when the user toggles the Gemini camera permission setting on from
-    the Gemini Camera Settings UI.
+    the Gemini Settings UI.
   </description>
 </action>
 
@@ -21719,6 +22083,14 @@ should be able to be added at any place in this file.
   </description>
 </action>
 
+<action name="MobileMenuAskGoogleAboutThisPage">
+  <owner>ender@google.com</owner>
+  <owner>chrome-omnibox-team@google.com</owner>
+  <description>
+    User pressed 'Ask Google about this page' in the app menu.
+  </description>
+</action>
+
 <action name="MobileMenuBack">
   <owner>aurimas@chromium.org</owner>
   <description>User pressed the back icon in the app menu.</description>
@@ -21841,6 +22213,14 @@ should be able to be added at any place in this file.
   <owner>wylieb@google.com</owner>
   <description>
     User deleted from their reading list in the app menu.
+  </description>
+</action>
+
+<action name="MobileMenuDeleteGroup">
+  <owner>mfiaz@google.com</owner>
+  <owner>clank-tabs-dev@google.com</owner>
+  <description>
+    User pressed 'Delete group' in the tab group submenu.
   </description>
 </action>
 
@@ -22078,6 +22458,20 @@ should be able to be added at any place in this file.
 <action name="MobileMenuOpenBookmark">
   <owner>massan@google.com</owner>
   <description>User pressed a bookmark in the app menu to open it.</description>
+</action>
+
+<action name="MobileMenuOpenGroup">
+  <owner>mfiaz@google.com</owner>
+  <owner>clank-tabs-dev@google.com</owner>
+  <description>User pressed 'Open group' in the tab group submenu.</description>
+</action>
+
+<action name="MobileMenuOpenGroupInNewWindow">
+  <owner>mfiaz@google.com</owner>
+  <owner>clank-tabs-dev@google.com</owner>
+  <description>
+    User pressed 'Open group in new window' in the tab group submenu.
+  </description>
 </action>
 
 <action name="MobileMenuOpenWebApk">
@@ -22603,6 +22997,24 @@ should be able to be added at any place in this file.
   <description>
     Android: User navigated back to the NTP after reading an opened (clicked)
     snippet card.
+  </description>
+</action>
+
+<action name="MobileNTPAIMAttachImageButtonTapped">
+  <owner>ericekey@google.com</owner>
+  <owner>bling-pandamonium@google.com</owner>
+  <description>
+    Recorded when the user taps on the AIM attach image button in the quick
+    actions row on the NTP. iOS only.
+  </description>
+</action>
+
+<action name="MobileNTPAIMImageGenerationButtonTapped">
+  <owner>ericekey@google.com</owner>
+  <owner>bling-pandamonium@google.com</owner>
+  <description>
+    Recorded when the user taps on the AIM image generation button in the quick
+    actions row on the NTP. iOS only.
   </description>
 </action>
 
@@ -26833,6 +27245,36 @@ should be able to be added at any place in this file.
   </description>
 </action>
 
+<action name="Notifications.NonPersistent.Clicked">
+  <owner>mek@chromium.org</owner>
+  <owner>pwa-team@google.com</owner>
+  <description>
+    Logged when a non-persistent notification is clicked.
+  </description>
+</action>
+
+<action name="Notifications.NonPersistent.ClosedByUser">
+  <owner>mek@chromium.org</owner>
+  <owner>pwa-team@google.com</owner>
+  <description>
+    Logged when a non-persistent notification is closed by the user.
+  </description>
+</action>
+
+<action name="Notifications.NonPersistent.ClosedProgrammatically">
+  <owner>mek@chromium.org</owner>
+  <owner>pwa-team@google.com</owner>
+  <description>
+    Logged when a non-persistent notification is closed not by the user.
+  </description>
+</action>
+
+<action name="Notifications.NonPersistent.Shown">
+  <owner>mek@chromium.org</owner>
+  <owner>pwa-team@google.com</owner>
+  <description>Logged when a non-persistent notification is shown.</description>
+</action>
+
 <action name="Notifications.Persistent.Clicked">
   <owner>peter@chromium.org</owner>
   <description>
@@ -29135,11 +29577,107 @@ should be able to be added at any place in this file.
   <description>Settings: Users: Remove a whitelisted user</description>
 </action>
 
+<action name="OrganizerPanel.Close">
+  <owner>agale@chromium.org</owner>
+  <owner>top-chrome-desktop-ui@google.com</owner>
+  <description>Recorded when the organizer panel is closed.</description>
+</action>
+
+<action name="OrganizerPanel.CloseTab">
+  <owner>agale@chromium.org</owner>
+  <owner>top-chrome-desktop-ui@google.com</owner>
+  <description>
+    Recorded when clicking the close button on an open tab row in
+    OpenTabsDelegate.
+  </description>
+</action>
+
+<action name="OrganizerPanel.CollapseSection">
+  <owner>agale@chromium.org</owner>
+  <owner>top-chrome-desktop-ui@google.com</owner>
+  <description>
+    Recorded when a section in the organizer panel is manually collapsed by the
+    user.
+  </description>
+</action>
+
+<action name="OrganizerPanel.CreateTabGroup">
+  <owner>agale@chromium.org</owner>
+  <owner>top-chrome-desktop-ui@google.com</owner>
+  <description>
+    Recorded when clicking &quot;+ Create tab group&quot; zero state in
+    TabGroupsDelegate.
+  </description>
+</action>
+
+<action name="OrganizerPanel.ExpandSection">
+  <owner>agale@chromium.org</owner>
+  <owner>top-chrome-desktop-ui@google.com</owner>
+  <description>
+    Recorded when a section in the organizer panel is manually expanded by the
+    user.
+  </description>
+</action>
+
+<action name="OrganizerPanel.Open">
+  <owner>agale@chromium.org</owner>
+  <owner>top-chrome-desktop-ui@google.com</owner>
+  <description>Recorded when the organizer panel is opened.</description>
+</action>
+
 <action name="OrganizerPanel.OpenButtonPressed">
-  <owner>kunaldaftari@google.com</owner>
+  <owner>agale@chromium.org</owner>
   <owner>top-chrome-desktop-ui@google.com</owner>
   <description>
     The user opened the organizer panel via the tab strip entrypoint.
+  </description>
+</action>
+
+<action name="OrganizerPanel.OpenCrossDeviceTab">
+  <owner>agale@chromium.org</owner>
+  <owner>top-chrome-desktop-ui@google.com</owner>
+  <description>
+    Recorded when clicking a foreign tab in ForeignTabsDelegate.
+  </description>
+</action>
+
+<action name="OrganizerPanel.OpenRecentlyClosedSplitView">
+  <owner>agale@chromium.org</owner>
+  <owner>top-chrome-desktop-ui@google.com</owner>
+  <description>
+    Recorded when clicking a recent split view in RecentTabsDelegate.
+  </description>
+</action>
+
+<action name="OrganizerPanel.OpenRecentlyClosedTab">
+  <owner>agale@chromium.org</owner>
+  <owner>top-chrome-desktop-ui@google.com</owner>
+  <description>
+    Recorded when clicking a recent tab in RecentTabsDelegate.
+  </description>
+</action>
+
+<action name="OrganizerPanel.OpenRecentlyClosedTabGroup">
+  <owner>agale@chromium.org</owner>
+  <owner>top-chrome-desktop-ui@google.com</owner>
+  <description>
+    Recorded when clicking a recent tab group in RecentTabsDelegate.
+  </description>
+</action>
+
+<action name="OrganizerPanel.OpenTabGroup">
+  <owner>agale@chromium.org</owner>
+  <owner>top-chrome-desktop-ui@google.com</owner>
+  <description>
+    Recorded when clicking an existing group in TabGroupsDelegate.
+  </description>
+</action>
+
+<action name="OrganizerPanel.SwitchToTab">
+  <owner>agale@chromium.org</owner>
+  <owner>top-chrome-desktop-ui@google.com</owner>
+  <description>
+    Recorded when user clicks an open tab row in OpenTabsDelegate.
   </description>
 </action>
 
@@ -29267,16 +29805,6 @@ should be able to be added at any place in this file.
   </description>
 </action>
 
-<action name="Overscroll_Cancelled.Reload">
-  <owner>jonross@chromium.org</owner>
-  <description>
-    When vertical overscroll corresponding to the RELOAD navigation is cancelled
-    - either because the user performed an interfering action such as pressing a
-    key, or because the user ended the drag before the navigation threshold was
-    passed.
-  </description>
-</action>
-
 <action name="Overscroll_Navigated.Back">
   <owner>mfomitchev@chromium.org</owner>
   <description>
@@ -29288,13 +29816,6 @@ should be able to be added at any place in this file.
   <owner>mfomitchev@chromium.org</owner>
   <description>
     When horizontal overscroll initiates a FORWARD navigation in the browser.
-  </description>
-</action>
-
-<action name="Overscroll_Navigated.Reload">
-  <owner>jonross@chromium.org</owner>
-  <description>
-    When vertical overscroll initiates a RELOAD navigation in the browser.
   </description>
 </action>
 
@@ -31367,39 +31888,6 @@ should be able to be added at any place in this file.
   </description>
 </action>
 
-<action name="ProjectsPanel.TabGroups.CreateNewGroup.{HadExistingGroups}">
-  <owner>chazzy@chromium.org</owner>
-  <owner>top-chrome-desktop-ui@google.com</owner>
-  <description>
-    The user created a new tab group from the projects panel.
-  </description>
-  <token key="HadExistingGroups">
-    <variant name="WithExistingGroups"
-        summary="Existing groups were shown in the panel"/>
-    <variant name="WithoutExistingGroups"
-        summary="No existing groups were shown in the panel"/>
-  </token>
-</action>
-
-<action name="ProjectsPanel.TabGroups.OpenGroup">
-  <owner>chazzy@chromium.org</owner>
-  <owner>top-chrome-desktop-ui@google.com</owner>
-  <description>
-    The user opened an existing group from the projects panel.
-  </description>
-</action>
-
-<action name="ProjectsPanel.Threads.OpenThread.{ThreadType}">
-  <owner>chazzy@chromium.org</owner>
-  <owner>top-chrome-desktop-ui@google.com</owner>
-  <description>The user opened a thread from the projects panel.</description>
-  <token key="ThreadType">
-    <variant name="AiMode" summary="AI Mode chat thread"/>
-    <variant name="Gemini" summary="Gemini chat thread"/>
-    <variant name="Unknown" summary="Unknown chat thread type"/>
-  </token>
-</action>
-
 <action name="PWAInstallIcon">
   <owner>alancutter@chromium.org</owner>
   <description>
@@ -31771,8 +32259,11 @@ should be able to be added at any place in this file.
         summary="Pinned show search companion side panel button"/>
     <variant name=".PinnedShowTranslateButton"
         summary="Pinned show translate button"/>
+    <variant name=".PinnedTabsFromOtherDevicesButton"
+        summary="Pinned tabs from other devices button"/>
     <variant name=".PinnedTaskManagerButton"
         summary="Pinned task manager button"/>
+    <variant name=".PinnedTtcButton" summary="Pinned TTC button"/>
     <variant name=".SharedTabGroupFeedbackButton"
         summary="Feedback button for the shared tab groups feature"/>
     <variant name=".ShowPerformanceSidePanelButton"
@@ -33033,6 +33524,24 @@ should be able to be added at any place in this file.
   </description>
 </action>
 
+<action name="Settings.Appearance.TabSearch.Pinned">
+  <owner>agale@google.com</owner>
+  <owner>top-chrome-desktop-ui@google.com</owner>
+  <description>
+    Recorded when the user pins the Tab Search button to the tabstrip from the
+    Settings appearance page.
+  </description>
+</action>
+
+<action name="Settings.Appearance.TabSearch.Unpinned">
+  <owner>agale@google.com</owner>
+  <owner>top-chrome-desktop-ui@google.com</owner>
+  <description>
+    Recorded when the user unpins the Tab Search button from the tabstrip from
+    the Settings appearance page.
+  </description>
+</action>
+
 <action name="Settings.ArticlesForYouToggled">
   <owner>gambard@chromium.org</owner>
   <owner>treib@chromium.org</owner>
@@ -33176,15 +33685,6 @@ should be able to be added at any place in this file.
   <owner>olivierrobin@chromium.org</owner>
   <description>
     Reported when user navigates to Downloads Settings. iOS only.
-  </description>
-</action>
-
-<action name="Settings.EnhancedAutofill">
-  <owner>sugoi@google.com</owner>
-  <owner>leozhao@google.com</owner>
-  <owner>bling-transactions@google.com</owner>
-  <description>
-    Reported when user navigates to Enhanced Autofill Settings. iOS only.
   </description>
 </action>
 
@@ -34229,6 +34729,20 @@ should be able to be added at any place in this file.
   <description>
     The user clicked the &quot;Extensions&quot; external link in the settings
     menu (drawer).
+  </description>
+</action>
+
+<action name="SettingsMenu_GeneralClicked">
+  <owner>mickeyburks@google.com</owner>
+  <description>
+    The user clicked the &quot;General&quot; item in the settings menu.
+  </description>
+</action>
+
+<action name="SettingsMenu_HomeClicked">
+  <owner>mickeyburks@google.com</owner>
+  <description>
+    The user clicked the &quot;Home&quot; item in the settings menu.
   </description>
 </action>
 
@@ -35303,14 +35817,6 @@ should be able to be added at any place in this file.
   </description>
 </action>
 
-<action name="Signin_Abort_Signin">
-  <owner>mahmadi@chromium.org</owner>
-  <description>
-    Recorded when the user closes the tab or exits the browser without choosing
-    any of the other options on the sync confirmation modal.
-  </description>
-</action>
-
 <action name="Signin_Abort_Signin_UINotAvailable">
   <owner>jlebel@chromium.org</owner>
   <owner>arthurmilchior@chromium.org</owner>
@@ -36015,7 +36521,8 @@ should be able to be added at any place in this file.
 </action>
 
 <action name="Signin_Impression_FromAddressBubble">
-  <owner>amelies@google.com</owner>
+  <owner>droger@chromium.org</owner>
+  <owner>chrome-signin-team@google.com</owner>
   <description>
     Recorded when showing sign in entry in the saving address bubble.
   </description>
@@ -36478,7 +36985,8 @@ should be able to be added at any place in this file.
 </action>
 
 <action name="Signin_Signin_FromAddressBubble">
-  <owner>amelies@google.com</owner>
+  <owner>droger@chromium.org</owner>
+  <owner>chrome-signin-team@google.com</owner>
   <description>
     Recorded on sign in start from access point
     signin_metrics::AccessPoint::kAddressBubble.
@@ -37027,14 +37535,6 @@ should be able to be added at any place in this file.
   <description>
     Recorded when wiping data during child account sign-in process. Only
     recorded on Android.
-  </description>
-</action>
-
-<action name="Signin_Signin_WithAdvancedSyncSettings">
-  <owner>gogerald@chromium.org</owner>
-  <description>
-    Recorded when the user chooses advanced sync settings in the sign in succeed
-    confirmation dialog.
   </description>
 </action>
 
@@ -37997,6 +38497,18 @@ should be able to be added at any place in this file.
   </description>
 </action>
 
+<action name="StatusArea_HoverTextDisabled">
+  <owner>katie@chromium.org</owner>
+  <owner>chromeos-a11y-eng@google.com</owner>
+  <description>Ash system menu: Accessibility: Disable Hover Text</description>
+</action>
+
+<action name="StatusArea_HoverTextEnabled">
+  <owner>katie@chromium.org</owner>
+  <owner>chromeos-a11y-eng@google.com</owner>
+  <description>Ash system menu: Accessibility: Enable Hover Text</description>
+</action>
+
 <action name="StatusArea_IME_Detailed">
   <owner>Please list the metric's owners. Add more owner tags as needed.</owner>
   <description>Please enter the description of this user action.</description>
@@ -38316,8 +38828,10 @@ should be able to be added at any place in this file.
 <action name="Suggestions.AIM.UndoUnpin">
   <owner>ericekey@google.com</owner>
   <owner>bling-pandamonium@google.com</owner>
+  <owner>yanlinghu@google.com</owner>
+  <owner>hanxi@chromium.org</owner>
   <description>
-    iOS: User tapped Undo on the snackbar to revert unpinning the AIM tile in
+    Mobile: User tapped Undo on the snackbar to revert unpinning the AIM tile in
     Most Visited Tiles.
   </description>
 </action>
@@ -38325,8 +38839,10 @@ should be able to be added at any place in this file.
 <action name="Suggestions.AIM.Unpinned">
   <owner>ericekey@google.com</owner>
   <owner>bling-pandamonium@google.com</owner>
+  <owner>yanlinghu@google.com</owner>
+  <owner>hanxi@chromium.org</owner>
   <description>
-    iOS: User unpinned the AIM tile in Most Visited Tiles.
+    Mobile: User unpinned the AIM tile in Most Visited Tiles.
   </description>
 </action>
 
@@ -39962,6 +40478,44 @@ should be able to be added at any place in this file.
   </description>
 </action>
 
+<action name="TabGroups_SavedTabGroups_AppMenu_FocusGroup">
+  <owner>kunaldaftari@google.com</owner>
+  <owner>top-chrome-desktop-ui@google.com</owner>
+  <description>
+    User focused a tab group by choosing 'Focus group' from the tab group
+    submenu in the app menu.
+  </description>
+</action>
+
+<action name="TabGroups_SavedTabGroups_AppMenu_UnfocusGroup">
+  <owner>kunaldaftari@google.com</owner>
+  <owner>top-chrome-desktop-ui@google.com</owner>
+  <description>
+    User unfocused the focused tab group by choosing 'Unfocus group' from the
+    tab group submenu in the app menu.
+  </description>
+</action>
+
+<action name="TabGroups_SavedTabGroups_BookmarksBar_FocusGroup">
+  <owner>kunaldaftari@google.com</owner>
+  <owner>top-chrome-desktop-ui@google.com</owner>
+  <description>
+    User focused a tab group by choosing 'Focus group' from a saved tab group
+    context menu on the bookmarks bar (either the group button's context menu or
+    the Everything menu).
+  </description>
+</action>
+
+<action name="TabGroups_SavedTabGroups_BookmarksBar_UnfocusGroup">
+  <owner>kunaldaftari@google.com</owner>
+  <owner>top-chrome-desktop-ui@google.com</owner>
+  <description>
+    User unfocused the focused tab group by choosing 'Unfocus group' from a
+    saved tab group context menu on the bookmarks bar (either the group button's
+    context menu or the Everything menu).
+  </description>
+</action>
+
 <action name="TabGroups_SavedTabGroups_Closed">
   <owner>dljames@chromium.org</owner>
   <owner>top-chrome-desktop-ui@google.com</owner>
@@ -40101,6 +40655,24 @@ should be able to be added at any place in this file.
   </description>
 </action>
 
+<action name="TabGroups_SavedTabGroups_OrganizerPanel_FocusGroup">
+  <owner>kunaldaftari@google.com</owner>
+  <owner>top-chrome-desktop-ui@google.com</owner>
+  <description>
+    User focused a tab group by choosing 'Focus group' from a tab group context
+    menu in the organizer panel.
+  </description>
+</action>
+
+<action name="TabGroups_SavedTabGroups_OrganizerPanel_UnfocusGroup">
+  <owner>kunaldaftari@google.com</owner>
+  <owner>top-chrome-desktop-ui@google.com</owner>
+  <description>
+    User unfocused the focused tab group by choosing 'Unfocus group' from a tab
+    group context menu in the organizer panel.
+  </description>
+</action>
+
 <action name="TabGroups_SavedTabGroups_Pinned">
   <owner>dljames@chromium.org</owner>
   <owner>top-chrome-desktop-ui@google.com</owner>
@@ -40115,6 +40687,17 @@ should be able to be added at any place in this file.
   <description>
     User added a tab into a SavedTabGroup, for example by clicking on a link
     that opens a new tab or by manually adding a new tab into the group.
+  </description>
+</action>
+
+<action name="TabGroups_SavedTabGroups_TabGroupSubmenu_Closed">
+  <owner>dominicaustria@google.com</owner>
+  <owner>top-chrome-desktop-ui@google.com</owner>
+  <description>
+    User closed a SavedTabGroup by clicking the 'Close group' menu item that
+    appears in the submenu or context menu for a tab group. This can appear in
+    several places, but one such location is the tab groups submenu within the
+    app menu.
   </description>
 </action>
 
@@ -40189,6 +40772,15 @@ should be able to be added at any place in this file.
   </description>
 </action>
 
+<action name="TabGroups_TabGroupBubble_FocusGroup">
+  <owner>kunaldaftari@google.com</owner>
+  <owner>top-chrome-desktop-ui@google.com</owner>
+  <description>
+    User focused a tab group by choosing 'Focus group' from the tab group editor
+    bubble (tab group header context menu).
+  </description>
+</action>
+
 <action name="TabGroups_TabGroupBubble_GroupSaved">
   <owner>dpenning@chromium.org</owner>
   <owner>top-chrome-desktop-ui@google.com</owner>
@@ -40233,6 +40825,15 @@ should be able to be added at any place in this file.
   </description>
 </action>
 
+<action name="TabGroups_TabGroupBubble_UnfocusGroup">
+  <owner>kunaldaftari@google.com</owner>
+  <owner>top-chrome-desktop-ui@google.com</owner>
+  <description>
+    User unfocused the focused tab group by choosing 'Unfocus group' from the
+    tab group editor bubble (tab group header context menu).
+  </description>
+</action>
+
 <action name="TabGroups_TabGroupBubble_Ungroup">
   <owner>dpenning@chromium.org</owner>
   <owner>top-chrome-desktop-ui@google.com</owner>
@@ -40257,6 +40858,24 @@ should be able to be added at any place in this file.
   <description>
     User clicked on the tab group header of a collapsed tab group to expand the
     group.
+  </description>
+</action>
+
+<action name="TabGroups_TabGroupHeader_UnfocusGroupButton">
+  <owner>kunaldaftari@google.com</owner>
+  <owner>top-chrome-desktop-ui@google.com</owner>
+  <description>
+    User clicked the unfocus button on the header of a focused tab group to exit
+    focus mode.
+  </description>
+</action>
+
+<action name="TabGroups_TabGroupHeader_UnfocusNonGroupTabsButton">
+  <owner>kunaldaftari@google.com</owner>
+  <owner>top-chrome-desktop-ui@google.com</owner>
+  <description>
+    User clicked the unfocus button on the header of a focused non-group
+    (ephemeral) tab group to exit focus mode and restore the loose tabs.
   </description>
 </action>
 
@@ -40767,14 +41386,18 @@ should be able to be added at any place in this file.
 <action name="TabStripComboButton.TabSearch.Pinned">
   <owner>emshack@chromium.org</owner>
   <owner>top-chrome-desktop-ui@google.com</owner>
-  <description>User pinned the Tab Search button to the tabstrip.</description>
+  <description>
+    User pinned the Tab Search button to the tabstrip from the tab strip combo
+    button context menu.
+  </description>
 </action>
 
 <action name="TabStripComboButton.TabSearch.Unpinned">
   <owner>emshack@chromium.org</owner>
   <owner>top-chrome-desktop-ui@google.com</owner>
   <description>
-    User unpinned the Tab Search button from the tabstrip.
+    User unpinned the Tab Search button from the tabstrip from the tab strip
+    combo button context menu.
   </description>
 </action>
 

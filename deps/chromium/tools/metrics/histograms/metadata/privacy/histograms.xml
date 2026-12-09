@@ -50,12 +50,8 @@ reviewer.
   <variant name="GetSitesThatUsedStorage" summary="GetSitesThatUsedStorage"/>
   <variant name="Init" summary="Init"/>
   <variant name="Read" summary="Read"/>
-  <variant name="ReadPopup" summary="ReadPopup"/>
-  <variant name="ReadRecentPopupsWithInteraction"
-      summary="ReadRecentPopupsWithInteraction"/>
   <variant name="RemoveRows" summary="RemoveRows"/>
   <variant name="Write" summary="Write"/>
-  <variant name="WritePopup" summary="WritePopup"/>
 </variants>
 
 <variants name="DIPSRedirectType">
@@ -385,7 +381,7 @@ Regular profiles start at bucket 1, we don't consider non-regular profiles. -->
 </histogram>
 
 <histogram name="Privacy.QuickDelete" enum="QuickDeleteAction"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>fsenra@google.com</owner>
   <owner>zalmashni@google.com</owner>
   <owner>chrome-browser-privacy-team@google.com</owner>
@@ -529,55 +525,6 @@ Regular profiles start at bucket 1, we don't consider non-regular profiles. -->
   </summary>
 </histogram>
 
-<histogram
-    name="PrivacySandbox.Attestations.InitializationDuration.ComponentReadyFromApplicationStart"
-    units="ms" expires_after="2027-01-17">
-  <owner>shivanisha@chromium.org</owner>
-  <owner>xiaochenzh@chromium.org</owner>
-  <summary>
-    Records the amount of time taken for the downloaded attestations file to be
-    detected from application starts. The measurement ends when `ComponentReady`
-    is invoked with valid inputs.
-
-    On ChromeOS: Before M129, the login screen counted as an interruption, so
-    most initialization times were being logged under
-    &quot;ComponentReadyFromApplicationStartWithInterruption&quot;. This was
-    fixed in M129 to count as &quot;ComponentReadyFromApplicationStart&quot;.
-  </summary>
-</histogram>
-
-<histogram
-    name="PrivacySandbox.Attestations.InitializationDuration.ComponentReadyFromApplicationStartWithInterruption"
-    units="ms" expires_after="2027-01-17">
-  <owner>shivanisha@chromium.org</owner>
-  <owner>xiaochenzh@chromium.org</owner>
-  <summary>
-    Records the amount of time taken for the downloaded attestations file to be
-    detected from application starts with interruption during startup. For
-    example, if the user has multiple profiles, a profile picker will appear
-    during the startup. This is a non-browser UI that interrupts the startup
-    process. The measurement ends when `ComponentReady` is invoked with valid
-    inputs.
-
-    On ChromeOS: Before M129, the login screen counted as an interruption, so
-    most initialization times were being logged under
-    &quot;ComponentReadyFromApplicationStartWithInterruption&quot;. This was
-    fixed in M129 to count as &quot;ComponentReadyFromApplicationStart&quot;.
-  </summary>
-</histogram>
-
-<histogram
-    name="PrivacySandbox.Attestations.InitializationDuration.ComponentReadyFromBrowserWindowFirstPaint"
-    units="ms" expires_after="2027-01-17">
-  <owner>shivanisha@chromium.org</owner>
-  <owner>xiaochenzh@chromium.org</owner>
-  <summary>
-    Records the amount of time taken for the downloaded attestations file to be
-    detected from first browser window paint. The measurement ends when
-    `ComponentReady` is invoked with valid inputs.
-  </summary>
-</histogram>
-
 <histogram name="PrivacySandbox.Attestations.InitializationDuration.Parsing"
     units="ms" expires_after="2026-07-26">
   <owner>shivanisha@chromium.org</owner>
@@ -615,18 +562,6 @@ Regular profiles start at bucket 1, we don't consider non-regular profiles. -->
   </summary>
 </histogram>
 
-<histogram name="PrivacySandbox.Attestations.IsSiteAttested.FirstCheckTime"
-    units="ms" expires_after="2026-09-22">
-  <owner>shivanisha@chromium.org</owner>
-  <owner>xiaochenzh@chromium.org</owner>
-  <summary>
-    Records the duration from Chrome startup to the first Privacy Sandbox API
-    attestation check. This metric should be recorded at most once per Chrome
-    session. Here the measurement is taken from the time Chrome application
-    starts.
-  </summary>
-</histogram>
-
 <histogram name="PrivacySandbox.Attestations.IsSiteAttestedStatus"
     enum="PrivacySandboxApiAllowed" expires_after="2027-03-07">
   <owner>shivanisha@chromium.org</owner>
@@ -644,21 +579,6 @@ Regular profiles start at bucket 1, we don't consider non-regular profiles. -->
     in `AttestationsFileNotPresent`, which is remaned from
     `AttestationsFileNotYetReady`. Case 2 now goes into
     `AttestationsFileNotYetChecked`.
-  </summary>
-</histogram>
-
-<histogram name="PrivacySandbox.Attestations.LoadAPKAssetStatus"
-    enum="PrivacySandboxAttestationLoadAPKAssetStatus"
-    expires_after="2026-08-09">
-  <owner>shivanisha@chromium.org</owner>
-  <owner>xiaochenzh@chromium.org</owner>
-  <summary>
-    This histogram is only recorded on Android. It is only recorded if feature
-    `PrivacySandboxAttestationsLoadFromAPKAsset` is enabled. It records the
-    loading status of Privacy Sandbox attestations component from Android APK
-    assets. The loading will be aborted when an error is encountered. The
-    recorded status can be either success or failure with reasons per loading
-    attempt.
   </summary>
 </histogram>
 

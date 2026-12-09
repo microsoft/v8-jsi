@@ -16,12 +16,11 @@ namespace base::features {
 // alongside the definition of their values in the .cc file.
 
 // Alphabetical:
+BASE_EXPORT BASE_DECLARE_FEATURE(kBase64SimdBase64Encode);
+
 BASE_EXPORT BASE_DECLARE_FEATURE(kFeatureParamWithCache);
 
 BASE_EXPORT BASE_DECLARE_FEATURE(kFastFilePathIsParent);
-
-BASE_EXPORT BASE_DECLARE_FEATURE_PARAM(bool,
-                                       kUseRustJsonParserInCurrentSequence);
 
 BASE_EXPORT BASE_DECLARE_FEATURE(kHeapProfilerIncludeResidency);
 
@@ -37,8 +36,6 @@ BASE_EXPORT BASE_DECLARE_FEATURE_PARAM(
     kRecordLockAcquisitionTimeAllowedThreads);
 
 BASE_EXPORT BASE_DECLARE_FEATURE(kScopedBestEffortExecutionFenceForTaskQueue);
-
-BASE_EXPORT BASE_DECLARE_FEATURE(kSimdutfBase64Encode);
 
 BASE_EXPORT BASE_DECLARE_FEATURE(kStackScanMaxFramePointerToStackEndGap);
 BASE_EXPORT BASE_DECLARE_FEATURE_PARAM(
@@ -56,6 +53,7 @@ BASE_EXPORT BASE_DECLARE_FEATURE(
     kPostPowerMonitorBroadcastReceiverInitToBackground);
 BASE_EXPORT BASE_DECLARE_FEATURE(kRebindingChildServiceConnectionController);
 BASE_EXPORT BASE_DECLARE_FEATURE(kRebindServiceBatchApi);
+BASE_EXPORT BASE_DECLARE_FEATURE(kSplitScreenImeInsetVisibility);
 BASE_EXPORT BASE_DECLARE_FEATURE(kUseSharedRebindServiceConnection);
 BASE_EXPORT BASE_DECLARE_FEATURE(kVirtualKeyboardGeometryAndInsetFixes);
 

@@ -78,6 +78,18 @@ chromium-metrics-reviews@google.com.
   </token>
 </histogram>
 
+<histogram name="Indigo.ContextMenu.TargetType"
+    enum="IndigoContextMenuTargetType" expires_after="2027-08-31">
+  <owner>jbroman@chromium.org</owner>
+  <owner>adithyas@chromium.org</owner>
+  <owner>baranerf@google.com</owner>
+  <summary>
+    Recorded when the &quot;Try it on&quot; context menu item is executed,
+    indicating whether the context menu was triggered on an image or on the page
+    in general. Does not affect what image is transformed.
+  </summary>
+</histogram>
+
 <histogram name="Indigo.Discovery.EligibilityCheck.Latency" units="ms"
     expires_after="2027-05-13">
   <owner>baranerf@google.com</owner>
@@ -122,6 +134,21 @@ chromium-metrics-reviews@google.com.
     Records the decision returned by the Optimization Guide for the current
     page. Helps track how often pages are identified as eligible for Indigo by
     the server-side hints.
+  </summary>
+</histogram>
+
+<histogram name="Indigo.Discovery.TimeToPageEligible" units="ms"
+    expires_after="2027-05-13">
+  <owner>jbroman@chromium.org</owner>
+  <owner>adithyas@chromium.org</owner>
+  <owner>baranerf@google.com</owner>
+  <summary>
+    Records the time from when the page appears to the user until Indigo becomes
+    available on it (the page eligibility check first passes), or 0 if it was
+    already eligible. A page appears at first contentful paint, at activation
+    for prerendered and back/forward cached pages, and at navigation start for
+    same-document navigations that change the URL after the first paint. Not
+    recorded if the tab isn't visible in between.
   </summary>
 </histogram>
 
@@ -204,9 +231,11 @@ chromium-metrics-reviews@google.com.
   <owner>adithyas@chromium.org</owner>
   <owner>baranerf@google.com</owner>
   <summary>
-    Records the trigger source for the Indigo page action when it is shown. This
-    helps determine if Indigo was forced, or which logic was used to decide to
-    show it (e.g., optimization guide hint).
+    Records the trigger source for Indigo when an entry point is shown: the page
+    action (icon, chip, or anchored message), or a context menu containing the
+    Indigo item. This helps determine if Indigo was forced, or which logic was
+    used to decide to show it (e.g., optimization guide hint). Recorded at most
+    once per page load, by whichever entry point is shown first.
   </summary>
 </histogram>
 

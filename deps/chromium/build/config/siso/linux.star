@@ -14,7 +14,6 @@ load("./devtools_frontend.star", "devtools_frontend")
 load("./nasm_linux.star", "nasm")
 load("./platform.star", "platform")
 load("./proto_linux.star", "proto")
-load("./reclient.star", "reclient")
 load("./v8.star", "v8")
 
 def __filegroups(ctx):
@@ -60,9 +59,7 @@ def __step_config(ctx, step_config):
     if android.enabled(ctx):
         step_config = android.step_config(ctx, step_config)
 
-    # cros rules are necessary only for the Siso's builtin RBE client mode.
-    if not reclient.enabled(ctx):
-        step_config = cros.step_config(ctx, step_config)
+    step_config = cros.step_config(ctx, step_config)
 
     step_config = apple.step_config(ctx, step_config)
     step_config = clang.step_config(ctx, step_config)
@@ -98,6 +95,10 @@ def __step_config(ctx, step_config):
             "command_prefix": platform.python_bin + " ../../third_party/perfetto/tools/touch_file.py",
             "remote": config.get(ctx, "cog") or config.get(ctx, "default-remote"),
             "replace": True,
+            # TODO(https://crbug.com/576114677): touch_file.py produces an empty
+            # stamp file consumed by gen_amalgamated_sql.py and
+            # gen_tp_table_headers.py without a depfile or transitive input list.
+            "restat_content": False,
             "timeout": "2m",
             "remote_command": platform.remote_python_bin,
         },

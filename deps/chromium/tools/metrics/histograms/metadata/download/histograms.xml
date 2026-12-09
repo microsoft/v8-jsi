@@ -67,6 +67,14 @@ chromium-metrics-reviews@google.com.
   <variant name="UserValidated"/>
 </variants>
 
+<variants name="DownloadHistoryWindow">
+  <variant name="" summary="in total"/>
+  <variant name=".Last30Days"
+      summary="restricted to downloads started in the last 30 days"/>
+  <variant name=".Last90Days"
+      summary="restricted to downloads started in the last 90 days"/>
+</variants>
+
 <variants name="DownloadSource">
   <variant name=".ContextMenu" summary="ContextMenu."/>
   <variant name=".DragAndDrop" summary="DragAndDrop."/>
@@ -125,21 +133,9 @@ chromium-metrics-reviews@google.com.
   </summary>
 </histogram>
 
-<histogram name="Download.Android.OpenPdfFromDuplicates"
-    enum="BooleanOpenFromDuplicates" expires_after="2024-12-31">
-  <owner>qinmin@chromium.org</owner>
-  <owner>dtrainor@chromium.org</owner>
-  <summary>
-    Records whether opening a pdf download on Android triggers opening an
-    existing downloaded file, instead of creating a new file. This metric is
-    only recorded when Chrome enables rendering PDFs inside a tab, and it is
-    reorded once each time a PDF is displayed.
-  </summary>
-</histogram>
-
 <histogram name="Download.Android.ResumedFromNotification"
     enum="DownloadAndroidResumedFromNotificationEvent"
-    expires_after="2027-02-13">
+    expires_after="2027-04-18">
   <owner>qinmin@chromium.org</owner>
   <owner>peter@chromium.org</owner>
   <summary>
@@ -150,7 +146,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Download.Android.ResumedFromNotification.LoadDuration"
-    units="ms" expires_after="2027-02-13">
+    units="ms" expires_after="2027-04-18">
   <owner>qinmin@chromium.org</owner>
   <owner>peter@chromium.org</owner>
   <summary>
@@ -161,7 +157,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Download.Android.WarningBypassDialog.Events"
-    enum="AndroidDownloadWarningBypassDialogEvent" expires_after="2027-02-07">
+    enum="AndroidDownloadWarningBypassDialogEvent" expires_after="2027-04-11">
   <owner>yawfrempong@google.com</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -207,17 +203,6 @@ chromium-metrics-reviews@google.com.
     and so will not take into account the time costs of activities that occur
     after file write is completed (e.g. safe browsing scanning). The maximum
     bucket range is 200Mbps.
-  </summary>
-</histogram>
-
-<histogram name="Download.Blocked.ContentType.Automotive"
-    enum="DownloadContentType" expires_after="2025-07-01">
-  <owner>twellington@chromium.org</owner>
-  <owner>clhager@google.com</owner>
-  <summary>
-    Records the content type of downloads that have been blocked on automotive,
-    as Chrome on automotive blocks any downloads that cannot be viewed natively
-    in Chrome.
   </summary>
 </histogram>
 
@@ -394,7 +379,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Download.DuplicatePdfDownloadTriggered"
-    enum="BooleanOpenInline" expires_after="2027-02-28">
+    enum="BooleanOpenInline" expires_after="2027-05-02">
   <owner>qinmin@chromium.org</owner>
   <owner>clank-downloads@google.com</owner>
   <summary>
@@ -427,16 +412,64 @@ chromium-metrics-reviews@google.com.
     (in DownloadHistory::LoadHistoryDownloads), {Window}. Unlike
     Download.History.DownloadCount, this excludes rows that are removed instead
     of being loaded (e.g. overwritten downloads removed by
-    kDeleteOverwrittenDownloads). Used to evaluate the impact of limiting the
+    kDeleteOverwrittenDownloads, or old completed downloads removed by
+    kRemoveOldDownloadsFromHistory). Used to evaluate the impact of limiting the
     number and age of downloads kept in history.
   </summary>
-  <token key="Window">
-    <variant name="" summary="in total"/>
-    <variant name=".Last30Days"
-        summary="restricted to downloads started in the last 30 days"/>
-    <variant name=".Last90Days"
-        summary="restricted to downloads started in the last 90 days"/>
+  <token key="Window" variants="DownloadHistoryWindow"/>
+</histogram>
+
+<histogram name="Download.History.HeavyProfile.MaxDownloadsPerDay{Window}"
+    units="downloads" expires_after="2027-09-24">
+  <owner>fdoray@chromium.org</owner>
+  <owner>qinmin@chromium.org</owner>
+  <owner>chrome-downloads@google.com</owner>
+  <summary>
+    Records the maximum number of loaded downloads {Window} that started within
+    a single 24-hour day bucket. Recorded in
+    DownloadHistory::LoadHistoryDownloads only when at least 1,000 downloads are
+    loaded {Window}. Used to understand whether large download histories are
+    accumulated via single-day bursts or steady daily activity.
+  </summary>
+  <token key="Window" variants="DownloadHistoryWindow"/>
+</histogram>
+
+<histogram name="Download.History.HeavyProfile.Percent{Characteristic}{Window}"
+    units="%" expires_after="2027-09-24">
+  <owner>fdoray@chromium.org</owner>
+  <owner>qinmin@chromium.org</owner>
+  <owner>chrome-downloads@google.com</owner>
+  <summary>
+    Records the percentage of loaded downloads {Window} {Characteristic}.
+    Recorded in DownloadHistory::LoadHistoryDownloads only when at least 1,000
+    downloads are loaded {Window}. Used to understand why some profiles
+    accumulate a large number of downloads.
+  </summary>
+  <token key="Characteristic">
+    <variant name="BlobOrDataUrl"
+        summary="whose final URL has a blob: or data: scheme"/>
+    <variant name="ByExtension"
+        summary="that were initiated by an extension (non-empty by_ext_id)"/>
+    <variant name="ByWebApp"
+        summary="that were initiated by a web app (non-empty by_web_app_id)"/>
+    <variant name="FromTopOrigin"
+        summary="that share the single most frequent non-opaque origin
+                 (resolved from the first valid non-opaque URL among tab_url,
+                 referrer_url, site_url, and url_chain)"/>
+    <variant name="Incomplete"
+        summary="that are not in the COMPLETE state (e.g. CANCELLED or
+                 INTERRUPTED)"/>
+    <variant name="InPeakDay"
+        summary="that started on the single 24-hour day bucket with the most
+                 downloads"/>
+    <variant name="Opened" summary="that have been opened from the browser"/>
+    <variant name="UniquifiedDuplicates"
+        summary="whose target path (after stripping a trailing ' (1)'..'
+                 (100)' or ' - YYYY-MM-DDTHHMMSS.mmm' uniquifier before the
+                 extension) duplicates another loaded download in the same
+                 window"/>
   </token>
+  <token key="Window" variants="DownloadHistoryWindow"/>
 </histogram>
 
 <histogram name="Download.History.LoadedInSession" enum="BooleanLoaded"
@@ -765,7 +798,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Download.Memory.UrlChainLength.{Location}" units="count"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>fdoray@chromium.org</owner>
   <owner>catan-team@chromium.org</owner>
   <summary>
@@ -776,7 +809,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Download.Memory.UrlChainSizeKb.{Location}" units="KB"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>fdoray@chromium.org</owner>
   <owner>catan-team@chromium.org</owner>
   <summary>
@@ -795,7 +828,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Download.NonDangerousDialog.Events"
-    enum="DangerousDownloadDialogEvent" expires_after="2027-02-07">
+    enum="DangerousDownloadDialogEvent" expires_after="2027-04-11">
   <owner>yawfrempong@google.com</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -889,7 +922,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Download.Progress.InfoBar.Shown"
-    enum="DownloadInfoBar.ShownState" expires_after="2027-02-07">
+    enum="DownloadInfoBar.ShownState" expires_after="2027-04-11">
   <owner>yawfrempong@google.com</owner>
   <owner>clank-downloads@google.com</owner>
   <summary>
@@ -1198,7 +1231,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Download.Start.ContentType" enum="DownloadContentType"
-    expires_after="2027-02-28">
+    expires_after="2027-05-02">
   <owner>shaktisahu@chromium.org</owner>
   <owner>drubery@chromium.org</owner>
   <summary>
@@ -1269,7 +1302,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Download.UserValidatedDangerousDownload.DownloadsPage"
-    enum="DownloadItem.DangerType" expires_after="2027-03-02">
+    enum="DownloadItem.DangerType" expires_after="2027-05-02">
   <owner>yawfrempong@google.com</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -1289,8 +1322,9 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Download.WarningData.ActionAdded" enum="DownloadWarningAction"
-    expires_after="2026-11-11">
+    expires_after="2027-05-11">
   <owner>xinghuilu@chromium.org</owner>
+  <owner>yawfrempong@google.com</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
     Records the warning action that is successfully added in warning action

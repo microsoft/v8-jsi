@@ -22,16 +22,6 @@ chromium-metrics-reviews@google.com.
 
 <histograms>
 
-<variants name="DetachedResourceRequestFinalStatus">
-  <variant name="Failure" summary="Failed detached request"/>
-  <variant name="Success" summary="Successful detached request"/>
-</variants>
-
-<variants name="DetachedResourceRequestSource">
-  <variant name="" summary=""/>
-  <variant name=".FromAga" summary="Requests originating from AGA"/>
-</variants>
-
 <variants name="IntentToFirstCommitZoom">
   <variant name=".ZoomedIn"
       summary="Zoomed in view: shorter range, more buckets.">
@@ -117,7 +107,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="CustomTabs.AdaptiveToolbarButton.Shown"
-    enum="AdaptiveToolbarButtonVariant" expires_after="2027-02-07">
+    enum="AdaptiveToolbarButtonVariant" expires_after="2027-04-11">
   <owner>jinsukkiim@google.com</owner>
   <owner>clank-app-team@google.com</owner>
   <summary>
@@ -175,23 +165,6 @@ chromium-metrics-reviews@google.com.
   </summary>
 </histogram>
 
-<histogram name="CustomTabs.Branding.AppIdType"
-    enum="CustomTabsBrandingAppIdType" expires_after="2025-07-06">
-  <owner>jinsukkim@chromium.org</owner>
-  <owner>chrome-connective-tissue@google.com</owner>
-  <summary>
-    For every CCT launch, Chrome will start an async task in the background
-    checking the last time branding is shown for the client app. Each client app
-    is identified with a unique string. It was initially (and preferably) its
-    package name but is extended to be of any text string from the intent's
-    referrer if the package name is unavailable. An empty string is regarded as
-    invalid id.
-
-    Record the type of the id for a given CCT when the async task is finished.
-    Record for Android CCT only.
-  </summary>
-</histogram>
-
 <histogram name="CustomTabs.ClientAppId" enum="ClientAppId"
     expires_after="2027-04-04">
   <owner>yusufo@chromium.org</owner>
@@ -225,7 +198,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="CustomTabs.CloseCause" enum="CustomTabsCloseCause"
-    expires_after="2026-11-29">
+    expires_after="2027-11-29">
   <owner>jinsukkim@chromium.org</owner>
   <owner>twellington@chromium.org</owner>
   <owner>cct-team@google.com</owner>
@@ -261,7 +234,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="CustomTabs.DetachedResourceRequest.FinalStatus"
-    enum="NetErrorCodes" expires_after="2027-02-21">
+    enum="NetErrorCodes" expires_after="2027-04-25">
   <owner>lizeb@chromium.org</owner>
   <owner>cct-team@google.com</owner>
   <summary>
@@ -269,19 +242,6 @@ chromium-metrics-reviews@google.com.
     Recorded once per detached resource request. Android only. Starting with M84
     this is is also recorded for webapps/WebAPKs. Filter the platform for just
     CCT/TWA data.
-  </summary>
-</histogram>
-
-<histogram
-    name="CustomTabs.DetachedResourceRequest.RedirectsCount.{DetachedResourceRequestFinalStatus}{DetachedResourceRequestSource}"
-    units="redirects" expires_after="2024-03-17">
-  <owner>lizeb@chromium.org</owner>
-  <owner>cct-team@google.com</owner>
-  <summary>
-    Number of redirects followed by a detached resource request until success or
-    failure. Android only. Starting with M84 this is is also recorded for
-    webapps/WebAPKs. Filter the platform for just CCT/TWA data.
-    {DetachedResourceRequestFinalStatus} {DetachedResourceRequestSource}
   </summary>
 </histogram>
 
@@ -296,18 +256,6 @@ chromium-metrics-reviews@google.com.
     single large list of features and their percentage usage (one or more times
     per session) right in the UMA timeline. Recorded during a CCT Session.
     Android only.
-  </summary>
-</histogram>
-
-<histogram name="CustomTabs.GoogleBottomBar.Button.Clicked"
-    enum="GoogleBottomBarButtonEvent" expires_after="2025-05-16">
-  <owner>tivi@google.com</owner>
-  <owner>chrome-connective-tissue@google.com</owner>
-  <summary>
-    Recorded only on Android. Records clicks on GoogleBottomBar buttons in the
-    GoogleBottomBar. Logged when a button is clicked in the GoogleBottomBar
-    (when the GoogleBottomBar feature is enabled and visible at the bottom of
-    the CCT).
   </summary>
 </histogram>
 
@@ -407,7 +355,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="CustomTabs.IncognitoCctCallerId" enum="IncognitoCCTCallerId"
-    expires_after="2026-12-05">
+    expires_after="2027-06-05">
   <owner>yawfrempong@google.com</owner>
   <owner>chrome-incognito@google.com</owner>
   <owner>cct-team@google.com</owner>
@@ -457,17 +405,6 @@ chromium-metrics-reviews@google.com.
     Emitted when the the user clicks the minimize button and we request to be
     put in picture-in-picture from the framework. Records true if it was
     successful; false if there was an exception thrown. Android only.
-  </summary>
-</histogram>
-
-<histogram name="CustomTabs.MinimizedFeatureAvailability"
-    enum="CustomTabsMinimizedFeatureAvailability" expires_after="2025-08-24">
-  <owner>sinansahin@google.com</owner>
-  <owner>chrome-connective-tissue@google.com</owner>
-  <summary>
-    Minimized Custom Tab feature availability. Recorded during startup in
-    #onFinishNativeInitialization() when the availability is first checked to
-    initialize the feature. Android only.
   </summary>
 </histogram>
 
@@ -538,7 +475,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="CustomTabs.PageContent.Eligibility"
-    enum="CustomTabsPageContentEligibility" expires_after="2027-02-14">
+    enum="CustomTabsPageContentEligibility" expires_after="2027-04-18">
   <owner>jinsukkim@google.com</owner>
   <owner>tivi@google.com</owner>
   <owner>chrome-connective-tissue@google.com</owner>
@@ -550,7 +487,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="CustomTabs.PageContent.Outcome"
-    enum="CustomTabsPageContentExtractionResult" expires_after="2027-02-14">
+    enum="CustomTabsPageContentExtractionResult" expires_after="2027-04-18">
   <owner>jinsukkim@google.com</owner>
   <owner>tivi@google.com</owner>
   <owner>chrome-connective-tissue@google.com</owner>
@@ -562,7 +499,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="CustomTabs.PageContent.RequestedTypes"
-    enum="CustomTabsPageContentRequestedType" expires_after="2027-02-14">
+    enum="CustomTabsPageContentRequestedType" expires_after="2027-04-18">
   <owner>jinsukkim@google.com</owner>
   <owner>tivi@google.com</owner>
   <owner>chrome-connective-tissue@google.com</owner>
@@ -570,18 +507,6 @@ chromium-metrics-reviews@google.com.
     Records each content type (APC, Screenshot, or File) requested inside the
     custom bottom bar view click map from Embedder. Android only. Logged once
     per button click.
-  </summary>
-</histogram>
-
-<histogram name="CustomTabs.PageInsights.Event" enum="PageInsightsEvent"
-    expires_after="2024-12-08">
-  <owner>jinsukkim@chromium.org</owner>
-  <owner>chrome-connective-tissue@google.com</owner>
-  <summary>
-    Recorded only on Android. Holds the interaction that the user has with Page
-    Insights BottomSheet, such as invoking PIH manually or by being auto
-    triggered, the bottom sheet's states and when it is dismissed, and
-    interactions with xSurface views.
   </summary>
 </histogram>
 
@@ -673,7 +598,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="CustomTabs.ResetTimeout.Outcome"
-    enum="CustomTabsResetTimeoutOutcome" expires_after="2027-02-28">
+    enum="CustomTabsResetTimeoutOutcome" expires_after="2027-05-02">
   <owner>tivi@google.com</owner>
   <owner>chrome-connective-tissue@google.com</owner>
   <summary>
@@ -732,7 +657,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="CustomTabs.SpareRenderer" enum="Boolean"
-    expires_after="2026-11-15">
+    expires_after="2027-11-15">
   <owner>adelm@google.com</owner>
   <owner>chrome-connective-tissue@google.com</owner>
   <summary>
@@ -803,7 +728,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="CustomTabs.Startup.TimeToLargestContentfulPaint2.{suffix}"
-    units="ms" expires_after="2027-02-07">
+    units="ms" expires_after="2027-04-11">
   <owner>mthiesse@chromium.org</owner>
   <owner>chrome-connective-tissue@google.com</owner>
   <summary>

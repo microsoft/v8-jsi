@@ -26,6 +26,8 @@ chromium-metrics-reviews@google.com.
 
 <enums>
 
+<!-- LINT.IfChange(AndroidDownloadWarningBypassDialogEvent) -->
+
 <enum name="AndroidDownloadWarningBypassDialogEvent">
   <int value="0" label="Dialog shown"/>
   <int value="1" label="User validated download"/>
@@ -33,10 +35,7 @@ chromium-metrics-reviews@google.com.
   <int value="3" label="Dialog dismissed"/>
 </enum>
 
-<enum name="BooleanOpenFromDuplicates">
-  <int value="0" label="Created New file"/>
-  <int value="1" label="Opened existing duplicate"/>
-</enum>
+<!-- LINT.ThenChange(//chrome/browser/download/android/java/src/org/chromium/chrome/browser/download/dialogs/DownloadWarningBypassDialog.java:DownloadWarningBypassDialogEvent) -->
 
 <enum name="BooleanOpenInline">
   <int value="0" label="Open in external app"/>
@@ -58,6 +57,8 @@ chromium-metrics-reviews@google.com.
   <int value="6" label="Initiated by Extension"/>
 </enum>
 
+<!-- LINT.IfChange(DangerousDownloadDialogEvent) -->
+
 <enum name="DangerousDownloadDialogEvent">
   <int value="0" label="dialog shown"/>
   <int value="1" label="Dialog confirmed"/>
@@ -65,6 +66,8 @@ chromium-metrics-reviews@google.com.
   <int value="3" label="Dialog dismissed"/>
   <int value="4" label="Dialog dismissed by native"/>
 </enum>
+
+<!-- LINT.ThenChange(//chrome/browser/download/android/java/src/org/chromium/chrome/browser/download/dialogs/DangerousDownloadDialog.java:DangerousDownloadDialogEvent) -->
 
 <enum name="Download.DragInfo">
   <int value="0" label="DRAG_STARTED"/>
@@ -137,10 +140,14 @@ chromium-metrics-reviews@google.com.
   <int value="6" label="NOT_ADDED_DOWNLOAD_NOT_DANGEROUS"/>
 </enum>
 
+<!-- LINT.IfChange(DownloadAndroidResumedFromNotificationEvent) -->
+
 <enum name="DownloadAndroidResumedFromNotificationEvent">
   <int value="0" label="Triggered"/>
   <int value="1" label="Propagated"/>
 </enum>
+
+<!-- LINT.ThenChange(//chrome/android/java/src/org/chromium/chrome/browser/download/DownloadBroadcastManagerImpl.java:ResumedFromNotificationEvent) -->
 
 <enum name="DownloadAppleWalletOrderFileUI">
   <int value="0" label="Warning alert is presented"/>
@@ -197,7 +204,10 @@ chromium-metrics-reviews@google.com.
   <int value="3" label="Mixed content"/>
   <int value="4" label="Failed path reservation"/>
   <int value="5" label="Empty local path"/>
+  <int value="6" label="Blocked by supervised user URL filter"/>
 </enum>
+
+<!-- LINT.IfChange(DownloadCommand) -->
 
 <enum name="DownloadCommand">
   <int value="0" label="Show in folder"/>
@@ -221,7 +231,12 @@ chromium-metrics-reviews@google.com.
   <int value="18" label="Retry"/>
   <int value="19" label="Cancel deep scan"/>
   <int value="20" label="Bypass deep scanning and open"/>
+  <int value="21" label="Open with media app"/>
+  <int value="22" label="Edit with media app"/>
+  <int value="23" label="Open with"/>
 </enum>
+
+<!-- LINT.ThenChange(//chrome/browser/download/download_commands.h:DownloadCommand) -->
 
 <enum name="DownloadContentType">
   <int value="0" label="UNRECOGNIZED"/>
@@ -564,6 +579,8 @@ chromium-metrics-reviews@google.com.
   <int value="34" label="Review enabled (obsolete)"/>
   <int value="35" label="Review clicked (obsolete)"/>
   <int value="36" label="Should never be logged"/>
+  <int value="37" label="Open with enabled"/>
+  <int value="38" label="Open with clicked"/>
 </enum>
 
 <enum name="DownloadVideoType">
@@ -647,12 +664,18 @@ chromium-metrics-reviews@google.com.
   <int value="9" label="Timeout and failed"/>
 </enum>
 
+<!-- LINT.IfChange(NotificationAttachEvent) -->
+
 <enum name="NotificationAttachEvent">
   <int value="0" label="Attached on job start"/>
   <int value="1" label="Attached after job start"/>
   <int value="2" label="Never attached before job complete"/>
   <int value="3" label="Resumption job started"/>
 </enum>
+
+<!-- LINT.ThenChange(//chrome/android/java/src/org/chromium/chrome/browser/download/DownloadUserInitiatedTaskManager.java:NotificationAttachEvent) -->
+
+<!-- LINT.IfChange(OpenDownloadWithExternalAppsSource) -->
 
 <enum name="OpenDownloadWithExternalAppsSource">
   <int value="0" label="Open file"/>
@@ -661,12 +684,18 @@ chromium-metrics-reviews@google.com.
   <int value="3" label="Download home menu"/>
 </enum>
 
+<!-- LINT.ThenChange(//chrome/android/java/src/org/chromium/chrome/browser/download/DownloadMetrics.java:OpenWithExternalAppsSource) -->
+
+<!-- LINT.IfChange(PolicyWarningDialogEvent) -->
+
 <enum name="PolicyWarningDialogEvent">
   <int value="0" label="dialog shown"/>
   <int value="1" label="Dialog confirmed"/>
   <int value="2" label="Dialog canceled"/>
   <int value="3" label="Dialog dismissed"/>
 </enum>
+
+<!-- LINT.ThenChange(//chrome/browser/download/android/java/src/org/chromium/chrome/browser/download/dialogs/PolicyWarningDownloadDialog.java:PolicyWarningDownloadDialogEvent) -->
 
 <enum name="PresentAddPassesDialogResult">
   <summary>

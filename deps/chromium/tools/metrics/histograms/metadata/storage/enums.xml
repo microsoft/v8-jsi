@@ -36,25 +36,6 @@ chromium-metrics-reviews@google.com.
 
 <!-- LINT.ThenChange(//net/cookies/cookie_util.h:ActivateStorageAccessLoadOutcome) -->
 
-<!-- LINT.IfChange(AdProtoDecompressionOutcome) -->
-
-<enum name="AdProtoDecompressionOutcome">
-  <int value="0" label="Success"/>
-  <int value="1" label="Failure"/>
-</enum>
-
-<!-- LINT.ThenChange(//content/browser/interest_group/interest_group_storage.cc:AdProtoDecompressionOutcome) -->
-
-<!-- LINT.IfChange(BlobSideDataAccessType) -->
-
-<enum name="BlobSideDataAccessType">
-  <int value="0" label="Blob URL loaded without side data"/>
-  <int value="1" label="Blob URL loaded with side data"/>
-  <int value="2" label="CacheStorage side data read"/>
-</enum>
-
-<!-- LINT.ThenChange(//storage/browser/blob/blob_side_data_access_type.h:BlobSideDataAccessType) -->
-
 <!-- LINT.IfChange(BlobUuidAccess) -->
 
 <enum name="BlobUuidAccess">
@@ -418,91 +399,25 @@ chromium-metrics-reviews@google.com.
 
 <!-- LINT.ThenChange(//content/browser/indexed_db/status.h:Type) -->
 
-<!-- LINT.IfChange(InterestGroupStorageInitializationResult) -->
+<!-- LINT.IfChange(InMemoryFileRegistryFindResult) -->
 
-<enum name="InterestGroupStorageInitializationResult">
-  <int value="0" label="SuccessAlreadyCurrent"/>
-  <int value="1" label="SuccessUpgraded"/>
-  <int value="2" label="SuccessCreateSchema"/>
-  <int value="3" label="SuccessCreateSchemaAfterIncompatibleRaze"/>
-  <int value="4" label="SuccessCreateSchemaAfterNoMetaTableRaze"/>
-  <int value="5" label="FailedCreateInMemory"/>
-  <int value="6" label="FailedCreateDirectory"/>
-  <int value="7" label="FailedCreateFile"/>
-  <int value="8" label="FailedToRazeIncompatible"/>
-  <int value="9" label="FailedToRazeNoMetaTable"/>
-  <int value="10" label="FailedMetaTableInit"/>
-  <int value="11" label="FailedCreateSchema"/>
-  <int value="12" label="FailedCreateSchemaAfterIncompatibleRaze"/>
-  <int value="13" label="FailedCreateSchemaAfterNoMetaTableRaze"/>
-  <int value="14" label="FailedUpgradeDB"/>
+<enum name="InMemoryFileRegistryFindResult">
+  <int value="0" label="Found"/>
+  <int value="1" label="Not found"/>
+  <int value="2" label="Evicted under memory pressure"/>
 </enum>
 
-<!-- LINT.ThenChange(//content/browser/interest_group/interest_group_storage.cc:InterestGroupStorageInitializationResult) -->
+<!-- LINT.ThenChange(//storage/browser/file_system/in_memory_file_registry.h:InMemoryFileRegistryFindResult) -->
 
-<!-- LINT.IfChange(InterestGroupStorageJSONDeserializationResult) -->
+<!-- LINT.IfChange(InMemoryFileRegistryRegisterResult) -->
 
-<enum name="InterestGroupStorageJSONDeserializationResult">
-  <int value="0" label="Succeeded"/>
-  <int value="1" label="Failed"/>
+<enum name="InMemoryFileRegistryRegisterResult">
+  <int value="0" label="Success"/>
+  <int value="1" label="Exceeds memory limit"/>
+  <int value="2" label="File system registration failed"/>
 </enum>
 
-<!-- LINT.ThenChange(//content/browser/interest_group/interest_group_storage.cc:InterestGroupStorageJSONDeserializationResult) -->
-
-<!-- LINT.IfChange(InterestGroupStorageJSONSerializationResult) -->
-
-<enum name="InterestGroupStorageJSONSerializationResult">
-  <int value="0" label="Succeeded"/>
-  <int value="1" label="Failed"/>
-</enum>
-
-<!-- LINT.ThenChange(//content/browser/interest_group/interest_group_storage.cc:InterestGroupStorageJSONSerializationResult) -->
-
-<!-- LINT.IfChange(InterestGroupStorageProtoDeserializationResult) -->
-
-<enum name="InterestGroupStorageProtoDeserializationResult">
-  <int value="0" label="Succeeded"/>
-  <int value="1" label="Failed"/>
-</enum>
-
-<!-- LINT.ThenChange(//content/browser/interest_group/interest_group_storage.cc:InterestGroupStorageProtoDeserializationResult) -->
-
-<!-- LINT.IfChange(InterestGroupStorageProtoSerializationResult) -->
-
-<enum name="InterestGroupStorageProtoSerializationResult">
-  <int value="0" label="Succeeded"/>
-  <int value="1" label="Failed"/>
-</enum>
-
-<!-- LINT.ThenChange(//content/browser/interest_group/interest_group_storage.cc:InterestGroupStorageProtoSerializationResult) -->
-
-<!-- LINT.IfChange(InterestGroupStorageVacuumResult) -->
-
-<enum name="InterestGroupStorageVacuumResult">
-  <int value="0" label="Succeeded"/>
-  <int value="1" label="Failed"/>
-</enum>
-
-<!-- LINT.ThenChange(//content/browser/interest_group/interest_group_storage.cc:InterestGroupStorageVacuumResult) -->
-
-<enum name="RequestStorageResult">
-  <int value="0" label="Approved due to existing storage access"/>
-  <int value="1" label="Approved with new grant"/>
-  <int value="2" label="Rejected with missing user gesture"/>
-  <int value="3" label="Rejected due to missing origin"/>
-  <int value="4" label="Rejected due to opaque origin"/>
-  <int value="5" label="Rejected due to existing denial"/>
-  <int value="6" label="Rejected due to missing sandbox token"/>
-  <int value="7" label="Rejected due to denied prompt"/>
-  <int value="8"
-      label="Rejected due to a call being made from an invalid context"/>
-  <int value="9" label="Rejected due to insecure context"/>
-  <int value="10" label="Approved due to being called from top-level frame"/>
-  <int value="11" label="Rejected due to credentialless iframe"/>
-  <int value="12" label="Approved with a new or existing grant"/>
-  <int value="13" label="Rejected due to fenced frame"/>
-  <int value="14" label="Rejected due to invalid origin"/>
-</enum>
+<!-- LINT.ThenChange(//storage/browser/file_system/in_memory_file_registry.h:InMemoryFileRegistryRegisterResult) -->
 
 <enum name="SqliteResultCode">
   <summary>
@@ -681,22 +596,6 @@ chromium-metrics-reviews@google.com.
   <int value="0" label="Not provided"/>
   <int value="1" label="Not persisted"/>
   <int value="2" label="Persisted"/>
-</enum>
-
-<enum name="TopLevelStorageAccessRequestOutcome">
-  <summary>
-    Possible outcomes of a Top-Level Storage Access API permission request.
-  </summary>
-  <int value="0" label="Granted by First-Party Set"/>
-  <int value="1" label="(Obsolete) Granted by implicit grant allowance"/>
-  <int value="2" label="(Obsolete) Granted by user"/>
-  <int value="3" label="Denied by First-Party Set"/>
-  <int value="4" label="(Obsolete) Denied by user"/>
-  <int value="5"
-      label="Denied by missing prerequisite (user gesture, feature enabled)"/>
-  <int value="6" label="(Obsolete) Dismissed by user"/>
-  <int value="7" label="(Obsolete) Reused previous decision (made by user)"/>
-  <int value="8" label="Access was denied through cookie settings"/>
 </enum>
 
 </enums>

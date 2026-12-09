@@ -43,10 +43,12 @@ chromium-metrics-reviews@google.com.
 
 <variants name="HasCriticalActions">
   <variant name="WithCriticalActions"
-      summary="results were non-empty and critical actions were queried from
-               the database"/>
+      summary="results contained local visits and critical actions were
+               queried from the database"/>
   <variant name="WithoutCriticalActions"
-      summary="results were empty or the critical actions feature is disabled"/>
+      summary="critical actions were not queried (no local visits in results,
+               service unavailable for the profile, or the critical actions
+               feature is disabled)"/>
 </variants>
 
 <variants name="PassagePriority">
@@ -126,16 +128,38 @@ chromium-metrics-reviews@google.com.
     units="visits" expires_after="2027-04-04">
   <owner>zalmashni@google.com</owner>
   <owner>rainhard@chromium.org</owner>
+  <owner>azamatmz@google.com</owner>
   <component>1456716</component>
   <summary>
     Recorded whenever history data is queried for display on chrome://history
     (i.e. when the page is opened, when the user scrolls to the bottom of the
     available list, and when the user changes the search terms). Records the
-    number of duplicate visits removed from each query on the client side. If
-    kBrowsingHistorySimilarVisitsGrouping experimentis enabled, duplicate visits
-    are those that have the same host and title whithin the same day. If the
-    experiment is disabled, duplicate visits are those that have the same URL
-    whithin the same day.
+    number of visits merged into other entries, counted in C++ after the
+    database query. Visits are merged if they have the same URL (and app, on
+    Android) on the same day, or the same host and title (and app, on Android)
+    if kBrowsingHistorySimilarVisitsGrouping is enabled. Actor and user visits
+    are not merged together (except on iOS). Unlike
+    History.BrowsingHistoryResult.DuplicateVisitsCount2, the query removes some
+    duplicates in the database (QueryOptions::REMOVE_*), and those are not
+    counted. Recorded on Android and iOS only since M159; see
+    History.BrowsingHistoryResult.DuplicateVisitsCount2 for Desktop.
+  </summary>
+</histogram>
+
+<histogram name="History.BrowsingHistoryResult.DuplicateVisitsCount2"
+    units="visits" expires_after="2027-04-04">
+  <owner>zalmashni@google.com</owner>
+  <owner>rainhard@chromium.org</owner>
+  <owner>azamatmz@google.com</owner>
+  <component>1456716</component>
+  <summary>
+    Recorded on Desktop each time BrowsingHistoryService returns a batch of
+    results to chrome://history (on open, when scrolling to the end of the list
+    or when the list doesn't fill the window, or on a new search). Records the
+    number of visits merged into other entries, counted in C++ after the
+    database query. Visits are merged if they have the same URL on the same day,
+    or the same host and title if kBrowsingHistorySimilarVisitsGrouping is
+    enabled. Actor and user visits are not merged together.
   </summary>
 </histogram>
 
@@ -162,7 +186,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="History.ClearBrowsingData.Duration.ChromeTask.{Task}"
-    units="ms" expires_after="2027-02-07">
+    units="ms" expires_after="2027-04-11">
   <owner>dullweber@chromium.org</owner>
   <owner>msramek@chromium.org</owner>
   <component>1456716</component>
@@ -289,7 +313,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="History.ClearBrowsingData.Duration.Task.{Task}" units="ms"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>dullweber@chromium.org</owner>
   <owner>msramek@chromium.org</owner>
   <component>1456716</component>
@@ -313,7 +337,6 @@ chromium-metrics-reviews@google.com.
     <variant name="PrerenderCache" summary="PrerenderCache"/>
     <variant name="ReportingCache" summary="ReportingCache"/>
     <variant name="SharedDictionary" summary="SharedDictionary"/>
-    <variant name="SharedStorage" summary="SharedStorage"/>
     <variant name="StoragePartition" summary="StoragePartition"/>
     <variant name="Synchronous" summary="Synchronous"/>
     <variant name="TrustTokens" summary="TrustTokens"/>
@@ -1409,7 +1432,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="History.DomainCount28Day_V3" units="domains"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>mpearson@chromium.org</owner>
   <owner>mjzhang@chromium.org</owner>
   <owner>chrome-analysis-team@google.com</owner>
@@ -1450,7 +1473,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="History.DomainCount28Day_V4" units="domains"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>mpearson@chromium.org</owner>
   <owner>mjzhang@chromium.org</owner>
   <owner>chrome-analysis-team@google.com</owner>
@@ -1487,7 +1510,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="History.DomainCount7Day_V3" units="domains"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>mpearson@chromium.org</owner>
   <owner>mjzhang@chromium.org</owner>
   <owner>chrome-analysis-team@google.com</owner>
@@ -1528,7 +1551,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="History.DomainCount7Day_V4" units="domains"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>mpearson@chromium.org</owner>
   <owner>mjzhang@chromium.org</owner>
   <owner>chrome-analysis-team@google.com</owner>
@@ -1564,166 +1587,6 @@ chromium-metrics-reviews@google.com.
   </summary>
 </histogram>
 
-<histogram name="History.Embeddings.ComputeAnswerStatus"
-    enum="ComputeAnswerStatus" expires_after="2027-07-19">
-  <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
-  <summary>
-    The status returned by the answerer after calling ComputeAnswer.
-
-    ComputeAnswer is called once for each query as it is entered in a
-    history_embeddings UI (history page, side panel). This is not once per
-    keystroke due to debouncing logic and other constraints on query acceptance
-    (minimum length, number of terms, etc.) but is still frequent enough that
-    cancellation is common and expected.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.ComputeAnswerTime{ComputeAnswerStatus}"
-    units="ms" expires_after="2027-07-19">
-  <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
-  <summary>
-    The time the HistoryEmbeddingsService waited to receive a response from the
-    answerer after calling ComputeAnswer.
-
-    ComputeAnswer is called once for each query as it is entered in a
-    history_embeddings UI (history page, side panel). This is not once per
-    keystroke due to debouncing logic and other constraints on query acceptance
-    (minimum length, number of terms, etc.) but is still frequent enough that
-    cancellation is common and expected.
-  </summary>
-  <token key="ComputeAnswerStatus">
-    <variant name="" summary="Any status, unsliced"/>
-    <variant name=".ExecutionCancelled" summary="ExecutionCancelled"/>
-    <variant name=".ExecutionFailure" summary="ExecutionFailure"/>
-    <variant name=".Filtered" summary="Filtered"/>
-    <variant name=".Loading" summary="Loading"/>
-    <variant name=".ModelUnavailable" summary="ModelUnavailable"/>
-    <variant name=".Success" summary="Success"/>
-    <variant name=".Unanswerable" summary="Unanswerable"/>
-  </token>
-</histogram>
-
-<histogram name="History.Embeddings.DatabaseAsCacheAccessTime.StorageRead"
-    units="ms" expires_after="2027-07-19">
-  <owner>orinj@chromium.org</owner>
-  <owner>sophiechang@chromium.org</owner>
-  <summary>
-    The time spent on the Storage sequence to read existing passages and
-    embeddings from the database so it can be used as a cache to avoid
-    re-embedding identical passages from the same URL. Logged each time page
-    passages are retrieved. (This metric includes SQL query time only; no
-    waits.)
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.DatabaseInitialized" enum="Boolean"
-    expires_after="2027-07-19">
-  <owner>orinj@chromium.org</owner>
-  <owner>sophiechang@chromium.org</owner>
-  <summary>
-    When the HistoryEmbeddings database is opened, this histogram is logged to
-    indicate whether initialization succeeded.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.DatabaseIterationSkippedEmbeddings"
-    units="rows" expires_after="2027-07-19">
-  <owner>orinj@chromium.org</owner>
-  <owner>manukh@chromium.org</owner>
-  <summary>
-    Number of database statement iteration rows skipped due to embeddings data
-    load failure. If a row is skipped, only one counter is incremented to
-    reflect the reason; the check order is: passages, embeddings, mismatches.
-    Logged once for each full iteration, which happens when the database is
-    queried; this may include a time range or not, and may exhaust all rows or
-    stop early if a new query is initiated.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.DatabaseIterationSkippedMismatches"
-    units="rows" expires_after="2027-07-19">
-  <owner>orinj@chromium.org</owner>
-  <owner>manukh@chromium.org</owner>
-  <summary>
-    Number of database statement iteration rows skipped due to embeddings count
-    mismatching passages count. If a row is skipped, only one counter is
-    incremented to reflect the reason; the check order is: passages, embeddings,
-    mismatches. Logged once for each full iteration, which happens when the
-    database is queried; this may include a time range or not, and may exhaust
-    all rows or stop early if a new query is initiated.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.DatabaseIterationSkippedPassages"
-    units="rows" expires_after="2027-07-19">
-  <owner>orinj@chromium.org</owner>
-  <owner>manukh@chromium.org</owner>
-  <summary>
-    Number of database statement iteration rows skipped due to passages data
-    load failure. If a row is skipped, only one counter is incremented to
-    reflect the reason; the check order is: passages, embeddings, mismatches.
-    Logged once for each full iteration, which happens when the database is
-    queried; this may include a time range or not, and may exhaust all rows or
-    stop early if a new query is initiated.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.DatabaseIterationYielded" units="rows"
-    expires_after="2027-07-19">
-  <owner>orinj@chromium.org</owner>
-  <owner>manukh@chromium.org</owner>
-  <summary>
-    Number of database statement iteration rows yielded with valid data. Logged
-    once for each full iteration, which happens when the database is queried;
-    this may include a time range or not, and may exhaust all rows or stop early
-    if a new query is initiated.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.DatabaseStoredAsciiPassages"
-    units="passages" expires_after="2027-07-19">
-  <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
-  <summary>
-    Number of passages that contained only ASCII characters when passages are
-    stored to the database. Logged each time passages are successfully inserted
-    or replaced in the database. This happens for each page visit when the tab
-    is kept open for several seconds after all tabs finish loading. See also the
-    related metrics History.Embeddings.DatabaseStoredNonAsciiPassages and
-    History.Embeddings.DatabaseStoredNonAsciiPassageRatio.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.DatabaseStoredNonAsciiPassageRatio"
-    units="%" expires_after="2027-07-19">
-  <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
-  <summary>
-    Percentage of passages that contain non-ASCII characters when passages are
-    stored to the database. Logged each time passages are successfully inserted
-    or replaced in the database. This happens for each page visit when the tab
-    is kept open for several seconds after all tabs finish loading. See also the
-    related metrics History.Embeddings.DatabaseStoredAsciiPassages and
-    History.Embeddings.DatabaseStoredNonAsciiPassages.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.DatabaseStoredNonAsciiPassages"
-    units="passages" expires_after="2027-07-19">
-  <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
-  <summary>
-    Number of passages that contained any non-ASCII characters when passages are
-    stored to the database. Logged each time passages are successfully inserted
-    or replaced in the database. This happens for each page visit when the tab
-    is kept open for several seconds after all tabs finish loading. See also the
-    related metrics History.Embeddings.DatabaseStoredAsciiPassages and
-    History.Embeddings.DatabaseStoredNonAsciiPassageRatio.
-  </summary>
-</histogram>
-
 <histogram name="History.Embeddings.Embedder.CacheHit" enum="Boolean"
     expires_after="2026-05-03">
   <owner>sophiechang@chromium.org</owner>
@@ -1753,7 +1616,7 @@ chromium-metrics-reviews@google.com.
   <owner>sophiechang@chromium.org</owner>
   <owner>zekunjiang@google.com</owner>
   <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
+  <owner>src/components/passage_embeddings/OWNERS</owner>
   <summary>
     History.Embeddings.Embedder.CpuUsage2, sliced by embedder running state.
     This histogram is recorded only if the embedder is not running at both the
@@ -1766,7 +1629,7 @@ chromium-metrics-reviews@google.com.
   <owner>sophiechang@chromium.org</owner>
   <owner>zekunjiang@google.com</owner>
   <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
+  <owner>src/components/passage_embeddings/OWNERS</owner>
   <summary>
     History.Embeddings.Embedder.CpuUsage2, sliced by embedder running state.
     This histogram is recorded only if the embedder is running at both the
@@ -1779,7 +1642,7 @@ chromium-metrics-reviews@google.com.
   <owner>sophiechang@chromium.org</owner>
   <owner>zekunjiang@google.com</owner>
   <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
+  <owner>src/components/passage_embeddings/OWNERS</owner>
   <summary>
     History.Embeddings.Embedder.CpuUsage2, sliced by embedder running state.
     This histogram is recorded only if the embedder is running at either the
@@ -1788,7 +1651,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="History.Embeddings.Embedder.EmbeddingsGenerationSucceeded"
-    enum="Boolean" expires_after="2027-02-14">
+    enum="Boolean" expires_after="2027-04-18">
   <owner>sophiechang@chromium.org</owner>
   <owner>zekunjiang@google.com</owner>
   <summary>
@@ -1831,7 +1694,7 @@ chromium-metrics-reviews@google.com.
     expires_after="2027-07-19">
   <owner>wittman@chromium.org</owner>
   <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
+  <owner>src/components/passage_embeddings/OWNERS</owner>
   <summary>
     The time it took to launch the PassageEmbeddingsService. Logged each time
     the service is successfully launched.
@@ -1945,166 +1808,10 @@ chromium-metrics-reviews@google.com.
   </summary>
 </histogram>
 
-<histogram name="History.Embeddings.EmbeddingScoreSufficient" enum="Boolean"
-    expires_after="2027-07-19">
-  <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
-  <summary>
-    Whether a search result could be included in the final result set based on
-    its embedding score alone, without the word match boost from text search.
-    This is logged for each result that passes the threshold filter with its
-    total score including the word match boost, so it signals how helpful the
-    boost from text search is in yielding results that would not have been
-    included otherwise.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.NumMatchedUrlsVisible" units="counts"
-    expires_after="2026-02-28">
-  <owner>sophiechang@chromium.org</owner>
-  <owner>zekunjiang@google.com</owner>
-  <summary>
-    Number of URLs that matched the query and are allowed to be shown based on
-    the content visibility policy. Logged each time a query leveraging history
-    embeddings is performed.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.NumUrlsAddedByWordMatch" units="counts"
-    expires_after="2027-07-19">
-  <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
-  <summary>
-    Number of URLs that were added to a result set due to having a sufficient
-    word match score and an insufficient total score. Logged each time a query
-    leveraging history embeddings is performed.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.NumUrlsDiscardedForLowScore" units="counts"
-    expires_after="2027-07-19">
-  <owner>sophiechang@chromium.org</owner>
-  <owner>orinj@chromium.org</owner>
-  <summary>
-    Number of URLs that were found but discarded for insufficient score (i.e.
-    not reaching the configured search score threshold). Logged each time a
-    query leveraging history embeddings is performed.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.NumUrlsKeptByWordMatch" units="counts"
-    expires_after="2027-07-19">
-  <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
-  <summary>
-    Number of URLs that were kept in a result set due to having a sufficient
-    word match score and an insufficient total score, after capping to the
-    maximum count for presentation to the user. Logged each time a query
-    leveraging history embeddings is performed.
-
-    Note, this differs from History.Embeddings.NumUrlsAddedByWordMatch in that
-    it measures after capping. Comparing these two metrics can reveal how much
-    word matches are pushed off the list by first total score results.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.NumUrlsMatched" units="counts"
-    expires_after="2026-02-28">
-  <owner>sophiechang@chromium.org</owner>
-  <owner>zekunjiang@google.com</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
-  <summary>
-    Number of URLs that matched the query. Logged each time a query leveraging
-    history embeddings is performed.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.Passages.ExtractionTime" units="ms"
-    expires_after="2027-07-19">
-  <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
-  <summary>
-    Round trip request and response time for a single passage extraction. The
-    clock starts just before the browser requests passages from a renderer, and
-    stops just after results are received. Logged each time passages are
-    successfully retrieved from a RenderFrameHost.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.Passages.PassageCount" units="passages"
-    expires_after="2027-07-19">
-  <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
-  <summary>
-    Number of passages retrieved from a single page passage extraction. Logged
-    each time passages are retrieved from a RenderFrameHost.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.Passages.TitleInserted" enum="Boolean"
-    expires_after="2027-07-19">
-  <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
-  <summary>
-    Whether a dedicated web contents title passage was inserted at the beginning
-    of the extracted passages vector. Logged each time passages are extracted.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.Passages.TotalTextSize" units="bytes"
-    expires_after="2027-07-19">
-  <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
-  <summary>
-    The sum of passage text sizes for all passages retrieved from an extraction.
-    Logged each time passages are retrieved from a RenderFrameHost.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.Quality.LogEntryPrepared" enum="Boolean"
-    expires_after="2027-07-19">
-  <owner>orinj@chromium.org</owner>
-  <owner>manukh@chromium.org</owner>
-  <summary>
-    Whether a quality log entry was prepared when a history embeddings result
-    was selected while quality logging was enabled.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.QueryAnswerable" enum="Boolean"
-    expires_after="2027-07-19">
-  <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
-  <summary>
-    Indicates query was answerable and passed to answerer. Logged each time a
-    query could be passed to the answerer, i.e. when search is complete and top
-    passages are ready to provide the context.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.QueryEmbeddingSucceeded" enum="Boolean"
-    expires_after="2026-02-28">
-  <owner>sophiechang@chromium.org</owner>
-  <owner>zekunjiang@google.com</owner>
-  <summary>
-    Whether the attempt to compute the query embedding succeeded. Logged each
-    time an embedding was requested for a query.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.QueryFiltered"
-    enum="EmbeddingsQueryFiltered" expires_after="2027-07-19">
-  <owner>orinj@chromium.org</owner>
-  <owner>robertogden@chromium.org</owner>
-  <summary>
-    Indicates query filter status every time a query is checked for filtering.
-  </summary>
-</histogram>
-
 <histogram name="History.Embeddings.ScheduledJobCount" units="jobs"
     expires_after="2027-07-19">
   <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
+  <owner>src/components/passage_embeddings/OWNERS</owner>
   <summary>
     Number of jobs (groups of passages) that were already scheduled by the
     SchedulingEmbedder at the moment a new job is enqueued.
@@ -2114,7 +1821,7 @@ chromium-metrics-reviews@google.com.
 <histogram name="History.Embeddings.ScheduledJobDuration{PassagePriority}"
     units="ms" expires_after="2027-07-19">
   <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
+  <owner>src/components/passage_embeddings/OWNERS</owner>
   <summary>
     The number of milliseconds that a job existed in the SchedulingEmbedder job
     queue. Logged when a job is successfully completed by having all its
@@ -2124,9 +1831,9 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="History.Embeddings.ScheduledJobStatus{PassagePriority}"
-    enum="ComputeEmbeddingsStatus" expires_after="2026-12-06">
+    enum="ComputeEmbeddingsStatus" expires_after="2027-01-24">
   <owner>mahmadi@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
+  <owner>src/components/passage_embeddings/OWNERS</owner>
   <summary>
     The status of a job when leaving the SchedulingEmbedder job queue. Logged
     when a job is successfully completed by having all its passages embedded, or
@@ -2138,120 +1845,10 @@ chromium-metrics-reviews@google.com.
 <histogram name="History.Embeddings.ScheduledPassageCount" units="passages"
     expires_after="2027-07-19">
   <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
+  <owner>src/components/passage_embeddings/OWNERS</owner>
   <summary>
     Number of passages that were already scheduled by the SchedulingEmbedder at
     the moment a new job is enqueued.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.Search.Completed" enum="Boolean"
-    expires_after="2027-07-19">
-  <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
-  <summary>
-    Whether the search completed without interruption. Logged each time a vector
-    database search is performed.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.Search.Duration" units="ms"
-    expires_after="2027-07-19">
-  <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
-  <summary>
-    The number of milliseconds spent searching. Logged each time a vector
-    database search is performed.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.Search.EmbeddingCount" units="embeddings"
-    expires_after="2027-07-19">
-  <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
-  <summary>
-    The number of embeddings searched. Logged each time a vector database search
-    is performed.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.Search.ModifiedNonAsciiPassageCount"
-    units="passages" expires_after="2027-07-19">
-  <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
-  <summary>
-    The number of passages that were modified by removing non-ASCII characters.
-    Note that this value is still useful even when the passage text itself is
-    not used in the search (word match boosting is optimized for speed) because
-    passages counted by this metric also indicate embeddings that were
-    calculated from modified source passages. Logged each time a vector database
-    search is performed.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.Search.PassageScanningTime" units="ms"
-    expires_after="2027-07-19">
-  <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
-  <summary>
-    The number of milliseconds spent on the passage scanning portion of the
-    search, i.e. the text search required to compute word match score boost.
-    Includes scoring for embeddings and word match boost scoring from text
-    search. Logged each time a vector database search is performed.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.Search.ScoringTime" units="ms"
-    expires_after="2027-07-19">
-  <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
-  <summary>
-    The number of milliseconds spent on the scoring portion of the search.
-    Includes scoring for embeddings and word match boost scoring from text
-    search. Logged each time a vector database search is performed.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.Search.SkippedNonAsciiPassageCount"
-    units="passages" expires_after="2027-07-19">
-  <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
-  <summary>
-    The number of passages that had their embeddings scored zero during search
-    due to the source passage containing non-ASCII characters. Logged each time
-    a vector database search is performed.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.Search.TotalSearchTime" units="ms"
-    expires_after="2027-07-19">
-  <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
-  <summary>
-    The number of milliseconds spent on the core of the vector database search.
-    Logged each time a vector database search is performed.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.Search.UrlCount" units="urls"
-    expires_after="2027-07-19">
-  <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
-  <summary>
-    The number of URLs searched. Logged each time a vector database search is
-    performed.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.StaleComputedEmbeddings" units="counts"
-    expires_after="2027-07-19">
-  <owner>wittman@chromium.org</owner>
-  <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
-  <summary>
-    Number of embeddings that were computed for a tab that were stale by the
-    time the computation completed, because the tab navigated away from the page
-    in the mean time.
   </summary>
 </histogram>
 
@@ -2259,7 +1856,7 @@ chromium-metrics-reviews@google.com.
     expires_after="2027-07-19">
   <owner>wittman@chromium.org</owner>
   <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
+  <owner>src/components/passage_embeddings/OWNERS</owner>
   <summary>
     The time it took to compute embeddings for one service round trip. Logged
     each time the embeddings are successfully computed.
@@ -2270,7 +1867,7 @@ chromium-metrics-reviews@google.com.
     expires_after="2027-07-19">
   <owner>wittman@chromium.org</owner>
   <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
+  <owner>src/components/passage_embeddings/OWNERS</owner>
   <summary>
     The time it took to compute embeddings with a priority other than the
     priorities with specific histograms, for one service round trip. Logged each
@@ -2282,7 +1879,7 @@ chromium-metrics-reviews@google.com.
     expires_after="2027-07-19">
   <owner>wittman@chromium.org</owner>
   <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
+  <owner>src/components/passage_embeddings/OWNERS</owner>
   <summary>
     The time it took to compute embeddings with kPassive priority, for one
     service round trip. Logged each time the embeddings are successfully
@@ -2294,7 +1891,7 @@ chromium-metrics-reviews@google.com.
     expires_after="2027-07-19">
   <owner>wittman@chromium.org</owner>
   <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
+  <owner>src/components/passage_embeddings/OWNERS</owner>
   <summary>
     The time it took to compute embeddings with kUrgent priority, for one
     service round trip. Logged each time the embeddings are successfully
@@ -2306,41 +1903,11 @@ chromium-metrics-reviews@google.com.
     expires_after="2027-07-19">
   <owner>wittman@chromium.org</owner>
   <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
+  <owner>src/components/passage_embeddings/OWNERS</owner>
   <summary>
     The time it took to compute embeddings with kUserInitiated priority, for one
     service round trip. Logged each time the embeddings are successfully
     computed.
-  </summary>
-</histogram>
-
-<histogram name="History.Embeddings.UserActions{UiSurface}"
-    enum="EmbeddingsUserActions" expires_after="2027-07-19">
-  <owner>orinj@chromium.org</owner>
-  <owner>src/components/history_embeddings/OWNERS</owner>
-  <summary>
-    Tracks user actions related to History Embeddings in various bins within a
-    single histogram.
-
-    The first bucket of this histogram is logged for users with History
-    Embeddings disabled too, to provide a baseline, and to serve as a guardian
-    metric for the Embeddings experiments.
-  </summary>
-  <token key="UiSurface">
-    <variant name="" summary="Unsliced"/>
-    <variant name=".HistoryPage" summary="History page"/>
-    <variant name=".SidePanel" summary="Side panel"/>
-  </token>
-</histogram>
-
-<histogram name="History.Embeddings.VisibilityModelAvailableAtQuery"
-    enum="Boolean" expires_after="2026-02-28">
-  <owner>sophiechang@chromium.org</owner>
-  <owner>zekunjiang@google.com</owner>
-  <summary>
-    Whether the visibility model was available to determine whether the search
-    results should be shown to the user for a given query. Logged each time a
-    query leveraging history embeddings is performed.
   </summary>
 </histogram>
 
@@ -2408,7 +1975,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="History.ForeignVisitsTotal" units="visits"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>treib@chromium.org</owner>
   <component>1456716</component>
   <summary>
@@ -2419,7 +1986,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="History.HistoryPageView" enum="HistoryPageView"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>calamity@chromium.org</owner>
   <owner>src/chrome/browser/resources/history/OWNERS</owner>
   <component>1456716</component>
@@ -2446,7 +2013,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="History.InMemoryURLHistoryItems" units="items"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>mpearson@chromium.org</owner>
   <owner>chrome-omnibox-team@google.com</owner>
   <component>1456716</component>
@@ -2496,7 +2063,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="History.MonthlyHostCount" units="hosts"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>mpearson@chromium.org</owner>
   <owner>sky@chromium.org</owner>
   <component>1456716</component>
@@ -2508,7 +2075,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="History.MonthlyURLCount" units="urls"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>mpearson@chromium.org</owner>
   <owner>sky@chromium.org</owner>
   <component>1456716</component>
@@ -2520,7 +2087,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="History.MostVisitedTilesVisualDeduplication" units="tiles"
-    expires_after="2026-12-16">
+    expires_after="2027-11-05">
   <owner>hitarthkothari@google.com</owner>
   <owner>ckitagawa@chromium.org</owner>
   <summary>
@@ -2585,7 +2152,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="History.QueryMostVisitedURLsTime" units="ms"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>mahmadi@chromium.org</owner>
   <owner>chrome-desktop-search@google.com</owner>
   <summary>
@@ -2598,7 +2165,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="History.RemoveVisitsFromWebHistory.EntryCount" units="entries"
-    expires_after="2027-02-28">
+    expires_after="2027-05-02">
   <owner>treib@chromium.org</owner>
   <owner>src/components/sync/OWNERS</owner>
   <summary>
@@ -2617,10 +2184,8 @@ chromium-metrics-reviews@google.com.
   <summary>
     Logs the zero-based index of the result clicked.
 
-    For Embeddings and Traditional history types, this logs the index of the
-    visit with respect to visits of the same type only. For example, the first
-    matching Traditional visit has index 0, even though it's displayed below all
-    Embeddings matches.
+    For Traditional history, this logs the index of the visit with respect to
+    visits of the same type only.
 
     For Grouped history, this logs the index of the visit WITHIN its containing
     cluster. This is to match the History.Clusters.UIActions UMAs.
@@ -2633,7 +2198,6 @@ chromium-metrics-reviews@google.com.
   </summary>
   <token key="HistoryResultType">
     <variant name="" summary="Clicks of all types, unsliced"/>
-    <variant name=".Embeddings" summary="Embeddings search result"/>
     <variant name=".Grouped"
         summary="Grouped history search result (index within cluster)"/>
     <variant name=".Traditional"
@@ -2730,7 +2294,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="History.VisitedLinks.HashTableLengthOnReaderInit"
-    units="entries" expires_after="2027-03-01">
+    units="entries" expires_after="2027-05-02">
   <owner>kyraseevers@chromium.org</owner>
   <owner>tiffanysong@google.com</owner>
   <summary>
@@ -2827,7 +2391,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="History.VisitedLinkTableCount" units="VisitedLinks"
-    expires_after="2027-03-01">
+    expires_after="2027-05-02">
   <owner>kyraseevers@chromium.org</owner>
   <owner>tiffanysong@google.com</owner>
   <component>1456589</component>
@@ -2838,7 +2402,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="History.VisitTableCount" units="visits"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>mpearson@chromium.org</owner>
   <owner>sky@chromium.org</owner>
   <component>1456716</component>
@@ -2872,7 +2436,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="History.WebHistoryRequestOutcome.{RequestType}"
-    enum="WebHistoryRequestOutcome" expires_after="2027-02-07">
+    enum="WebHistoryRequestOutcome" expires_after="2027-04-11">
   <owner>treib@chromium.org</owner>
   <owner>src/components/history/OWNERS</owner>
   <component>1456716</component>
@@ -2900,7 +2464,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="History.WeeklyURLCount" units="URLs"
-    expires_after="2027-02-14">
+    expires_after="2027-04-18">
   <owner>mpearson@chromium.org</owner>
   <owner>sky@chromium.org</owner>
   <component>1456716</component>
@@ -2933,7 +2497,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="HistoryPage.CriticalAction.Click" enum="CriticalActionType"
-    expires_after="2026-11-01">
+    expires_after="2027-11-01">
   <owner>kalinino@google.com</owner>
   <owner>polonium@google.com</owner>
   <summary>
@@ -2945,27 +2509,26 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="HistoryPage.CriticalActionsPerVisitCount" units="actions"
-    expires_after="2026-11-01">
+    expires_after="2027-11-01">
   <owner>kalinino@google.com</owner>
   <owner>polonium@google.com</owner>
   <summary>
     Records the total number of critical actions attached to a single browsing
-    history visit item on the chrome://history page. Recorded for each visit
-    that has at least one critical action attached whenever browsing history
-    entries are retrieved and prepared for display (on initial page load,
-    search, or infinite scroll).
+    history entry in BrowsingHistoryService. Recorded for each entry that has at
+    least one critical action attached whenever browsing history entries are
+    retrieved and prepared for display (on initial load, search, or pagination).
   </summary>
 </histogram>
 
 <histogram name="HistoryPage.CriticalActionsQueryTime" units="ms"
-    expires_after="2026-11-01">
+    expires_after="2027-11-01">
   <owner>kalinino@google.com</owner>
   <owner>polonium@google.com</owner>
   <summary>
     Records the time (in milliseconds) taken to query and retrieve critical
     actions from the local database for history visits. Recorded each time
-    chrome://history receives a non-empty batch of history results and completes
-    fetching their corresponding critical actions.
+    BrowsingHistoryService assembles a batch of history results with local visit
+    IDs and completes fetching their corresponding critical actions.
   </summary>
 </histogram>
 
@@ -2998,7 +2561,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="HistoryPage.QueryHistoryTotalTime.{HasCriticalActions}"
-    units="ms" expires_after="2026-11-01">
+    units="ms" expires_after="2027-11-01">
   <owner>kalinino@google.com</owner>
   <owner>polonium@google.com</owner>
   <summary>

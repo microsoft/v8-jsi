@@ -24,6 +24,7 @@
 
 #if PA_BUILDFLAG(USE_PARTITION_ALLOC)
 #include "partition_alloc/bucket_lookup.h"           // nogncheck
+#include "partition_alloc/in_slot_metadata.h"        // nogncheck
 #include "partition_alloc/partition_alloc_config.h"  // nogncheck
 #endif
 
@@ -137,19 +138,16 @@ void ReportWinHeapStats(MemoryDumpLevelOfDetail level_of_detail,
     *allocated_objects_size += main_heap_info.allocated_size;
     *allocated_objects_count += main_heap_info.block_count;
 
-    // Committed bytes not held by a live allocation: free blocks on the heap's
-    // free lists, block headers and alignment padding.
+    // Committed bytes not handed out to a live allocation: free blocks on the
+    // heap's free lists, block headers and alignment padding.
     size_t wasted = 0;
     if (main_heap_info.committed_size >= main_heap_info.allocated_size) {
       wasted = main_heap_info.committed_size - main_heap_info.allocated_size;
     }
-    if (wasted_size) {
-      *wasted_size = wasted;
-    }
+    *wasted_size = wasted;
 
-    // `size` is the resident footprint of the heap. The objects allocated out
-    // of it are reported by `win_heap_objects_dump`, which is where they are
-    // accounted for, so they are not reported here a second time.
+    // `size` is the resident footprint of the heap. Its objects are reported
+    // by `win_heap_objects_dump`, or by the pool where there is none.
     if (win_heap_dump) {
       win_heap_dump->AddScalar(MemoryAllocatorDump::kNameSize,
                                MemoryAllocatorDump::kUnitsBytes,
@@ -159,6 +157,9 @@ void ReportWinHeapStats(MemoryDumpLevelOfDetail level_of_detail,
                                main_heap_info.committed_size);
       win_heap_dump->AddScalar("virtual_size", MemoryAllocatorDump::kUnitsBytes,
                                virtual_size);
+      win_heap_dump->AddScalar("allocated_objects_size",
+                               MemoryAllocatorDump::kUnitsBytes,
+                               main_heap_info.allocated_size);
       win_heap_dump->AddScalar("wasted", MemoryAllocatorDump::kUnitsBytes,
                                wasted);
       win_heap_dump->AddScalar(
@@ -175,6 +176,54 @@ void ReportWinHeapStats(MemoryDumpLevelOfDetail level_of_detail,
                                        MemoryAllocatorDump::kUnitsObjects,
                                        main_heap_info.block_count);
     }
+  }
+}
+
+// Reports the WinHeap into its own dumps, whether or not PartitionAlloc is the
+// malloc implementation: WinHeap backs malloc in one configuration and the CRT
+// in the other, and the dumps should not depend on which.
+void ReportWinHeap(ProcessMemoryDump* pmd,
+                   MemoryDumpLevelOfDetail level_of_detail,
+                   size_t* total_virtual_size,
+                   size_t* resident_size,
+                   size_t* allocated_objects_size,
+                   size_t* allocated_objects_count,
+                   size_t* excluded_waste) {
+  MemoryAllocatorDump* win_heap_dump = nullptr;
+  MemoryAllocatorDump* win_heap_objects_dump = nullptr;
+  if (level_of_detail == MemoryDumpLevelOfDetail::kDetailed) {
+    win_heap_dump = pmd->CreateAllocatorDump(MallocDumpProvider::kWinHeap);
+#if PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC)
+    // The objects allocated out of the WinHeap are accounted for under the
+    // system allocator pool, and reported as suballocated from the WinHeap
+    // dump. That keeps malloc/win_heap's effective size down to the part of the
+    // heap which is not already accounted for by malloc/allocated_objects. An
+    // ownership edge out of malloc/allocated_objects would not scale to several
+    // backends, as an allocator dump can only own a single target.
+    // Without PartitionAlloc-as-malloc, the pool is the WinHeap objects dump
+    // instead, see AttributeAllocatedObjectsPool().
+    win_heap_objects_dump =
+        pmd->CreateAllocatorDump(MallocDumpProvider::kWinHeapAllocatedObjects);
+    pmd->AddSuballocation(win_heap_objects_dump->guid(),
+                          MallocDumpProvider::kWinHeap);
+#endif  // PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC)
+  }
+
+  size_t wasted = 0;
+  ReportWinHeapStats(level_of_detail, win_heap_dump, win_heap_objects_dump,
+                     total_virtual_size, resident_size, allocated_objects_size,
+                     allocated_objects_count, &wasted);
+
+  // The wasted bytes are reported as a child of the WinHeap dump, so that
+  // malloc/win_heap accounts for the whole committed heap: its allocated
+  // objects, suballocated from it, plus what the heap holds but has not
+  // handed out.
+  if (win_heap_dump && wasted > 0) {
+    MemoryAllocatorDump* win_heap_waste_dump = pmd->CreateAllocatorDump(
+        win_heap_dump->absolute_name() + "/metadata_fragmentation_caches");
+    win_heap_waste_dump->AddScalar(MemoryAllocatorDump::kNameSize,
+                                   MemoryAllocatorDump::kUnitsBytes, wasted);
+    *excluded_waste += wasted;
   }
 }
 #endif  // BUILDFLAG(IS_WIN)
@@ -268,6 +317,7 @@ void ReportAppleAllocStats(size_t* total_virtual_size,
     (!PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC) && !BUILDFLAG(IS_WIN) &&    \
      !BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_FUCHSIA))
 void ReportMallinfoStats(ProcessMemoryDump* pmd,
+                         MemoryDumpLevelOfDetail level_of_detail,
                          size_t* total_virtual_size,
                          size_t* resident_size,
                          size_t* allocated_objects_size,
@@ -285,19 +335,59 @@ void ReportMallinfoStats(ProcessMemoryDump* pmd,
   // In case of Android's jemalloc |arena| is 0 and the outer pages size is
   // reported by |hblkhd|. In case of dlmalloc the total is given by
   // |arena| + |hblkhd|. For more details see link: http://goo.gl/fMR8lF.
-  *total_virtual_size += checked_cast<size_t>(info.arena + info.hblkhd);
-  size_t total_allocated_size = checked_cast<size_t>(info.uordblks);
-  *resident_size += total_allocated_size;
-
+  const size_t held_size = checked_cast<size_t>(info.arena + info.hblkhd);
   // Total allocated space is given by |uordblks|.
+  const size_t total_allocated_size = checked_cast<size_t>(info.uordblks);
+  *total_virtual_size += held_size;
+  // mallinfo(3) has no resident figure, and the held bytes include pages the
+  // allocator has already released with madvise(), so only the live objects
+  // are taken to be resident. This underestimates the footprint.
+  *resident_size += total_allocated_size;
   *allocated_objects_size += total_allocated_size;
 
-  if (pmd) {
-    MemoryAllocatorDump* sys_alloc_dump =
-        pmd->CreateAllocatorDump("malloc/sys_malloc");
-    sys_alloc_dump->AddScalar(MemoryAllocatorDump::kNameSize,
-                              MemoryAllocatorDump::kUnitsBytes,
-                              total_allocated_size);
+  // Held bytes not handed out to a live allocation: free lists, block headers,
+  // alignment padding and released pages. Not part of the footprint above.
+  const size_t wasted =
+      held_size >= total_allocated_size ? held_size - total_allocated_size : 0;
+
+  if (!pmd) {
+    return;
+  }
+
+  MemoryAllocatorDump* sys_malloc_dump =
+      pmd->CreateAllocatorDump(MallocDumpProvider::kSysMalloc);
+  sys_malloc_dump->AddScalar(MemoryAllocatorDump::kNameSize,
+                             MemoryAllocatorDump::kUnitsBytes,
+                             total_allocated_size);
+  sys_malloc_dump->AddScalar("virtual_size", MemoryAllocatorDump::kUnitsBytes,
+                             held_size);
+  sys_malloc_dump->AddScalar("virtual_committed_size",
+                             MemoryAllocatorDump::kUnitsBytes, held_size);
+  sys_malloc_dump->AddScalar("allocated_objects_size",
+                             MemoryAllocatorDump::kUnitsBytes,
+                             total_allocated_size);
+  sys_malloc_dump->AddScalar("wasted", MemoryAllocatorDump::kUnitsBytes,
+                             wasted);
+  sys_malloc_dump->AddScalar(
+      "fragmentation", "percent",
+      held_size == 0 ? 0 : uint64_t{100} * wasted / held_size);
+
+  MemoryAllocatorDump* sys_malloc_objects_dump =
+      pmd->CreateAllocatorDump(MallocDumpProvider::kSysMallocAllocatedObjects);
+  sys_malloc_objects_dump->AddScalar(MemoryAllocatorDump::kNameSize,
+                                     MemoryAllocatorDump::kUnitsBytes,
+                                     total_allocated_size);
+  pmd->AddSuballocation(sys_malloc_objects_dump->guid(),
+                        MallocDumpProvider::kSysMalloc);
+  if (level_of_detail == MemoryDumpLevelOfDetail::kBackground) {
+    // AddSuballocation() creates no dumps at all in background mode. Without an
+    // edge of its own the objects would be counted once here and once under
+    // malloc/sys_malloc, inflating the malloc-wide total, so own the sys_malloc
+    // dump directly instead. Each backend's objects dump owns its own backend,
+    // so this still scales to several backends, unlike a single edge out of
+    // malloc/allocated_objects.
+    pmd->AddOwnershipEdge(sys_malloc_objects_dump->guid(),
+                          sys_malloc_dump->guid());
   }
 }
 #endif
@@ -368,6 +458,21 @@ void ReportPartitionAllocSchedulerLoopQuarantineStats(
 }
 #endif  // PA_BUILDFLAG(USE_PARTITION_ALLOC)
 
+// Where other providers suballocate from the pool itself, the pool is the
+// WinHeap objects dump, so suballocate it from the heap like the other objects
+// dumps are from their backend.
+void AttributeAllocatedObjectsPool(
+    ProcessMemoryDump* pmd,
+    MemoryAllocatorDump* allocated_objects_dump) {
+#if BUILDFLAG(IS_WIN) && !PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC)
+  // Only reported at kDetailed level of detail.
+  if (pmd->GetAllocatorDump(MallocDumpProvider::kWinHeap)) {
+    pmd->AddSuballocation(allocated_objects_dump->guid(),
+                          MallocDumpProvider::kWinHeap);
+  }
+#endif  // BUILDFLAG(IS_WIN) && !PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC)
+}
+
 #if PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC)
 void ReportExtremeLightweightDetectorQuarantineStats(
     MemoryAllocatorDump* dump,
@@ -399,6 +504,21 @@ WinHeapInfo WinHeapInfo::FromHandleForTesting(void* heap) {
 
 // static
 const char MallocDumpProvider::kAllocatedObjects[] = "malloc/allocated_objects";
+const char MallocDumpProvider::kSuballocationTarget[] =
+#if PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC)
+    "malloc/allocated_objects/partitions";
+#elif !BUILDFLAG(IS_WIN) && !BUILDFLAG(IS_APPLE) && !BUILDFLAG(IS_FUCHSIA)
+    // mallinfo(3) is the only backend, see ReportMallinfoStats().
+    "malloc/allocated_objects/sys_malloc";
+#else
+    // The pool, the only objects dump reported at every level of detail: the
+    // WinHeap one is kDetailed-only, Apple reports no backend dump, and
+    // Fuchsia reports nothing.
+    "malloc/allocated_objects";
+#endif
+const char MallocDumpProvider::kSysMalloc[] = "malloc/sys_malloc";
+const char MallocDumpProvider::kSysMallocAllocatedObjects[] =
+    "malloc/allocated_objects/sys_malloc";
 
 #if PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC)
 const char MallocDumpProvider::kPartitions[] = "malloc/partitions";
@@ -489,54 +609,28 @@ bool MallocDumpProvider::OnMemoryDump(const MemoryDumpArgs& args,
   // Even when PartitionAlloc is used, WinHeap / System malloc is still used as
   // well, report its statistics.
 #if BUILDFLAG(IS_ANDROID)
-  ReportMallinfoStats(pmd, &total_virtual_size, &resident_size,
-                      &allocated_objects_size, &allocated_objects_count);
+  ReportMallinfoStats(pmd, args.level_of_detail, &total_virtual_size,
+                      &resident_size, &allocated_objects_size,
+                      &allocated_objects_count);
 #elif BUILDFLAG(IS_WIN)
-  MemoryAllocatorDump* win_heap_dump = nullptr;
-  MemoryAllocatorDump* win_heap_objects_dump = nullptr;
-  size_t win_heap_wasted = 0;
-  if (args.level_of_detail == MemoryDumpLevelOfDetail::kDetailed) {
-    win_heap_dump = pmd->CreateAllocatorDump(kWinHeap);
-    // The objects allocated out of the WinHeap are accounted for under the
-    // system allocator pool, and reported as suballocated from the WinHeap
-    // dump. That keeps malloc/win_heap's effective size down to the part of the
-    // heap which is not already accounted for by malloc/allocated_objects. An
-    // ownership edge out of malloc/allocated_objects would not scale to several
-    // backends, as an allocator dump can only own a single target.
-    win_heap_objects_dump = pmd->CreateAllocatorDump(kWinHeapAllocatedObjects);
-    pmd->AddSuballocation(win_heap_objects_dump->guid(), kWinHeap);
-  }
-  ReportWinHeapStats(args.level_of_detail, win_heap_dump, win_heap_objects_dump,
-                     &total_virtual_size, &resident_size,
-                     &allocated_objects_size, &allocated_objects_count,
-                     &win_heap_wasted);
-  // The wasted bytes are reported as a child of the WinHeap dump, so that
-  // malloc/win_heap accounts for the whole committed heap: its allocated
-  // objects, suballocated above, plus what the heap holds but has not handed
-  // out.
-  if (win_heap_dump && win_heap_wasted > 0) {
-    MemoryAllocatorDump* win_heap_waste_dump = pmd->CreateAllocatorDump(
-        win_heap_dump->absolute_name() + "/metadata_fragmentation_caches");
-    win_heap_waste_dump->AddScalar(MemoryAllocatorDump::kNameSize,
-                                   MemoryAllocatorDump::kUnitsBytes,
-                                   win_heap_wasted);
-    excluded_waste += win_heap_wasted;
-  }
+  ReportWinHeap(pmd, args.level_of_detail, &total_virtual_size, &resident_size,
+                &allocated_objects_size, &allocated_objects_count,
+                &excluded_waste);
 #endif  // BUILDFLAG(IS_ANDROID), BUILDFLAG(IS_WIN)
 
 #elif BUILDFLAG(IS_APPLE)
   ReportAppleAllocStats(&total_virtual_size, &resident_size,
                         &allocated_objects_size);
 #elif BUILDFLAG(IS_WIN)
-  ReportWinHeapStats(args.level_of_detail, nullptr, nullptr,
-                     &total_virtual_size, &resident_size,
-                     &allocated_objects_size, &allocated_objects_count,
-                     nullptr);
+  ReportWinHeap(pmd, args.level_of_detail, &total_virtual_size, &resident_size,
+                &allocated_objects_size, &allocated_objects_count,
+                &excluded_waste);
 #elif BUILDFLAG(IS_FUCHSIA)
 // TODO(fuchsia): Port, see https://crbug.com/706592.
 #else
-  ReportMallinfoStats(/*pmd=*/nullptr, &total_virtual_size, &resident_size,
-                      &allocated_objects_size, &allocated_objects_count);
+  ReportMallinfoStats(pmd, args.level_of_detail, &total_virtual_size,
+                      &resident_size, &allocated_objects_size,
+                      &allocated_objects_count);
 #endif
 
   MemoryAllocatorDump* outer_dump = pmd->CreateAllocatorDump("malloc");
@@ -607,27 +701,23 @@ bool MallocDumpProvider::OnMemoryDump(const MemoryDumpArgs& args,
       pa_only_committed_size == 0
           ? 0
           : 100 * pa_only_wasted_size / pa_only_committed_size);
+#if PA_BUILDFLAG(ENABLE_BACKUP_REF_PTR_SUPPORT)
+  if (uint32_t max_ref_count = partition_alloc::internal::InSlotMetadata::
+          GetMaxRefCountForReporting();
+      max_ref_count > 0) {
+    partitions_dump->AddScalar("max_brp_ref_count", "count", max_ref_count);
+  }
+#endif  // PA_BUILDFLAG(ENABLE_BACKUP_REF_PTR_SUPPORT)
 
-  // The objects allocated out of each partition are reported by the per-bucket
-  // dumps below, which are suballocated from their partition. This dump is
-  // their parent, and only carries the total.
+  // Other providers suballocate from this dump, so it must have no other
+  // children. Owning malloc/partitions keeps both out of the malloc total.
   MemoryAllocatorDump* pa_allocated_objects_dump =
       pmd->CreateAllocatorDump(kPartitionsAllocatedObjects);
   pa_allocated_objects_dump->AddScalar(MemoryAllocatorDump::kNameSize,
                                        MemoryAllocatorDump::kUnitsBytes,
                                        pa_only_allocated_objects_size);
-  if (args.level_of_detail == MemoryDumpLevelOfDetail::kBackground) {
-    // The per-bucket dumps which suballocate the objects are only reported at
-    // the levels of detail which dump the buckets, and AddSuballocation()
-    // creates no dumps at all in background mode. Without an edge of its own
-    // the objects would be counted once here and once under malloc/partitions,
-    // inflating the malloc-wide total, so own the partitions dump directly
-    // instead. Each backend's objects dump owns its own backend, so this still
-    // scales to several backends, unlike a single edge out of
-    // malloc/allocated_objects.
-    pmd->AddOwnershipEdge(pa_allocated_objects_dump->guid(),
-                          partitions_dump->guid());
-  }
+  pmd->AddOwnershipEdge(pa_allocated_objects_dump->guid(),
+                        partitions_dump->guid());
 
   auto& extreme_lud_get_stats_callback = GetExtremeLUDGetStatsCallback();
   if (!extreme_lud_get_stats_callback.is_null()) {
@@ -645,6 +735,9 @@ bool MallocDumpProvider::OnMemoryDump(const MemoryDumpArgs& args,
         elud_dump_for_large_objects, elud_stats_for_large_objects);
   }
 #endif  // PA_BUILDFLAG(USE_PARTITION_ALLOC_AS_MALLOC)
+
+  // Must come after every backend dump, which it picks its target from.
+  AttributeAllocatedObjectsPool(pmd, inner_dump);
 
   ReportPerMinuteStats(
       syscall_count, cumulative_brp_quarantined_size,
@@ -768,17 +861,6 @@ std::string GetPartitionDumpName(const char* root_name,
                             partition_name);
 }
 
-// Re-roots `dump_name` under the allocated_objects dump of the same root, so
-// that "malloc/partitions/allocator" becomes
-// "malloc/allocated_objects/partitions/allocator".
-std::string GetAllocatedObjectsDumpName(const char* root_name,
-                                        const std::string& dump_name) {
-  const std::string root_prefix = base::StringPrintf("%s/", root_name);
-  CHECK(dump_name.starts_with(root_prefix));
-  return base::StringPrintf("%s/allocated_objects/%s", root_name,
-                            dump_name.substr(root_prefix.size()).c_str());
-}
-
 MemoryDumpPartitionStatsDumper::MemoryDumpPartitionStatsDumper(
     const char* root_name,
     ProcessMemoryDump* memory_dump,
@@ -805,22 +887,6 @@ void MemoryDumpPartitionStatsDumper::PartitionDumpTotals(
   std::string dump_name = GetPartitionDumpName(root_name_, partition_name);
   MemoryAllocatorDump* allocator_dump =
       memory_dump_->CreateAllocatorDump(dump_name);
-
-  // Parent of the per-bucket allocated_objects dumps, which are the ones
-  // suballocated from their bucket.
-  if (detailed_ && memory_stats->total_active_bytes > 0) {
-    MemoryAllocatorDump* allocated_objects_dump =
-        memory_dump_->CreateAllocatorDump(
-            GetAllocatedObjectsDumpName(root_name_, dump_name));
-    allocated_objects_dump->AddScalar(MemoryAllocatorDump::kNameSize,
-                                      MemoryAllocatorDump::kUnitsBytes,
-                                      memory_stats->total_active_bytes);
-    if (memory_stats->total_active_count > 0) {
-      allocated_objects_dump->AddScalar(MemoryAllocatorDump::kNameObjectCount,
-                                        MemoryAllocatorDump::kUnitsObjects,
-                                        memory_stats->total_active_count);
-    }
-  }
 
   auto total_committed_bytes = memory_stats->total_committed_bytes;
   auto total_active_bytes = memory_stats->total_active_bytes;
@@ -934,25 +1000,6 @@ void MemoryDumpPartitionStatsDumper::PartitionsDumpBucketStats(
 
   MemoryAllocatorDump* allocator_dump =
       memory_dump_->CreateAllocatorDump(dump_name);
-
-  // The objects live in this bucket, so they are suballocated from it and
-  // accounted for under allocated_objects rather than a second time here.
-  if (memory_stats->active_bytes > 0) {
-    MemoryAllocatorDump* allocated_objects_dump =
-        memory_dump_->CreateAllocatorDump(
-            GetAllocatedObjectsDumpName(root_name_, dump_name));
-    allocated_objects_dump->AddScalar(MemoryAllocatorDump::kNameSize,
-                                      MemoryAllocatorDump::kUnitsBytes,
-                                      memory_stats->active_bytes);
-    memory_dump_->AddSuballocation(allocated_objects_dump->guid(), dump_name);
-  }
-  if (memory_stats->resident_bytes > memory_stats->active_bytes) {
-    MemoryAllocatorDump* waste_dump = memory_dump_->CreateAllocatorDump(
-        dump_name + "/metadata_fragmentation_caches");
-    waste_dump->AddScalar(
-        MemoryAllocatorDump::kNameSize, MemoryAllocatorDump::kUnitsBytes,
-        memory_stats->resident_bytes - memory_stats->active_bytes);
-  }
 
   allocator_dump->AddScalar(MemoryAllocatorDump::kNameSize,
                             MemoryAllocatorDump::kUnitsBytes,

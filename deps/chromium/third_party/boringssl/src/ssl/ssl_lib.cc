@@ -369,7 +369,6 @@ bssl::SSLContext::SSLContext(const SSL_METHOD *ssl_method)
       signed_cert_timestamps_enabled(false),
       channel_id_enabled(false),
       grease_enabled(false),
-      grease_sigalgs_enabled(false),
       permute_extensions(false),
       allow_unknown_alpn_protos(false),
       false_start_allowed_without_alpn(false),
@@ -444,9 +443,7 @@ SSL_CTX *SSL_CTX_dup_ref(const SSL_CTX *ctx) {
   if (ctx == nullptr) {
     return nullptr;
   }
-  auto *ptr = const_cast<SSL_CTX *>(ctx);
-  SSL_CTX_up_ref(ptr);
-  return ptr;
+  return FromOpaque(ctx)->DupRefInternal();
 }
 
 void SSL_CTX_free(SSL_CTX *ctx) {
@@ -2618,7 +2615,7 @@ int SSL_enable_tls_channel_id(SSL *ssl) {
   return 1;
 }
 
-int SSL_CTX_set1_tls_channel_id(SSL_CTX *ctx, EVP_PKEY *private_key) {
+int SSL_CTX_set1_tls_channel_id(SSL_CTX *ctx, const EVP_PKEY *private_key) {
   if (EVP_PKEY_get_ec_curve_nid(private_key) != NID_X9_62_prime256v1) {
     OPENSSL_PUT_ERROR(SSL, SSL_R_CHANNEL_ID_NOT_P256);
     return 0;
@@ -2628,7 +2625,7 @@ int SSL_CTX_set1_tls_channel_id(SSL_CTX *ctx, EVP_PKEY *private_key) {
   return 1;
 }
 
-int SSL_set1_tls_channel_id(SSL *ssl, EVP_PKEY *private_key) {
+int SSL_set1_tls_channel_id(SSL *ssl, const EVP_PKEY *private_key) {
   auto *ssl_impl = FromOpaque(ssl);
   if (!ssl_impl->config) {
     return 0;
@@ -2763,7 +2760,7 @@ int SSL_get_shutdown(const SSL *ssl) {
 
 SSL_CTX *SSL_get_SSL_CTX(const SSL *ssl) { return FromOpaque(ssl)->ctx.get(); }
 
-SSL_CTX *SSL_set_SSL_CTX(SSL *ssl, SSL_CTX *ctx) {
+SSL_CTX *SSL_set_SSL_CTX(SSL *ssl, const SSL_CTX *ctx) {
   auto *ssl_impl = FromOpaque(ssl);
   if (!ssl_impl->config) {
     return nullptr;
@@ -3312,10 +3309,6 @@ void SSL_CTX_set_grease_enabled(SSL_CTX *ctx, int enabled) {
   FromOpaque(ctx)->grease_enabled = !!enabled;
 }
 
-void SSL_CTX_set_grease_sigalgs_enabled(SSL_CTX *ctx, int enabled) {
-  FromOpaque(ctx)->grease_sigalgs_enabled = !!enabled;
-}
-
 void SSL_CTX_set_permute_extensions(SSL_CTX *ctx, int enabled) {
   FromOpaque(ctx)->permute_extensions = !!enabled;
 }
@@ -3663,6 +3656,8 @@ static const uint32_t kGroupsFlags[] = {
 };
 
 // Prefer post-quantum groups equally if the client supports them.
+// TODO(crbug.com/550356540): This option is no longer needed for configuring
+// groups, but is retained here to avoid changing behavior for TLS 1.2 ciphers.
 static const uint32_t kOptions = SSL_OP_CIPHER_SERVER_PREFERENCE;
 
 static const uint16_t kSigAlgs[] = {
@@ -3824,6 +3819,8 @@ namespace cnsa1_202603 {
 static const uint16_t kGroups[] = {SSL_GROUP_MLKEM1024, SSL_GROUP_SECP384R1};
 
 // Prefer ML-KEM-1024 if the client supports it.
+// TODO(crbug.com/550356540): This option is no longer needed for configuring
+// groups, but is retained here to avoid changing behavior for TLS 1.2 ciphers.
 static const uint32_t kOptions = SSL_OP_CIPHER_SERVER_PREFERENCE;
 
 static const uint16_t kSigAlgs[] = {

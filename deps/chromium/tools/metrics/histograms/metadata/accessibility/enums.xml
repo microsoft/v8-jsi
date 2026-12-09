@@ -267,7 +267,7 @@ chromium-metrics-reviews@google.com.
   <int value="42" label="Table Bounds"/>
 </enum>
 
-<!-- LINT.ThenChange(//content/browser/accessibility/web_contents_accessibility_android.cc:AccessibilityPredicateType) -->
+<!-- LINT.ThenChange(//content/browser/accessibility/web_contents_accessibility_base.cc:AccessibilityPredicateType) -->
 
 <!-- LINT.IfChange(AccessibilityRole)-->
 
@@ -1669,7 +1669,7 @@ Unknown properties are collapsed to zero. -->
   <int value="3" label="Content Too Short"/>
 </enum>
 
-<!-- LINT.ThenChange(//components/dom_distiller/core/distiller_page.h:DistillationParseResult) -->
+<!-- LINT.ThenChange(//components/web_distiller/core/distiller_page.h:DistillationParseResult) -->
 
 <!-- LINT.IfChange(DistillationResult)-->
 
@@ -1686,9 +1686,9 @@ Unknown properties are collapsed to zero. -->
              desktop version of the site."/>
 </enum>
 
-<!-- LINT.ThenChange(//chrome/android/java/src/org/chromium/chrome/browser/dom_distiller/ReaderModeManager.java:DistillationResult) -->
+<!-- LINT.ThenChange(//chrome/android/java/src/org/chromium/chrome/browser/reader_mode/ReaderModeManager.java:DistillationResult) -->
 
-<!-- LINT.IfChange(DomDistillerEntryPoint)-->
+<!-- LINT.IfChange(ReaderModeEntryPoint)-->
 
 <enum name="DomDistillerEntryPoint">
   <summary>Describes the end-state of the distillation result.</summary>
@@ -1699,7 +1699,7 @@ Unknown properties are collapsed to zero. -->
   <int value="4" label="Through the context menu"/>
 </enum>
 
-<!-- LINT.ThenChange(//chrome/android/java/src/org/chromium/chrome/browser/dom_distiller/ReaderModeManager.java:DomDistillerEntryPoint) -->
+<!-- LINT.ThenChange(//chrome/android/java/src/org/chromium/chrome/browser/reader_mode/ReaderModeManager.java:ReaderModeEntryPoint) -->
 
 <!-- LINT.IfChange(JAWSMajorVersion)-->
 
@@ -1815,6 +1815,7 @@ Unknown properties are collapsed to zero. -->
   <int value="66" label="Tab search start anchored side UI"/>
   <int value="67" label="Keyboard focus switch row of top elements reverse"/>
   <int value="68" label="Open file"/>
+  <int value="69" label="Toggle vertical tabs collapse state"/>
 </enum>
 
 <!-- LINT.ThenChange(//chrome/android/java/src/org/chromium/chrome/browser/KeyboardShortcuts.java:KeyboardShortcutsSemanticMeaning) -->
@@ -2427,6 +2428,7 @@ Unknown properties are collapsed to zero. -->
   <int value="0" label="Allowed"/>
   <int value="1" label="Failed: Not from observed tree"/>
   <int value="2" label="Failed: Disallowed on page type"/>
+  <int value="3" label="Failed: Disallowed on node"/>
 </enum>
 
 <!-- LINT.ThenChange(//chrome/browser/ui/webui/side_panel/read_anything/read_anything_untrusted_page_handler.h:ReadAnythingRendererRequestResult) -->
@@ -2446,6 +2448,7 @@ Unknown properties are collapsed to zero. -->
 
 <enum name="ReadAnythingSettingsAction">
   <int value="0" label="Translate entrypoint"/>
+  <int value="1" label="Send feedback"/>
 </enum>
 
 <!-- LINT.ThenChange(//chrome/browser/resources/side_panel/read_anything/shared/metrics_browser_proxy.ts:ReadAnythingSettingsAction) -->
@@ -2521,7 +2524,7 @@ Unknown properties are collapsed to zero. -->
   <int value="6" label="The action was clicked"/>
 </enum>
 
-<!-- LINT.ThenChange(//chrome/android/java/src/org/chromium/chrome/browser/dom_distiller/ReaderModeMetrics.java:ReaderModeContextualPageActionEvent) -->
+<!-- LINT.ThenChange(//chrome/android/java/src/org/chromium/chrome/browser/reader_mode/ReaderModeMetrics.java:ReaderModeContextualPageActionEvent) -->
 
 <!-- LINT.IfChange(ReaderModePrefsFontFamily) -->
 
@@ -2532,7 +2535,7 @@ Unknown properties are collapsed to zero. -->
   <int value="3" label="Lexend"/>
 </enum>
 
-<!-- LINT.ThenChange(//components/dom_distiller/core/mojom/distilled_page_prefs.mojom:ReaderModePrefsFontFamily) -->
+<!-- LINT.ThenChange(//components/web_distiller/core/mojom/distilled_page_prefs.mojom:ReaderModePrefsFontFamily) -->
 
 <!-- LINT.IfChange(ReaderModePrefsTheme) -->
 
@@ -2542,7 +2545,7 @@ Unknown properties are collapsed to zero. -->
   <int value="2" label="Sepia"/>
 </enum>
 
-<!-- LINT.ThenChange(//components/dom_distiller/core/mojom/distilled_page_prefs.mojom:ReaderModePrefsTheme) -->
+<!-- LINT.ThenChange(//components/web_distiller/core/mojom/distilled_page_prefs.mojom:ReaderModePrefsTheme) -->
 
 <!-- LINT.IfChange(SodaLanguageCode) -->
 
@@ -2586,6 +2589,18 @@ Unknown properties are collapsed to zero. -->
 </enum>
 
 <!-- LINT.ThenChange(//components/soda/constants.h:LanguageCode) -->
+
+<!-- LINT.IfChange(SodaTfLiteDelegateStatus) -->
+
+<enum name="SodaTfLiteDelegateStatus">
+  <int value="0" label="Not delegated (delegate not requested)"/>
+  <int value="1" label="Delegate success (all TFLite sessions delegated)"/>
+  <int value="2"
+      label="Delegate fallback (at least one TFLite session on built-in
+             kernels)"/>
+</enum>
+
+<!-- LINT.ThenChange(//chrome/services/speech/speech_recognition_recognizer_impl.cc:SodaTfLiteDelegateStatus) -->
 
 <!-- LINT.IfChange(TextToSpeechEvent) -->
 

@@ -64,6 +64,7 @@ chromium-metrics-reviews@google.com.
   <variant name=".NotificationPermissionPrompt"
       summary="Notification permission prompt"/>
   <variant name=".PointerLockRequested" summary="Pointer lock requested"/>
+  <variant name=".PolicyEngine" summary="Policy engine"/>
   <variant name=".TriggerModel" summary="Trigger model"/>
   <variant name=".UnfamiliarLoginPage" summary="Unfamiliar login page"/>
   <variant name=".Unknown" summary="Unknown"/>
@@ -103,7 +104,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram name="SBClientDownload.Android.GetReferringAppInfo.Result"
     enum="SafeBrowsingAndroidGetReferringAppInfoResult"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>yawfrempong@google.com</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -114,8 +115,8 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="SBClientDownload.AutoOpen{State}FileType"
-    enum="SBClientDownloadExtensions" expires_after="2026-11-03">
-  <owner>drubery@chromium.org</owner>
+    enum="SBClientDownloadExtensions" expires_after="2027-05-03">
+  <owner>yawfrempong@google.com</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
     Records the extension of files downloaded with auto-open {State}. This can
@@ -129,7 +130,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="SBClientDownload.CancelEphemeralWarning"
-    enum="CancelEphemeralWarningEvent" expires_after="2027-02-07">
+    enum="CancelEphemeralWarningEvent" expires_after="2027-04-11">
   <owner>yawfrempong@google.com</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -382,7 +383,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 </histogram>
 
 <histogram name="SBClientDownload.Warning.FileType.{DangerType}.{Action}"
-    enum="SBClientDownloadExtensions" expires_after="2027-02-07">
+    enum="SBClientDownloadExtensions" expires_after="2027-04-11">
   <owner>xinghuilu@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -399,7 +400,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 </histogram>
 
 <histogram name="SBClientDownload.{ArchiveType}ArchiveAnalysisResult"
-    enum="ArchiveAnalysisResult" expires_after="2027-02-14">
+    enum="ArchiveAnalysisResult" expires_after="2027-04-18">
   <owner>drubery@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -415,7 +416,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 </histogram>
 
 <histogram name="SBClientDownload.{Encryption}DeepScanEvent3"
-    enum="SBDeepScanEvent" expires_after="2027-02-07">
+    enum="SBDeepScanEvent" expires_after="2027-04-11">
   <owner>drubery@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -486,7 +487,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 </histogram>
 
 <histogram name="SBClientPhishing.BlockingRequestType{RequestType}"
-    enum="ClientSideDetectionType" expires_after="2027-02-07">
+    enum="ClientSideDetectionType" expires_after="2027-04-11">
   <owner>nwokedi@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -513,7 +514,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 
 <histogram name="SBClientPhishing.CancelClassificationReason{RequestType}"
     enum="SBClientPhishingCancelClassificationReason"
-    expires_after="2027-02-14">
+    expires_after="2027-04-18">
   <owner>nwokedi@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -535,7 +536,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 </histogram>
 
 <histogram name="SBClientPhishing.Classifier.Event{RequestType}"
-    enum="SBPhishingClassifierEvent" expires_after="2027-02-07">
+    enum="SBPhishingClassifierEvent" expires_after="2027-04-11">
   <owner>nwokedi@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -567,7 +568,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 
 <histogram
     name="SBClientPhishing.ClientSideDetection.AsyncCheckTriggerForceRequestResult"
-    enum="AsyncCheckTriggerForceRequestResult" expires_after="2027-02-07">
+    enum="AsyncCheckTriggerForceRequestResult" expires_after="2027-04-11">
   <owner>xinghuilu@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -672,7 +673,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 </histogram>
 
 <histogram name="SBClientPhishing.ClipboardCopyApi.PayloadLength"
-    units="characters" expires_after="2027-02-28">
+    units="characters" expires_after="2027-05-02">
   <owner>liu@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -682,7 +683,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 </histogram>
 
 <histogram name="SBClientPhishing.CreditCardFormDedupedEvent{EventName}"
-    enum="CreditCardFormEvent" expires_after="2027-02-14">
+    enum="CreditCardFormEvent" expires_after="2027-04-18">
   <owner>nwokedi@chromium.org</owner>
   <owner>bcb@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
@@ -703,7 +704,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 </histogram>
 
 <histogram name="SBClientPhishing.CreditCardFormEvent3{EventName}"
-    enum="CreditCardFormEvent" expires_after="2027-02-14">
+    enum="CreditCardFormEvent" expires_after="2027-04-18">
   <owner>nwokedi@chromium.org</owner>
   <owner>bcb@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
@@ -723,7 +724,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 </histogram>
 
 <histogram name="SBClientPhishing.CSDPhishingCachedDataAvailable"
-    enum="BooleanAvailable" expires_after="2027-02-07">
+    enum="BooleanAvailable" expires_after="2027-04-11">
   <owner>nwokedi@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -750,6 +751,29 @@ useful for Chirp alerts (go/crca-alerts). -->
   <summary>
     Records the status when we create a FlatBuffer scorer object for the
     client-side phishing detection classifier.
+  </summary>
+</histogram>
+
+<histogram name="SBClientPhishing.ForceRequest.DelayedPingEvent"
+    enum="SBClientPhishingDelayedForceRequestPingEvent"
+    expires_after="2027-04-06">
+  <owner>tiffanysong@google.com</owner>
+  <owner>chrome-counter-abuse-alerts@google.com</owner>
+  <summary>
+    Records lifecycle events (scheduled, started, cancelled, sent) for the
+    delayed second FORCE_REQUEST ping when
+    ClientSideDetectionSecondForceRequestWithDelay is enabled.
+  </summary>
+</histogram>
+
+<histogram name="SBClientPhishing.ForceRequest.PingOrder"
+    enum="SBClientPhishingForceRequestPingOrder" expires_after="2027-04-06">
+  <owner>tiffanysong@google.com</owner>
+  <owner>chrome-counter-abuse-alerts@google.com</owner>
+  <summary>
+    Records whether a FORCE_REQUEST ClientPhishingRequest ping sent by
+    ClientSideDetectionHostBase is the immediate first ping or the delayed
+    second ping.
   </summary>
 </histogram>
 
@@ -780,7 +804,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 
 <histogram
     name="SBClientPhishing.HighConfidenceAllowlistMatchOnServerVerdictPhishy{RequestType}"
-    enum="BooleanMatched" expires_after="2027-02-07">
+    enum="BooleanMatched" expires_after="2027-04-11">
   <owner>nwokedi@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -792,7 +816,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 
 <histogram
     name="SBClientPhishing.HistoryServiceDuration.GetDailyVisitsToOrigin"
-    units="ms" expires_after="2027-02-28">
+    units="ms" expires_after="2027-05-02">
   <owner>nwokedi@chromium.org</owner>
   <owner>bcb@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
@@ -815,7 +839,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 
 <histogram
     name="SBClientPhishing.ImageEmbedding.CapturedWithPhishingClassification"
-    enum="BooleanSuccess" expires_after="2027-02-07">
+    enum="BooleanSuccess" expires_after="2027-04-11">
   <owner>nwokedi@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -869,8 +893,37 @@ useful for Chirp alerts (go/crca-alerts). -->
 </histogram>
 
 <histogram
+    name="SBClientPhishing.IntelligentScanEmptyMainFrameWithLoadingIframes"
+    enum="Boolean" expires_after="2027-11-04">
+  <owner>bcl@google.com</owner>
+  <owner>xinghuilu@chromium.org</owner>
+  <owner>chrome-counter-abuse-alerts@google.com</owner>
+  <summary>
+    Records whether the main frame had empty inner text when at least one non-ad
+    HTTP(S) subframe had not yet finished loading its DOM (or timed out
+    responding to innerText extraction) during an intelligent scan. Logged once
+    per completed inner text extraction on Desktop and Android when iframe inner
+    text extraction is enabled, the primary document is still valid, and at
+    least one eligible subframe was still loading or timed out.
+  </summary>
+</histogram>
+
+<histogram name="SBClientPhishing.IntelligentScanGetInnerTextDuration"
+    units="ms" expires_after="2027-11-04">
+  <owner>bcl@google.com</owner>
+  <owner>xinghuilu@chromium.org</owner>
+  <owner>chrome-counter-abuse-alerts@google.com</owner>
+  <summary>
+    Records the wall-clock duration required to extract inner text from the main
+    frame and eligible subframes. Logged once per completed inner text
+    extraction on Desktop and Android when iframe inner text extraction is
+    enabled and the primary document is still valid.
+  </summary>
+</histogram>
+
+<histogram
     name="SBClientPhishing.IntelligentScanHasSuccessfulResponse{IntelligentScanRequestType}"
-    enum="BooleanSuccess" expires_after="2027-02-07">
+    enum="BooleanSuccess" expires_after="2027-04-11">
   <owner>nwokedi@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -880,6 +933,34 @@ useful for Chirp alerts (go/crca-alerts). -->
   </summary>
   <token key="IntelligentScanRequestType"
       variants="ClientSideDetectionIntelligentScanRequestType"/>
+</histogram>
+
+<histogram name="SBClientPhishing.IntelligentScanIframeCount" units="iframes"
+    expires_after="2027-11-04">
+  <owner>bcl@google.com</owner>
+  <owner>xinghuilu@chromium.org</owner>
+  <owner>chrome-counter-abuse-alerts@google.com</owner>
+  <summary>
+    Records the number of live non-ad HTTP(S) cross-origin or out-of-process
+    iframes queried for inner text extraction on the page during an intelligent
+    scan (0 if the page had none, capped at MaxIframesToExtract). Logged once
+    per completed inner text extraction on Desktop and Android when iframe inner
+    text extraction is enabled and the primary document is still valid.
+  </summary>
+</histogram>
+
+<histogram name="SBClientPhishing.IntelligentScanIframeInnerTextSize"
+    units="bytes" expires_after="2027-11-04">
+  <owner>bcl@google.com</owner>
+  <owner>xinghuilu@chromium.org</owner>
+  <owner>chrome-counter-abuse-alerts@google.com</owner>
+  <summary>
+    Records the total size (in bytes) of inner text extracted from non-empty
+    cross-origin or out-of-process iframes during an intelligent scan. Logged
+    once per completed inner text extraction on Desktop and Android when iframe
+    inner text extraction is enabled, at least one cross-origin or
+    out-of-process iframe was queried, and the primary document is still valid.
+  </summary>
 </histogram>
 
 <histogram
@@ -914,6 +995,19 @@ useful for Chirp alerts (go/crca-alerts). -->
   <token key="RequestType" variants="ClientSideDetectionRequestType"/>
 </histogram>
 
+<histogram name="SBClientPhishing.IntelligentScanPageTitleSize" units="bytes"
+    expires_after="2027-11-04">
+  <owner>bcl@google.com</owner>
+  <owner>xinghuilu@chromium.org</owner>
+  <owner>chrome-counter-abuse-alerts@google.com</owner>
+  <summary>
+    Records the UTF-8 size (in bytes) of the page's explicit title (0 if the
+    page has no title) when inner text extraction completes with body text above
+    the minimum threshold for an intelligent scan and
+    ClientSideDetectionIncludeTitleInInnerText is enabled.
+  </summary>
+</histogram>
+
 <histogram name="SBClientPhishing.IntelligentScanVerdict{RequestType}"
     enum="IntelligentScanVerdict" expires_after="2027-03-07">
   <owner>nwokedi@chromium.org</owner>
@@ -925,6 +1019,27 @@ useful for Chirp alerts (go/crca-alerts). -->
     IntelligentScanVerdict is populated.
   </summary>
   <token key="RequestType" variants="ClientSideDetectionRequestType"/>
+</histogram>
+
+<histogram
+    name="SBClientPhishing.iOS.PageContextCaptureLatency.{ScreenshotMode}"
+    units="ms" expires_after="2027-05-05">
+  <owner>skrakowi@chromium.org</owner>
+  <owner>chrome-counter-abuse-alerts@google.com</owner>
+  <summary>
+    Records the end-to-end duration of ClientSideDetectionHostIOS::GetInnerText
+    on iOS when extracting page context via PageContextWrapper for a Client Side
+    Detection intelligent scan, {ScreenshotMode}. Logged in
+    ClientSideDetectionHostIOS::OnInnerTextExtracted whenever PageContextWrapper
+    completes (including inner text extraction and, when enabled, viewport
+    snapshot capture and Base64 decoding).
+  </summary>
+  <token key="ScreenshotMode">
+    <variant name="WithoutScreenshot"
+        summary="without capturing a tab screenshot (inner text only)"/>
+    <variant name="WithScreenshot"
+        summary="with tab screenshot capture enabled"/>
+  </token>
 </histogram>
 
 <histogram name="SBClientPhishing.iOS.VisualClassificationEarlyReturnReason"
@@ -953,7 +1068,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 
 <histogram
     name="SBClientPhishing.IsIntelligentScanAvailableAtInquiryTime{IntelligentScanRequestType}"
-    enum="BooleanSuccess" expires_after="2027-02-07">
+    enum="BooleanSuccess" expires_after="2027-04-11">
   <owner>nwokedi@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -963,6 +1078,42 @@ useful for Chirp alerts (go/crca-alerts). -->
   </summary>
   <token key="IntelligentScanRequestType"
       variants="ClientSideDetectionIntelligentScanRequestType"/>
+</histogram>
+
+<histogram name="SBClientPhishing.KeyboardLock.IsFinalImageUniform"
+    enum="Boolean" expires_after="2027-04-30">
+  <owner>tiffanysong@chromium.org</owner>
+  <owner>chrome-counter-abuse-alerts@google.com</owner>
+  <summary>
+    Records whether the final blurred viewport image in
+    PhishingImageEmbeddingDone for a KEYBOARD_LOCK_REQUESTED trigger was uniform
+    (e.g. blank white or black). Recorded once when the uniform-image retry loop
+    finishes (either because the image became non-uniform or because the maximum
+    retry count was reached).
+  </summary>
+</histogram>
+
+<histogram name="SBClientPhishing.KeyboardLock.IsInitialImageUniform"
+    enum="Boolean" expires_after="2027-04-30">
+  <owner>tiffanysong@chromium.org</owner>
+  <owner>chrome-counter-abuse-alerts@google.com</owner>
+  <summary>
+    Records whether the initial blurred viewport image in
+    PhishingImageEmbeddingDone for a KEYBOARD_LOCK_REQUESTED trigger was uniform
+    (e.g. blank white or black). Recorded on the first uniformity check before
+    any retry delay.
+  </summary>
+</histogram>
+
+<histogram name="SBClientPhishing.KeyboardLock.UniformImageRetryCount"
+    units="count" expires_after="2027-04-30">
+  <owner>tiffanysong@chromium.org</owner>
+  <owner>chrome-counter-abuse-alerts@google.com</owner>
+  <summary>
+    Records the number of delayed MaybeStartImageEmbedding retries performed for
+    a KEYBOARD_LOCK_REQUESTED trigger when the blurred image was uniform (0 if
+    the initial image was already non-uniform).
+  </summary>
 </histogram>
 
 <histogram name="SBClientPhishing.LlamaForcedTriggerInfo.IntelligentScan"
@@ -1063,8 +1214,66 @@ useful for Chirp alerts (go/crca-alerts). -->
   </summary>
 </histogram>
 
+<histogram name="SBClientPhishing.Multimodal.ScreenshotCaptureLatency"
+    units="ms" expires_after="2027-05-05">
+  <owner>skrakowi@chromium.org</owner>
+  <owner>chrome-counter-abuse-alerts@google.com</owner>
+  <summary>
+    Records the duration of RenderWidgetHostView::CopyFromSurface when capturing
+    the active tab viewport screenshot for a multimodal intelligent scan. Logged
+    in ClientSideDetectionHost::OnScreenshotTaken on Desktop and Android
+    whenever CopyFromSurface completes while multimodal screenshot capture is
+    enabled. Not logged on iOS, where screenshots are captured alongside inner
+    text via PageContextWrapper (see
+    SBClientPhishing.iOS.PageContextCaptureLatency.*).
+  </summary>
+</histogram>
+
+<histogram name="SBClientPhishing.Multimodal.ScreenshotCaptureSize"
+    units="bytes" expires_after="2027-05-05">
+  <owner>skrakowi@chromium.org</owner>
+  <owner>chrome-counter-abuse-alerts@google.com</owner>
+  <summary>
+    Records the size in bytes of the raw PNG viewport screenshot captured for a
+    multimodal intelligent scan request (logged before applying the
+    MaxScreenshotBytes size gate). Logged in
+    ClientSideDetectionHostBase::StartIntelligentScan across all platforms
+    (Desktop, Android, and iOS) whenever a non-empty screenshot is captured.
+  </summary>
+</histogram>
+
+<histogram name="SBClientPhishing.Multimodal.ScreenshotCaptureStatus"
+    enum="SBClientPhishingMultimodalScreenshotCaptureStatus"
+    expires_after="2027-05-05">
+  <owner>skrakowi@chromium.org</owner>
+  <owner>chrome-counter-abuse-alerts@google.com</owner>
+  <summary>
+    Records the outcome of capturing a viewport screenshot for a multimodal
+    intelligent scan across all platforms (Desktop, Android, and iOS). Logged
+    once per intelligent scan attempt when
+    ClientSideDetectionHostBase::ShouldCaptureScreenshotForIntelligentScan() is
+    true (logged before ClientSideDetectionHostBase::StartIntelligentScan
+    applies the MaxScreenshotBytes size gate, so Success is still logged if the
+    screenshot is subsequently dropped; see
+    SBClientPhishing.Multimodal.ScreenshotExceedsMaxSize).
+  </summary>
+</histogram>
+
+<histogram name="SBClientPhishing.Multimodal.ScreenshotExceedsMaxSize"
+    enum="Boolean" expires_after="2027-05-05">
+  <owner>skrakowi@chromium.org</owner>
+  <owner>chrome-counter-abuse-alerts@google.com</owner>
+  <summary>
+    Records whether a captured non-empty PNG viewport screenshot exceeded the
+    MaxScreenshotBytes threshold and was dropped before invoking the multimodal
+    intelligent scan. Logged in
+    ClientSideDetectionHostBase::StartIntelligentScan across all platforms
+    (Desktop, Android, and iOS) whenever a non-empty screenshot is captured.
+  </summary>
+</histogram>
+
 <histogram name="SBClientPhishing.NetworkRequestDuration" units="ms"
-    expires_after="2027-02-14">
+    expires_after="2027-04-18">
   <owner>nwokedi@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -1087,7 +1296,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 </histogram>
 
 <histogram name="SBClientPhishing.OnDeviceModelDownloadSuccess"
-    enum="BooleanSuccess" expires_after="2027-02-07">
+    enum="BooleanSuccess" expires_after="2027-04-11">
   <owner>nwokedi@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -1113,7 +1322,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 <histogram
     name="SBClientPhishing.OnDeviceModelEligibilityReasonAtInquiryFailure"
     enum="OptimizationGuideOnDeviceModelEligibilityReason"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>nwokedi@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -1125,7 +1334,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 </histogram>
 
 <histogram name="SBClientPhishing.OnDeviceModelExecutionDuration" units="ms"
-    expires_after="2027-02-14">
+    expires_after="2027-04-18">
   <owner>nwokedi@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -1136,7 +1345,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 </histogram>
 
 <histogram name="SBClientPhishing.OnDeviceModelExecutionSuccess"
-    enum="BooleanSuccess" expires_after="2027-02-14">
+    enum="BooleanSuccess" expires_after="2027-04-18">
   <owner>nwokedi@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -1147,7 +1356,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 </histogram>
 
 <histogram name="SBClientPhishing.OnDeviceModelFetchTime" units="ms"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>nwokedi@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -1157,7 +1366,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 </histogram>
 
 <histogram name="SBClientPhishing.OnDeviceModelResponseParseSuccess"
-    enum="BooleanSuccess" expires_after="2027-02-14">
+    enum="BooleanSuccess" expires_after="2027-04-18">
   <owner>nwokedi@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -1178,7 +1387,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 </histogram>
 
 <histogram name="SBClientPhishing.OnDeviceModelSessionCreationSuccess"
-    enum="BooleanSuccess" expires_after="2027-02-21">
+    enum="BooleanSuccess" expires_after="2027-04-25">
   <owner>nwokedi@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -1191,7 +1400,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 </histogram>
 
 <histogram name="SBClientPhishing.OnDeviceModelSessionCreationTime" units="ms"
-    expires_after="2027-02-14">
+    expires_after="2027-04-18">
   <owner>nwokedi@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -1236,7 +1445,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 </histogram>
 
 <histogram name="SBClientPhishing.PhishingDetectionDuration{RequestType}"
-    units="ms" expires_after="2027-02-07">
+    units="ms" expires_after="2027-04-11">
   <owner>nwokedi@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -1266,7 +1475,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 </histogram>
 
 <histogram name="SBClientPhishing.PhishingImageEmbeddingDuration{RequestType}"
-    units="ms" expires_after="2027-02-07">
+    units="ms" expires_after="2027-04-11">
   <owner>nwokedi@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -1293,7 +1502,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 
 <histogram
     name="SBClientPhishing.PreClassificationCheckCancelActor{RequestType}"
-    enum="ClientSideDetectionType" expires_after="2027-02-07">
+    enum="ClientSideDetectionType" expires_after="2027-04-11">
   <owner>nwokedi@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -1306,7 +1515,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 
 <histogram name="SBClientPhishing.PreClassificationCheckResult{RequestType}"
     enum="SBClientDetectionPreClassificationCheckResult"
-    expires_after="2027-02-14">
+    expires_after="2027-04-18">
   <owner>nwokedi@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -1371,7 +1580,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 
 <histogram
     name="SBClientPhishing.RTLookupForceRequest.HasLlamaForcedTriggerInfo"
-    enum="BooleanForceRequest" expires_after="2027-02-07">
+    enum="BooleanForceRequest" expires_after="2027-04-11">
   <owner>nwokedi@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -1453,7 +1662,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 </histogram>
 
 <histogram name="SBClientPhishing.ServerSideModelPrefEmptyWhenRemovingQuota"
-    enum="BooleanEmpty" expires_after="2027-02-07">
+    enum="BooleanEmpty" expires_after="2027-04-11">
   <owner>xinghuilu@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -1491,7 +1700,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 </histogram>
 
 <histogram name="SBClientPhishing.SingleObserverCalledOnNewPage"
-    enum="CSDObserverCalled" expires_after="2027-03-02">
+    enum="CSDObserverCalled" expires_after="2027-05-02">
   <owner>nwokedi@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -1499,6 +1708,21 @@ useful for Chirp alerts (go/crca-alerts). -->
     and the other observer CSD listens to has not been called. This is only
     called when one of the observers is fired and not the other.
   </summary>
+</histogram>
+
+<histogram name="SBClientPhishing.SurfaceAvailableForCopy{RequestType}"
+    enum="BooleanAvailable" expires_after="2027-04-15">
+  <owner>richche@google.com</owner>
+  <owner>chrome-counter-abuse-alerts@google.com</owner>
+  <summary>
+    Records whether the primary page's compositing surface could be copied via
+    RenderWidgetHostView::CopyFromSurface at the moment a client-side phishing
+    classification is dispatched for a {RequestType} request, i.e. after
+    pre-classification checks pass and before the renderer is asked to classify.
+    Used to estimate the coverage of capturing page pixels in the browser
+    process instead of the renderer. Not recorded on iOS.
+  </summary>
+  <token key="RequestType" variants="ClientSideDetectionRequestType"/>
 </histogram>
 
 <histogram name="SBClientPhishing.TimeSinceLastReportAtLimit" units="ms"
@@ -1544,7 +1768,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 </histogram>
 
 <histogram name="SBClientPhishing.VerdictParseSuccessful" enum="BooleanSuccess"
-    expires_after="2027-02-14">
+    expires_after="2027-04-18">
   <owner>nwokedi@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -1557,7 +1781,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 </histogram>
 
 <histogram name="SBClientPhishing.Viewport.EncodedResolution" units="encoded"
-    expires_after="2027-02-28">
+    expires_after="2027-05-02">
   <owner>nwokedi@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -1569,7 +1793,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 </histogram>
 
 <histogram name="SBClientPhishing.Viewport.Height" units="pixels"
-    expires_after="2027-02-28">
+    expires_after="2027-05-02">
   <owner>nwokedi@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -1589,12 +1813,39 @@ useful for Chirp alerts (go/crca-alerts). -->
 </histogram>
 
 <histogram name="SBClientPhishing.Viewport.Width" units="pixels"
-    expires_after="2027-02-28">
+    expires_after="2027-05-02">
   <owner>nwokedi@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
     The width of the viewport. It is recorded whenever CSD checks if visual
     features can be extracted.
+  </summary>
+</histogram>
+
+<histogram name="SBClientPhishing.VisibilityAtClassification{RequestType}"
+    enum="SBClientPhishingClassificationVisibility" expires_after="2027-04-15">
+  <owner>richche@google.com</owner>
+  <owner>chrome-counter-abuse-alerts@google.com</owner>
+  <summary>
+    Records the visibility of the WebContents at the moment a client-side
+    phishing classification is dispatched for a {RequestType} request, i.e.
+    after pre-classification checks pass and before the renderer is asked to
+    classify. Logged alongside SBClientPhishing.SurfaceAvailableForCopy to
+    explain why a compositing surface was unavailable. Not recorded on iOS.
+  </summary>
+  <token key="RequestType" variants="ClientSideDetectionRequestType"/>
+</histogram>
+
+<histogram name="SBClientPhishing.VisualClassificationEarlyReturnReason"
+    enum="SBClientPhishingVisualClassificationEarlyReturnReason"
+    expires_after="2027-04-15">
+  <owner>richche@google.com</owner>
+  <owner>nwokedi@chromium.org</owner>
+  <owner>chrome-counter-abuse-alerts@google.com</owner>
+  <summary>
+    Records the reason why browser-side visual phishing classification stopped
+    before the classifier ran, such as a missing scorer or snapshot generation
+    failure.
   </summary>
 </histogram>
 
@@ -1623,7 +1874,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 </histogram>
 
 <histogram name="SBClientPhishing.VisualFeaturesExistAfterImageEmbedding"
-    enum="BooleanExists" expires_after="2027-01-20">
+    enum="BooleanExists" expires_after="2027-04-11">
   <owner>nwokedi@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
@@ -1674,7 +1925,7 @@ useful for Chirp alerts (go/crca-alerts). -->
 </histogram>
 
 <histogram name="SBClientPhishing.VisualFeatureTime.TotalDuration" units="ms"
-    expires_after="2027-02-14">
+    expires_after="2027-04-18">
   <owner>nwokedi@chromium.org</owner>
   <owner>chrome-counter-abuse-alerts@google.com</owner>
   <summary>
