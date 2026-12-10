@@ -33,5 +33,5 @@ extends:
     pipelineKind: msPR
     AgentPool:
       Medium: ogx-e4ds-oss-pool-untrusted
-      Large: ogx-e8ds-oss-pool-untrusted
+      Large: ogx-d16as-oss-pool-untrusted
       Arm64: ogx-e8pds-oss-pool-untrusted
