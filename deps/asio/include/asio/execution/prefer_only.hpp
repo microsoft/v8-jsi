@@ -41,10 +41,10 @@ struct prefer_only
   static constexpr bool is_applicable_property_v =
     is_applicable_property<T, Property>::value;
 
-  /// The prefer_only property cannot be required.
+  /// The context_t property cannot be required.
   static constexpr bool is_requirable = false;
 
-  /// The prefer_only property can be preferred, if the underlying property can
+  /// The context_t property can be preferred, it the underlying property can
   /// be preferred.
   /**
    * @c true if @c Property::is_preferable is @c true, otherwise @c false.

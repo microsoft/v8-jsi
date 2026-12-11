@@ -50,7 +50,10 @@ execution_context::execution_context(
 
 execution_context::execution_context(allocator_impl_base* alloc,
     const execution_context::service_maker& initial_services)
-  : execution_context(alloc)
+  : allocator_{alloc},
+    service_registry_(
+        detail::allocate_object<detail::service_registry>(
+          allocator<void>(*this), *this))
 {
   initial_services.make(*this);
 }

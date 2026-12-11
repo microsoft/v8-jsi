@@ -26,7 +26,7 @@ namespace asio {
 ASIO_INLINE_NAMESPACE_BEGIN
 namespace ip {
 
-/// A query to be passed to a resolver.
+/// An query to be passed to a resolver.
 /**
  * The asio::ip::basic_resolver_query class template describes a query
  * that can be passed to a resolver.
