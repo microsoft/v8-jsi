@@ -128,7 +128,10 @@ class ProxyAgent extends DispatcherBase {
     this[kProxy] = { uri: href, protocol }
     this[kRequestTls] = opts.requestTls
     this[kProxyTls] = opts.proxyTls
-    this[kProxyHeaders] = opts.headers || {}
+    // Copy the caller's headers: proxy-authorization is added below, and it
+    // must not leak into an object the caller shares with other agents (such
+    // as the HTTP and HTTPS proxies of an EnvHttpProxyAgent) or requests.
+    this[kProxyHeaders] = { ...opts.headers }
     this[kTunnelProxy] = proxyTunnel
 
     if (opts.auth && opts.token) {
@@ -159,8 +162,10 @@ class ProxyAgent extends DispatcherBase {
           headers: this[kProxyHeaders],
           connect,
           factory: agentFactory,
-          username: opts.username || username,
-          password: opts.password || password,
+          // Socks5ProxyAgent decodes the credentials embedded in the URI;
+          // the URL getters return them still percent-encoded.
+          username: opts.username,
+          password: opts.password,
           connectTimeout,
           proxyTls: opts.proxyTls,
           requestTls: opts.requestTls
