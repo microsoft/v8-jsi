@@ -1,7 +1,7 @@
 {
   "repo": "https://github.com/chriskohlhoff/asio",
   "branch": "master",
-  "commit": "8806a6803cde7054c3049d3666d3ec36786568c5",
-  "tag": "asio-1-38-2",
-  "lastSync": "2026-11-07T17:02:57.508Z"
+  "commit": "190a8d8daf1cc62909b4e0c72ff491ba264ca98e",
+  "tag": "asio-1-39-0",
+  "lastSync": "2026-12-11T02:35:29.057Z"
 }
