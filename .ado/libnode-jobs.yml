@@ -37,7 +37,7 @@ jobs:
         os: macOS
     ${{ else }}:
       pool:
-        name: ${{ iif(eq(p.Platform, 'arm64'), parameters.AgentPool.Arm64, parameters.AgentPool.Large) }}
+        name: ${{ iif(eq(p.Platform, 'arm64'), parameters.AgentPool.Arm64Build, parameters.AgentPool.Large) }}
         ${{ insert }}: ${{ p.Pool }}
 
     timeoutInMinutes: 300

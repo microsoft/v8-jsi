@@ -68,8 +68,9 @@ supplies the following Linux build and smoke selections, both with `os: linux`:
 [`windows-pr-ms.yml`](../windows-pr-ms.yml) keeps the same image selectors but
 uses `ogx-e4ds-oss-pool-untrusted` (`Medium`) for x64 non-build jobs,
 `ogx-d16as-oss-pool-untrusted` (`Large`, 16 vCPUs) for x64/x86 builds, and
-`ogx-e8pds-oss-pool-untrusted` (`Arm64`) for native ARM64 jobs. Office uses
-`fabric-internal-pool-large` for both `Medium` and `Large`. The ms PR entry
+`ogx-e8pds-oss-pool-untrusted` (`Arm64`) for other native ARM64 jobs. Office uses
+`fabric-internal-pool-large` for both `Medium` and `Large`.
+Native ARM64 build jobs use the `Arm64Build` pool parameter. The ms PR entry
 omits the `Cet` and `MacOS` pools, so it does not run dedicated hardware CET
 or macOS LibNode jobs.
 
