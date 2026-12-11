@@ -1,11 +1,10 @@
 # Sync exclusions for asio.
 #
-# v8-jsi consumes asio as a header-only library via `#include <asio.hpp>` from
-# the inspector code. We keep only headers reachable from <asio.hpp> in the
-# default v8-jsi configuration; anything tied to features we don't enable
-# (SSL, experimental, TS variants, stackful coroutines, Boost.Date_Time timers,
-# Linux io_uring)
-# is excluded so we don't drag it into the fork.
+# The inspector uses asio header-only via <asio.hpp>. Retained headers support
+# default Windows and POSIX backends and stderr handler tracking. Exclusions
+# below cover unused SSL, experimental and TS APIs, stackful coroutines and fiber
+# helpers, Boost.Date_Time timers, io_uring, Perfetto tracking, and the spin reactor,
+# along with unused build files and aggregate forward declarations.
 
 # Local-only metadata (not present in upstream)
 /sync-config.json
