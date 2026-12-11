@@ -37,7 +37,12 @@ jobs:
         os: macOS
     ${{ else }}:
       pool:
-        name: ${{ iif(eq(p.Platform, 'arm64'), parameters.AgentPool.Arm64Build, parameters.AgentPool.Large) }}
+        ${{ if eq(p.Rid, 'linux-x64') }}:
+          name: ${{ parameters.AgentPool.LinuxX64Build }}
+        ${{ elseif eq(p.Platform, 'arm64') }}:
+          name: ${{ parameters.AgentPool.Arm64Build }}
+        ${{ else }}:
+          name: ${{ parameters.AgentPool.Large }}
         ${{ insert }}: ${{ p.Pool }}
 
     timeoutInMinutes: 300

@@ -12,6 +12,7 @@ parameters:
     default:
       Medium: fabric-internal-pool-large
       Large: fabric-internal-pool-large
+      LinuxX64Build: fabric-internal-pool-large
       Arm64: windows-2025-1espt-arm64
       Arm64Build: windows-2025-1espt-arm64
       MacOS: Azure Pipelines
