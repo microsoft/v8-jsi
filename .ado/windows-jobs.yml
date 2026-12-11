@@ -12,6 +12,7 @@ parameters:
     default:
       Medium: fabric-internal-pool-large
       Large: fabric-internal-pool-large
+      X64HeavyBuild: fabric-internal-pool-large
       Arm64: windows-2025-1espt-arm64
       Arm64Build: windows-2025-1espt-arm64
       MacOS: Azure Pipelines
@@ -195,7 +196,7 @@ extends:
           timeoutInMinutes: 1200
           ${{ if eq(matrix.BuildPlatform, 'arm64') }}:
             pool:
-              name: ${{ parameters.AgentPool.Arm64Build }}
+              name: ${{ parameters.AgentPool.Arm64 }}
               image: windows-2025-1espt-arm64
               os: windows
               hostArchitecture: arm64
@@ -263,7 +264,7 @@ extends:
           # it to amd64, and its pre-job fails an amd64 host on an ARM VM SKU.
           ${{ if eq(matrix.BuildPlatform, 'arm64') }}:
             pool:
-              name: ${{ parameters.AgentPool.Arm64Build }}
+              name: ${{ parameters.AgentPool.Arm64 }}
               image: windows-2025-1espt-arm64
               os: windows
               hostArchitecture: arm64
@@ -432,7 +433,7 @@ extends:
               hostArchitecture: arm64
           ${{ else }}:
             pool:
-              name: ${{ parameters.AgentPool.Large }}
+              name: ${{ parameters.AgentPool.X64HeavyBuild }}
               demands: ImageOverride -equals windows-2025-1espt
 
           variables:
