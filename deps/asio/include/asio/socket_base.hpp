@@ -27,21 +27,21 @@ ASIO_INLINE_NAMESPACE_BEGIN
 
 /// The socket_base class is used as a base for the basic_stream_socket and
 /// basic_datagram_socket class templates so that we have a common place to
-/// define the shutdown_type enum.
+/// define the shutdown_type and enum.
 class socket_base
 {
 public:
-  /// Different ways a socket may be shut down.
+  /// Different ways a socket may be shutdown.
   enum shutdown_type
   {
 #if defined(GENERATING_DOCUMENTATION)
-    /// Shut down the receive side of the socket.
+    /// Shutdown the receive side of the socket.
     shutdown_receive = implementation_defined,
 
-    /// Shut down the send side of the socket.
+    /// Shutdown the send side of the socket.
     shutdown_send = implementation_defined,
 
-    /// Shut down both send and receive on the socket.
+    /// Shutdown both send and receive on the socket.
     shutdown_both = implementation_defined
 #else
     shutdown_receive = ASIO_OS_DEF(SHUT_RD),

@@ -39,7 +39,7 @@ ASIO_INLINE_NAMESPACE_BEGIN
 namespace execution {
 
 /// A property to describe what guarantees an executor makes about the blocking
-/// behaviour of its execution functions.
+/// behaviour of their execution functions.
 struct blocking_t
 {
   /// The blocking_t property applies to executors.

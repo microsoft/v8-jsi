@@ -612,15 +612,13 @@ struct channel_service<Mutex>::implementation_type<
       buffered_value& last = rest_.empty() ? first_ : rest_.back();
       if (last.count_ == 0)
       {
-        value_handler handler{last.value_};
-        payload.receive(handler);
+        payload.receive(value_handler{last.value_});
         last.count_ = count;
       }
       else
       {
         asio::error_code value{last.value_};
-        value_handler handler{value};
-        payload.receive(handler);
+        payload.receive(value_handler{value});
         if (last.value_ == value)
           last.count_ += count;
         else

@@ -45,7 +45,7 @@ public:
   {
   }
 
-  /// Construct a range that represents the given range of addresses.
+  /// Construct an range that represents the given range of addresses.
   explicit basic_address_range(const iterator& first,
       const iterator& last) noexcept
     : begin_(first),
