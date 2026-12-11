@@ -38,7 +38,7 @@ jobs:
     ${{ else }}:
       pool:
         ${{ if eq(p.Rid, 'linux-x64') }}:
-          name: ${{ parameters.AgentPool.LinuxX64Build }}
+          name: ${{ parameters.AgentPool.X64HeavyBuild }}
         ${{ elseif eq(p.Platform, 'arm64') }}:
           name: ${{ parameters.AgentPool.Arm64Build }}
         ${{ else }}:
