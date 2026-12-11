@@ -541,9 +541,29 @@ chromium-metrics-reviews@google.com.
   <int value="5" label="kTooManyRestart"/>
   <int value="6" label="kSendingErrorAborted"/>
   <int value="7" label="kDuringExclusiveTask"/>
+  <int value="8" label="kInactiveOrOriginMismatch"/>
 </enum>
 
-<!-- LINT.ThenChange(//content/browser/loader/navigation_url_loader_impl.cc:OnAcceptCHFrameReceivedReturnLocation) -->
+<!-- LINT.ThenChange(//content/browser/loader/navigation_url_loader_impl.h:OnAcceptCHFrameReceivedReturnLocation) -->
+
+<!-- LINT.IfChange(OriginAgentClusterAdExclusionResult) -->
+
+<enum name="OriginAgentClusterAdExclusionResult">
+  <int value="0" label="Ad decision true, site-keyed process"/>
+  <int value="1"
+      label="Ad decision true, origin-keyed process because of an existing
+             BrowsingInstance state"/>
+  <int value="2"
+      label="Ad decision false, ad tag arrived after the decision,
+             origin-keyed process that the ad exclusion would have prevented"/>
+  <int value="3"
+      label="Ad decision false, ad tag arrived after the decision, site-keyed
+             process because of an existing BrowsingInstance state"/>
+  <int value="4"
+      label="Not an excluded ad at the ad decision or at ReadyToCommit"/>
+</enum>
+
+<!-- LINT.ThenChange(//content/browser/renderer_host/navigation_request.h:AdExclusionResult) -->
 
 <enum name="OriginAgentClusterEndResult">
   <int value="0" label="Not requested and not origin-keyed"/>
@@ -1765,7 +1785,8 @@ chromium-metrics-reviews@google.com.
   </summary>
   <int value="-2066290458" label="search.mojom.EmbeddedSearchConnector"/>
   <int value="-2012727489" label="device.mojom.ScreenOrientation"/>
-  <int value="-1700130222" label="blink.mojom.SharedStorageDocumentService"/>
+  <int value="-1700130222"
+      label="(Obsolete) blink.mojom.SharedStorageDocumentService"/>
   <int value="-1398143678" label="blink.mojom.ClipboardHost (Unexpected)"/>
   <int value="-1354302262" label="blink.mojom.BackForwardCacheControllerHost"/>
   <int value="-1150785480"
@@ -1956,6 +1977,20 @@ chromium-metrics-reviews@google.com.
 </enum>
 
 <!-- LINT.ThenChange(//content/renderer/renderer_navigation_metrics_manager.cc:RendererProcessReadiness) -->
+
+<!-- LINT.IfChange(SearchEnginePrewarmDictionaryEvent) -->
+
+<enum name="SearchEnginePrewarmDictionaryEvent">
+  <int value="0" label="Prewarmed"/>
+  <int value="1" label="Refreshed"/>
+  <int value="2" label="Expired"/>
+  <int value="3" label="Closed on Session Closed"/>
+  <int value="4" label="Closed on Connection Failed"/>
+  <int value="5" label="Disconnected"/>
+  <int value="6" label="Destroyed"/>
+</enum>
+
+<!-- LINT.ThenChange(//chrome/browser/navigation_predictor/search_engine_dictionary_prewarmer.h:SearchEnginePrewarmDictionaryEvent) -->
 
 <enum name="ThirdPartyCookieBlockState">
   <int value="0" label="Cookies allowed"/>

@@ -26,24 +26,6 @@ chromium-metrics-reviews@google.com.
 
 <enums>
 
-<!-- LINT.IfChange(ChromeRelativePosition) -->
-
-<enum name="ChromeRelativePosition">
-  <int value="0" label="Above Left"/>
-  <int value="1" label="Center Left"/>
-  <int value="2" label="Below Left"/>
-  <int value="3" label="Above Center"/>
-  <int value="4" label="Overlap"/>
-  <int value="5" label="Below Center"/>
-  <int value="6" label="Above Right"/>
-  <int value="7" label="Center Right"/>
-  <int value="8" label="Below Right"/>
-  <int value="9" label="Chrome window on other display"/>
-  <int value="10" label="No Visible Chrome Browser"/>
-</enum>
-
-<!-- LINT.ThenChange(//chrome/browser/glic/glic_metrics.h:ChromeRelativePosition) -->
-
 <!-- LINT.IfChange(CopyFromSurfaceError) -->
 
 <enum name="CopyFromSurfaceError">
@@ -58,22 +40,15 @@ chromium-metrics-reviews@google.com.
 
 <!-- LINT.ThenChange(//content/public/browser/render_widget_host_view.h:CopyFromSurfaceError) -->
 
-<!-- LINT.IfChange(DisplayPosition) -->
-
-<enum name="DisplayPosition">
-  <int value="0" label="Top Left"/>
-  <int value="1" label="Center Left"/>
-  <int value="2" label="Bottom Left"/>
-  <int value="3" label="Top Center"/>
-  <int value="4" label="Center Center"/>
-  <int value="5" label="Bottom Center"/>
-  <int value="6" label="Top Right"/>
-  <int value="7" label="Center Right"/>
-  <int value="8" label="Bottom Right"/>
-  <int value="9" label="Unknown"/>
+<enum name="ExternalTriggerDispatchResult">
+  <int value="0" label="STARTED_BACKGROUND_SERVICE"/>
+  <int value="1" label="OPENED_FOREGROUND_TAB"/>
+  <int value="2" label="ROUTED_TASK_INTERRUPT"/>
+  <int value="3" label="REJECTED_NOT_GOOGLE_SIGNED"/>
+  <int value="4" label="REJECTED_GLIC_DISABLED_FOR_PROFILE"/>
+  <int value="5" label="TASK_INTERRUPT_TASK_NOT_FOUND"/>
+  <int value="6" label="TASK_INTERRUPT_INTENT_CREATION_FAILED"/>
 </enum>
-
-<!-- LINT.ThenChange(//chrome/browser/glic/glic_metrics.h:DisplayPosition) -->
 
 <!-- LINT.IfChange(GeicCloseAuthTabResult) -->
 
@@ -143,6 +118,17 @@ chromium-metrics-reviews@google.com.
 
 <!-- LINT.ThenChange(//chrome/browser/glic/actor/glic_actor_metrics.h:GlicActorTaskIdMismatchReason) -->
 
+<!-- LINT.IfChange(GlicActorTaskNotificationEvent) -->
+
+<enum name="GlicActorTaskNotificationEvent">
+  <int value="0" label="Shown"/>
+  <int value="1" label="Skipped (browser active)"/>
+  <int value="2" label="Clicked"/>
+  <int value="3" label="Closed"/>
+</enum>
+
+<!-- LINT.ThenChange(//chrome/browser/notifications/glic_actor_task_notification_handler.h:GlicActorTaskNotificationEvent) -->
+
 <!-- LINT.IfChange(GlicAnchoredDespiteEligibilityReason) -->
 
 <enum name="GlicAnchoredDespiteEligibilityReason">
@@ -160,19 +146,6 @@ chromium-metrics-reviews@google.com.
 </enum>
 
 <!-- LINT.ThenChange(//chrome/browser/glic/public/glic_enabling.h:AnchoredDespiteEligibilityReason) -->
-
-<!-- LINT.IfChange(GlicBrowserActiveState) -->
-
-<enum name="GlicBrowserActiveState">
-  <int value="0" label="Browser active"/>
-  <int value="1" label="Browser recently active 1 to 5s"/>
-  <int value="2" label="Browser recently active 5 to 10s"/>
-  <int value="3" label="Browser recently active 10 to 30s"/>
-  <int value="4" label="Browser inactive"/>
-  <int value="5" label="Browser hidden"/>
-</enum>
-
-<!-- LINT.ThenChange(//chrome/browser/glic/glic_metrics.cc:BrowserActiveState) -->
 
 <!-- LINT.IfChange(GlicCheckAuthBeforeLoadOutcome) -->
 
@@ -211,6 +184,8 @@ chromium-metrics-reviews@google.com.
   <int value="4" label="Nudge"/>
   <int value="5" label="Iph"/>
   <int value="6" label="MemoryPressureRecovery"/>
+  <int value="7" label="SelectionOverlay"/>
+  <int value="8" label="GeminiWeb"/>
 </enum>
 
 <!-- LINT.ThenChange(//chrome/browser/glic/host/glic_web_contents_warming_pool.h:GlicContainerCreationReason) -->
@@ -251,7 +226,9 @@ chromium-metrics-reviews@google.com.
   <int value="1" label="Unknown Cancel"/>
   <int value="2" label="Abandoned (User closed UI before load)"/>
   <int value="3" label="Failed"/>
-  <int value="4" label="Failed Latency"/>
+  <int value="4"
+      label="(Obsolete) Failed Latency. Removed in 2026/11 (M159): a slow
+             success is Success, a timeout is Failed."/>
 </enum>
 
 <!-- LINT.ThenChange(//chrome/browser/glic/public/glic_cui_tracker.h:GlicCuiOutcome) -->
@@ -287,14 +264,27 @@ chromium-metrics-reviews@google.com.
 <enum name="GlicDragAndDropValidationResult">
   <int value="0" label="Success"/>
   <int value="1" label="Blocked by feature flag"/>
-  <int value="2" label="Invalid drag ID"/>
+  <int value="2" label="(Obsolete) Invalid drag ID"/>
   <int value="3" label="Cross-profile drag blocked"/>
-  <int value="4" label="Source WebContents destroyed"/>
-  <int value="5" label="Source Tab closed"/>
-  <int value="6" label="Target WebContents destroyed"/>
-  <int value="7" label="Source frame navigated before context fetched"/>
-  <int value="8" label="Context fetch failed"/>
+  <int value="4" label="(Obsolete) Source WebContents destroyed">
+    (Obsolete) Source WebContents destroyed; replaced by Source frame destroyed.
+  </int>
+  <int value="5" label="(Obsolete) Source Tab closed"/>
+  <int value="6" label="(Obsolete) Target WebContents destroyed"/>
+  <int value="7"
+      label="(Obsolete) Source frame navigated before context fetched">
+    (Obsolete) Source frame navigated before context fetched. Obsoleted when
+    page context stopped being fetched for drops.
+  </int>
+  <int value="8" label="(Obsolete) Context fetch failed">
+    (Obsolete) Context fetch failed. Obsoleted when page context stopped being
+    fetched for drops.
+  </int>
   <int value="9" label="Unsupported content type"/>
+  <int value="10" label="Page context ineligible"/>
+  <int value="11" label="Unknown drag source"/>
+  <int value="12" label="Source frame destroyed"/>
+  <int value="13" label="FRE not completed"/>
 </enum>
 
 <!-- LINT.ThenChange(//chrome/browser/glic/service/metrics/metrics_types.h:GlicDragAndDropValidationResult) -->
@@ -548,6 +538,10 @@ chromium-metrics-reviews@google.com.
   <int value="105" label="OpenContactInfoSettingsPage"/>
   <int value="106" label="SetClientStorageItem"/>
   <int value="107" label="ClearClientStorage"/>
+  <int value="108" label="GetSendTabToSelfDevices"/>
+  <int value="109" label="OnInputFocused"/>
+  <int value="110" label="OnTooltipImpression"/>
+  <int value="111" label="OnTooltipHidden"/>
 </enum>
 
 <!-- LINT.ThenChange(//chrome/browser/glic/public/glic_api_metrics.h:GlicHostApiRequestId) -->
@@ -642,7 +636,7 @@ chromium-metrics-reviews@google.com.
   <int value="41" label="User Input Submitted"/>
   <int value="42" label="Focused Tab Context Requested"/>
   <int value="43" label="Response Started"/>
-  <int value="44" label="Response Stopped"/>
+  <int value="44" label="(Obsolete) Response Stopped"/>
   <int value="45" label="Turn Completed"/>
   <int value="46" label="Reaction Logged on Response"/>
   <int value="47" label="Shown"/>
@@ -653,6 +647,13 @@ chromium-metrics-reviews@google.com.
   <int value="52" label="WebUI State Ineligible Account"/>
   <int value="53" label="Client Ready"/>
   <int value="54" label="Tab Context Requested"/>
+  <int value="55" label="Opt-In Impression"/>
+  <int value="56" label="Response Stopped By User"/>
+  <int value="57" label="Response Stopped Other"/>
+  <int value="58" label="Response Stopped Success"/>
+  <int value="59" label="WebUI State Guest Loaded"/>
+  <int value="60" label="Input Focused"/>
+  <int value="61" label="WebUI State Pending Provider Change Gemini To GEiC"/>
 </enum>
 
 <!-- LINT.ThenChange(//chrome/browser/glic/service/metrics/metrics_types.h:GlicInstanceEvent) -->
@@ -700,7 +701,9 @@ chromium-metrics-reviews@google.com.
   <int value="20" label="From capture region hotkey"/>
   <int value="21" label="In-product help"/>
   <int value="22" label="User clicked an anchored contextual cue chip"/>
-  <int value="23" label="Context menu (Deprecated M157)"/>
+  <int value="23" label="(Obsolete) Context menu. Split in M158.">
+    Split into Context menu link (46), page (47) and text selection (48).
+  </int>
   <int value="24" label="Text selection nudge"/>
   <int value="25" label="Text selection widget"/>
   <int value="26" label="(Obsolete) Zero-state Auto-summarize"/>
@@ -726,6 +729,8 @@ chromium-metrics-reviews@google.com.
   <int value="46" label="Context menu link"/>
   <int value="47" label="Context menu page"/>
   <int value="48" label="Context menu text selection"/>
+  <int value="49" label="From a actor GeminiPanelTool"/>
+  <int value="50" label="From the activity list bubble"/>
 </enum>
 
 <!-- LINT.ThenChange(//chrome/common/glic_enums.mojom:InvocationSource) -->
@@ -761,6 +766,8 @@ chromium-metrics-reviews@google.com.
   <int value="23" label="Instance destroyed: archived"/>
   <int value="24" label="Instance destroyed: signed out"/>
   <int value="25" label="Instance destroyed: shutdown"/>
+  <int value="26" label="Panel closed before the client was ready"/>
+  <int value="27" label="User did not sign in before the invocation timed out"/>
 </enum>
 
 <!-- LINT.ThenChange(//chrome/browser/glic/public/glic_invoke_options.h:GlicInvokeError) -->
@@ -790,16 +797,14 @@ chromium-metrics-reviews@google.com.
 
 <!-- LINT.ThenChange(//chrome/browser/glic/service/glic_invoke_task.h:GlicTaskType) -->
 
-<!-- LINT.IfChange(GlicResponseError) -->
+<!-- LINT.IfChange(GlicMemoryPressureRecoveryStatus) -->
 
-<enum name="GlicMetricsError">
-  <int value="0" label="Response start without input."/>
-  <int value="1" label="Response stop without input."/>
-  <int value="2" label="Response start while hiding or hidden."/>
-  <int value="3" label="Window close without window open."/>
+<enum name="GlicMemoryPressureRecoveryStatus">
+  <int value="0" label="Recovered"/>
+  <int value="1" label="Not recovered: Limit reached"/>
 </enum>
 
-<!-- LINT.ThenChange(//chrome/browser/glic/glic_metrics.h:Error) -->
+<!-- LINT.ThenChange(//chrome/browser/glic/host/glic_web_contents_warming_pool.h:GlicMemoryPressureRecoveryStatus) -->
 
 <!-- LINT.IfChange(GlicMultiInstanceSessionEndReason) -->
 
@@ -817,6 +822,22 @@ chromium-metrics-reviews@google.com.
 </enum>
 
 <!-- LINT.ThenChange(//chrome/browser/glic/service/metrics/glic_metrics_session_manager.h:GlicMultiInstanceSessionEndReason) -->
+
+<!-- LINT.IfChange(GlicNativeFreSelection) -->
+
+<enum name="GlicNativeFreSelection">
+  <int value="0" label="Native"/>
+  <int value="1" label="Web (explicit FRE override)"/>
+  <int value="2" label="Web (special-case web FRE)"/>
+  <int value="3" label="Web (profile ineligible, or feature off)">
+    The profile is not eligible for the native FRE, or GlicNativeFreAndroid is
+    off. In the control group, this bucket has the invocations that the enabled
+    group records as Native. Ineligible profiles do not query the feature.
+  </int>
+  <int value="4" label="Already consented (not recorded)"/>
+</enum>
+
+<!-- LINT.ThenChange(//chrome/browser/glic/service/metrics/glic_instance_coordinator_metrics.h:GlicNativeFreSelection) -->
 
 <!-- LINT.IfChange(GlicOnboardingFunnelStep) -->
 
@@ -982,7 +1003,7 @@ chromium-metrics-reviews@google.com.
   <int value="6" label="Ineligible Account"/>
 </enum>
 
-<!-- LINT.ThenChange(//chrome/browser/glic/host/glic.mojom:ProfileReadyState) -->
+<!-- LINT.ThenChange(//chrome/browser/glic/host/glic_webui.mojom:ProfileReadyState) -->
 
 <!-- LINT.IfChange(GlicProfilesAllSomeNone) -->
 
@@ -1147,10 +1168,14 @@ chromium-metrics-reviews@google.com.
   <int value="90" label="Anchored contextual cue, attached, audio mode."/>
   <int value="91" label="Anchored contextual cue, detached, text mode."/>
   <int value="92" label="Anchored contextual cue, detached, audio mode."/>
-  <int value="93" label="Context menu, attached, text mode."/>
-  <int value="94" label="Context menu, attached, audio mode."/>
-  <int value="95" label="Context menu, detached, text mode."/>
-  <int value="96" label="Context menu, detached, audio mode."/>
+  <int value="93"
+      label="(Obsolete) Context menu, attached, text mode. Split in M158."/>
+  <int value="94"
+      label="(Obsolete) Context menu, attached, audio mode. Split in M158."/>
+  <int value="95"
+      label="(Obsolete) Context menu, detached, text mode. Split in M158."/>
+  <int value="96"
+      label="(Obsolete) Context menu, detached, audio mode. Split in M158."/>
   <int value="97" label="Text selection nudge, attached, text mode."/>
   <int value="98" label="Text selection nudge, attached, audio mode."/>
   <int value="99" label="Text selection nudge, detached, text mode."/>
@@ -1255,6 +1280,14 @@ chromium-metrics-reviews@google.com.
   <int value="194" label="Context menu text selection, attached, audio mode."/>
   <int value="195" label="Context menu text selection, detached, text mode."/>
   <int value="196" label="Context menu text selection, detached, audio mode."/>
+  <int value="197" label="From actor GeminiPanelTool, attached, text mode."/>
+  <int value="198" label="From actor GeminiPanelTool, attached, audio mode."/>
+  <int value="199" label="From actor GeminiPanelTool, detached, text mode."/>
+  <int value="200" label="From actor GeminiPanelTool, detached, audio mode."/>
+  <int value="201" label="From activity list bubble, attached, text mode."/>
+  <int value="202" label="From activity list bubble, attached, audio mode."/>
+  <int value="203" label="From activity list bubble, detached, text mode."/>
+  <int value="204" label="From activity list bubble, detached, audio mode."/>
 </enum>
 
 <!-- LINT.ThenChange(//chrome/browser/glic/service/metrics/metrics_types.h:ResponseSegmentation) -->
@@ -1321,6 +1354,37 @@ chromium-metrics-reviews@google.com.
 
 <!-- LINT.ThenChange(//chrome/browser/glic/glic_metrics.h:GlicTabPinnedForSharingResult) -->
 
+<!-- LINT.IfChange(GlicTooltipMultiTabImpression) -->
+
+<enum name="GlicTooltipMultiTabImpression">
+  <int value="0" label="Unknown"/>
+  <int value="1" label="Tooltip 1"/>
+  <int value="2" label="Tooltip 2a"/>
+  <int value="3" label="Tooltip 2b"/>
+  <int value="4" label="Tooltip 3"/>
+</enum>
+
+<!-- LINT.ThenChange(//chrome/browser/glic/host/glic.mojom:TooltipImpressionType) -->
+
+<!-- LINT.IfChange(GlicTurnShowingOutcome) -->
+
+<enum name="GlicTurnShowingOutcome">
+  <int value="0"
+      label="Showing and active (panel open in focused window/widget)"/>
+  <int value="1"
+      label="Showing but inactive (panel open in unfocused window/widget;
+             occlusion unknown), became active later"/>
+  <int value="2"
+      label="Showing but inactive (panel open in unfocused window/widget;
+             occlusion unknown), never became active"/>
+  <int value="3"
+      label="Hidden (panel closed or on background tab), shown later"/>
+  <int value="4"
+      label="Hidden (panel closed or on background tab), never shown"/>
+</enum>
+
+<!-- LINT.ThenChange(//chrome/browser/glic/service/metrics/metrics_types.h:GlicTurnShowingOutcome) -->
+
 <!-- LINT.IfChange(GlicTurnSource) -->
 
 <enum name="GlicTurnSource">
@@ -1383,6 +1447,10 @@ chromium-metrics-reviews@google.com.
   <int value="6"
       label="Load Error: Container was pre-warmed but failed to load or timed
              out before use."/>
+  <int value="7"
+      label="Memory Pressure Recovery Limit Reached: Container was not
+             pre-warmed because the pool reached the memory pressure recovery
+             limit."/>
 </enum>
 
 <!-- LINT.ThenChange(//chrome/browser/glic/host/glic_web_contents_warming_pool.h:GlicWarmingPoolStatus) -->
@@ -1428,7 +1496,10 @@ chromium-metrics-reviews@google.com.
   <int value="1" label="Executed"/>
 </enum>
 
-<!-- LINT.ThenChange(//chrome/browser/renderer_context_menu/render_view_context_menu.cc:GlicWebContentsContextMenuResult) -->
+<!-- LINT.ThenChange(
+  //chrome/browser/renderer_context_menu/render_view_context_menu.cc:GlicWebContentsContextMenuResult,
+  //chrome/browser/glic/android/java/src/org/chromium/chrome/browser/glic/GlicMetrics.java:GlicWebContentsContextMenuResult
+) -->
 
 <!-- LINT.IfChange(GlicWebUseCounter) -->
 
@@ -1538,13 +1609,14 @@ chromium-metrics-reviews@google.com.
 <!-- LINT.IfChange(ScreenshotCaptureStatus) -->
 
 <enum name="ScreenshotCaptureStatus">
-  <int value="0" label="Success"/>
-  <int value="1" label="No view or surface"/>
-  <int value="2" label="CopyFromSurface error"/>
-  <int value="3" label="Paint preview error"/>
-  <int value="4" label="Timeout"/>
-  <int value="5" label="Redaction error"/>
-  <int value="6" label="Encoding error"/>
+  <int value="0" label="Unknown"/>
+  <int value="1" label="Success"/>
+  <int value="2" label="No view or surface"/>
+  <int value="3" label="CopyFromSurface error"/>
+  <int value="4" label="Paint preview error"/>
+  <int value="5" label="Timeout"/>
+  <int value="6" label="Redaction error"/>
+  <int value="7" label="Encoding error"/>
 </enum>
 
 <!-- LINT.ThenChange(//components/page_content_annotations/content/page_context_fetcher_metrics.h:ScreenshotCaptureStatus) -->
@@ -1677,9 +1749,14 @@ chromium-metrics-reviews@google.com.
   <int value="13" label="Web contents is warmed"/>
   <int value="14" label="Glic is unavailable due to country location mismatch"/>
   <int value="15" label="Glic is unavailable due to account capabilities"/>
+  <int value="16"
+      label="Web view is displayed while waiting for web client or timeout"/>
+  <int value="17"
+      label="A pending Gemini to GEiC provider change needs a browser
+             relaunch"/>
 </enum>
 
-<!-- LINT.ThenChange(//chrome/browser/glic/host/glic.mojom:WebUiState) -->
+<!-- LINT.ThenChange(//chrome/browser/glic/host/glic_webui.mojom:WebUiState) -->
 
 <!-- LINT.IfChange(WebViewAutoPlayProgress) -->
 

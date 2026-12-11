@@ -64,7 +64,6 @@ chromium-metrics-reviews@google.com.
   <variant name="SecurityKeyAttestation"/>
   <variant name="Sensors"/>
   <variant name="StorageAccess"/>
-  <variant name="TopLevelStorageAccess"/>
   <variant name="U2fApiRequest"/>
   <variant name="VideoCapture"/>
   <variant name="VR"/>
@@ -101,7 +100,6 @@ chromium-metrics-reviews@google.com.
   <variant name="SecurityKeyAttestation"/>
   <variant name="Sensors"/>
   <variant name="StorageAccess"/>
-  <variant name="TopLevelStorageAccess"/>
   <variant name="U2fApiRequest"/>
   <variant name="VideoCapture"/>
   <variant name="VR"/>
@@ -232,8 +230,6 @@ chromium-metrics-reviews@google.com.
   <variant name=".Sensors" summary="Sensors permission"/>
   <variant name=".SmartCard" summary="Smart card connection permission"/>
   <variant name=".StorageAccess" summary="Storage Access API permission"/>
-  <variant name=".TopLevelStorageAccess"
-      summary="Top-level Storage Access API permission"/>
   <variant name=".VideoCapture" summary="Camera permission"/>
   <variant name=".VR" summary="VR permission"/>
   <variant name=".WebAppInstallation"
@@ -255,14 +251,19 @@ chromium-metrics-reviews@google.com.
   <variant name="VideoCapture"/>
 </variants>
 
+<!-- LINT.IfChange(PermissionTypes) -->
+
 <variants name="PermissionTypes">
   <variant name=".AR" summary="AR permission actions"/>
   <variant name=".AudioCapture" summary="Microphone permission actions"/>
   <variant name=".CameraPanTiltZoom"
       summary="Camera movements permission actions"/>
+  <variant name=".CapturedSurfaceControl"
+      summary="Captured Surface Control permission actions"/>
   <variant name=".ClipboardReadWrite" summary="Clipboard permission actions"/>
   <variant name=".DisplayCapture" summary="Display capture permission actions"/>
   <variant name=".Geolocation" summary="Geolocation permission actions"/>
+  <variant name=".HandTracking" summary="Hand tracking permission actions"/>
   <variant name=".IdleDetection" summary="Idle detection permission actions"/>
   <variant name=".KeyboardAndPointerLock"
       summary="Keyboard and pointer lock permission"/>
@@ -281,17 +282,19 @@ chromium-metrics-reviews@google.com.
   <variant name=".ProtectedMedia" summary="Protected media permission actions"/>
   <variant name=".PushMessaging" summary="Push messaging permission actions"/>
   <variant name=".Sensors" summary="Sensors permission actions"/>
+  <variant name=".SmartCard" summary="Smart card permission actions"/>
   <variant name=".StorageAccess"
       summary="Storage Access API permission actions"/>
-  <variant name=".TopLevelStorageAccess"
-      summary="Top-level Storage Access API permission actions"/>
   <variant name=".VideoCapture" summary="Camera permission actions"/>
   <variant name=".VR" summary="VR permission actions"/>
   <variant name=".WebAppInstallation"
       summary="Web app installation permission actions"/>
+  <variant name=".WebPrinting" summary="Web Printing permission actions"/>
   <variant name=".WindowPlacement"
       summary="Window Management permission actions"/>
 </variants>
+
+<!-- LINT.ThenChange(//components/permissions/permission_uma_util.cc:PermissionTypes) -->
 
 <variants name="PermissionTypesSupportPermissionsPolicy">
   <variant name="AR"/>
@@ -306,7 +309,6 @@ chromium-metrics-reviews@google.com.
   <variant name="MidiSysEx"/>
   <variant name="ProtectedMedia"/>
   <variant name="StorageAccess"/>
-  <variant name="TopLevelStorageAccess"/>
   <variant name="VideoCapture"/>
   <variant name="VR"/>
   <variant name="WakeLockScreen"/>
@@ -329,13 +331,13 @@ chromium-metrics-reviews@google.com.
   <variant name="AnchoredBubble"/>
   <variant name="CustomModalDialog"/>
   <variant name="ElementAnchoredBubble"/>
+  <variant name="LocationBarLeftChip"/>
   <variant name="LocationBarLeftChipAutoBubble"/>
   <variant name="LocationBarLeftQuietAbusiveChip"/>
   <variant name="LocationBarLeftQuietChip"/>
   <variant name="LocationBarLeftQuietIcon"/>
   <variant name="LocationBarRightAnimatedIcon"/>
   <variant name="LocationBarRightStaticIcon"/>
-  <variant name="MacOsPrompt"/>
   <variant name="MessageUI"/>
   <variant name="MessageUILoud"/>
   <variant name="MiniInfobar"/>
@@ -344,7 +346,7 @@ chromium-metrics-reviews@google.com.
   <variant name="NotApplicable"/>
 </variants>
 
-<!-- LINT.ThenChange(//components/permissions/permission_uma_util.h:PermissionPromptDisposition) -->
+<!-- LINT.ThenChange(//components/permissions/permission_uma_constants.h:PermissionPromptDisposition) -->
 
 <variants name="RelevanceOutputPredictionModels">
   <variant name="AIv4"/>
@@ -463,9 +465,6 @@ chromium-metrics-reviews@google.com.
     The suffix of the histogram indicates which particular permission.
     {PermissionTypes}
   </summary>
-  <token key="PermissionTypes" variants="PermissionTypes">
-    <variant name=""/>
-  </token>
 </histogram>
 
 <histogram
@@ -492,7 +491,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Permissions.AIv4.ComputeEmbeddingsDuration" units="ms"
-    expires_after="2027-02-14">
+    expires_after="2027-04-18">
   <owner>elklm@chromium.org</owner>
   <owner>hempjudith@google.com</owner>
   <owner>src/components/permissions/PERMISSIONS_OWNERS</owner>
@@ -506,7 +505,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Permissions.AIv4.ComputeEmbeddingsStatus"
-    enum="ComputeEmbeddingsStatus" expires_after="2027-02-14">
+    enum="ComputeEmbeddingsStatus" expires_after="2027-04-18">
   <owner>elklm@chromium.org</owner>
   <owner>hempjudith@google.com</owner>
   <owner>src/components/permissions/PERMISSIONS_OWNERS</owner>
@@ -519,7 +518,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Permissions.AIv4.EmbedderMetadataValid" enum="BooleanValid"
-    expires_after="2027-02-14">
+    expires_after="2027-04-18">
   <owner>elklm@chromium.org</owner>
   <owner>hempjudith@google.com</owner>
   <owner>src/components/permissions/PERMISSIONS_OWNERS</owner>
@@ -531,7 +530,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Permissions.AIv4.FinishedPassageEmbeddingsTaskOutdated"
-    enum="BooleanSuccess" expires_after="2027-02-14">
+    enum="BooleanSuccess" expires_after="2027-04-18">
   <owner>elklm@chromium.org</owner>
   <owner>hempjudith@google.com</owner>
   <owner>src/components/permissions/PERMISSIONS_OWNERS</owner>
@@ -545,7 +544,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Permissions.AIv4.LanguageDetectionStatus"
-    enum="LanguageDetectionStatus" expires_after="2027-02-14">
+    enum="LanguageDetectionStatus" expires_after="2027-04-18">
   <owner>elklm@chromium.org</owner>
   <owner>hempjudith@google.com</owner>
   <owner>src/components/permissions/PERMISSIONS_OWNERS</owner>
@@ -557,7 +556,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Permissions.AIv4.PassageEmbeddingsComputationTimeout"
-    enum="Boolean" expires_after="2027-02-14">
+    enum="Boolean" expires_after="2027-04-18">
   <owner>elklm@chromium.org</owner>
   <owner>hempjudith@google.com</owner>
   <owner>src/components/permissions/PERMISSIONS_OWNERS</owner>
@@ -570,7 +569,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Permissions.AIv4.TryCancelPreviousEmbeddingsModelExecution"
-    enum="BooleanSuccess" expires_after="2027-02-14">
+    enum="BooleanSuccess" expires_after="2027-04-18">
   <owner>elklm@chromium.org</owner>
   <owner>hempjudith@google.com</owner>
   <owner>src/components/permissions/PERMISSIONS_OWNERS</owner>
@@ -596,7 +595,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Permissions.AndroidSystemLevel.{SystemPermissionType}.Prompt.Shown"
-    enum="Boolean" expires_after="2027-02-07">
+    enum="Boolean" expires_after="2027-04-11">
   <owner>ravjit@chromium.org</owner>
   <owner>src/components/permissions/PERMISSIONS_OWNERS</owner>
   <summary>
@@ -746,7 +745,7 @@ chromium-metrics-reviews@google.com.
   </summary>
 </histogram>
 
-<histogram name="Permissions.CPSS.SiteSettingsChanged.{Flavor}"
+<histogram name="Permissions.CPSS.SiteSettingsChanged2.{Flavor}"
     enum="ContentType" expires_after="2026-11-29">
   <owner>lyf@chromium.org</owner>
   <owner>elklm@chromium.org</owner>
@@ -826,7 +825,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Permissions.CrowdDeny.SafeBrowsing.Verdict"
-    enum="CrowdDenySafeBrowsingVerdict" expires_after="2027-02-07">
+    enum="CrowdDenySafeBrowsingVerdict" expires_after="2027-04-11">
   <owner>engedy@chromium.org</owner>
   <owner>src/components/permissions/PERMISSIONS_OWNERS</owner>
   <summary>
@@ -858,9 +857,6 @@ chromium-metrics-reviews@google.com.
     recorded for Android as that is the only platform where the DSE permissions
     were enabled. {PermissionTypes}
   </summary>
-  <token key="PermissionTypes" variants="PermissionTypes">
-    <variant name=""/>
-  </token>
 </histogram>
 
 <histogram
@@ -949,14 +945,11 @@ chromium-metrics-reviews@google.com.
     `PermissionTypes` to provide information per permission type.
     {PermissionTypes}
   </summary>
-  <token key="PermissionTypes" variants="PermissionTypes">
-    <variant name=""/>
-  </token>
 </histogram>
 
 <histogram
     name="Permissions.MissingOSLevelPermission.ShouldShow{PermissionTypes}"
-    enum="Boolean" expires_after="2027-02-07">
+    enum="Boolean" expires_after="2027-04-11">
   <owner>andypaicu@chromium.org</owner>
   <owner>engedy@chromium.org</owner>
   <owner>hkamila@chromium.org</owner>
@@ -970,9 +963,6 @@ chromium-metrics-reviews@google.com.
     made. Suffixed by `PermissionTypes` to provide information per permission
     type. {PermissionTypes}
   </summary>
-  <token key="PermissionTypes" variants="PermissionTypes">
-    <variant name=""/>
-  </token>
 </histogram>
 
 <histogram
@@ -1051,7 +1041,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Permissions.PageInfo.Changed.{PermissionType}.Reallowed.Outcome"
-    enum="PermissionChangeInfo" expires_after="2027-02-07">
+    enum="PermissionChangeInfo" expires_after="2027-04-11">
   <owner>elklm@chromium.org</owner>
   <owner>src/components/permissions/PERMISSIONS_OWNERS</owner>
   <summary>
@@ -1146,7 +1136,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Permissions.PredictionService.MSBB" enum="BooleanEnabled"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>elklm@chromium.org</owner>
   <owner>hempjudith@google.com</owner>
   <owner>src/components/permissions/PERMISSIONS_OWNERS</owner>
@@ -1185,7 +1175,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Permissions.PredictionService.Timeout" enum="BooleanTimedOut"
-    expires_after="2027-02-14">
+    expires_after="2027-04-18">
   <owner>elklm@chromium.org</owner>
   <owner>hempjudith@google.com</owner>
   <owner>src/components/permissions/PERMISSIONS_OWNERS</owner>
@@ -1370,9 +1360,6 @@ chromium-metrics-reviews@google.com.
     Warning: this histogram was expired from 2025-01-25 to 2025-06-27; data may
     be missing.
   </summary>
-  <token key="PermissionTypes" variants="PermissionTypes">
-    <variant name=""/>
-  </token>
 </histogram>
 
 <histogram
@@ -1390,9 +1377,6 @@ chromium-metrics-reviews@google.com.
     Warning: this histogram was expired from 2024-10-31 to 2024-11-22; data may
     be missing. {PermissionTypes}
   </summary>
-  <token key="PermissionTypes" variants="PermissionTypes">
-    <variant name=""/>
-  </token>
 </histogram>
 
 <histogram
@@ -1410,9 +1394,6 @@ chromium-metrics-reviews@google.com.
     Warning: this histogram was expired from 2024-10-31 to 2024-11-22; data may
     be missing. {PermissionTypes}
   </summary>
-  <token key="PermissionTypes" variants="PermissionTypes">
-    <variant name=""/>
-  </token>
 </histogram>
 
 <histogram
@@ -1430,9 +1411,6 @@ chromium-metrics-reviews@google.com.
     Warning: this histogram was expired from 2024-10-31 to 2024-11-22 and from
     2026-04-20 to 2026-04-21; data may be missing. {PermissionTypes}
   </summary>
-  <token key="PermissionTypes" variants="PermissionTypes">
-    <variant name=""/>
-  </token>
 </histogram>
 
 <histogram name="Permissions.Prompt.AcceptedOnce{PermissionRequestGesture}"
@@ -1481,9 +1459,6 @@ chromium-metrics-reviews@google.com.
     Warning: this histogram was expired from 2024-10-31 to 2024-11-22; data may
     be missing. {PermissionTypes}
   </summary>
-  <token key="PermissionTypes" variants="PermissionTypes">
-    <variant name=""/>
-  </token>
 </histogram>
 
 <histogram name="Permissions.Prompt.Denied.PriorIgnoreCount2{PermissionTypes}"
@@ -1500,9 +1475,6 @@ chromium-metrics-reviews@google.com.
     Warning: this histogram was expired from 2024-10-31 to 2024-11-22; data may
     be missing. {PermissionTypes}
   </summary>
-  <token key="PermissionTypes" variants="PermissionTypes">
-    <variant name=""/>
-  </token>
 </histogram>
 
 <histogram name="Permissions.Prompt.Denied{PermissionRequestGesture}"
@@ -1534,14 +1506,11 @@ chromium-metrics-reviews@google.com.
     Warning: this histogram was expired from 2024-07-09 to 2024-11-22; data may
     be missing. {PermissionTypes}
   </summary>
-  <token key="PermissionTypes" variants="PermissionTypes">
-    <variant name=""/>
-  </token>
 </histogram>
 
 <histogram
     name="Permissions.Prompt.Dismissed.PriorIgnoreCount2{PermissionTypes}"
-    units="units" expires_after="2027-02-07">
+    units="units" expires_after="2027-04-11">
   <owner>engedy@chromium.org</owner>
   <owner>src/components/permissions/PERMISSIONS_OWNERS</owner>
   <summary>
@@ -1554,13 +1523,10 @@ chromium-metrics-reviews@google.com.
     Warning: this histogram was expired from 2024-10-31 to 2024-11-22; data may
     be missing. {PermissionTypes}
   </summary>
-  <token key="PermissionTypes" variants="PermissionTypes">
-    <variant name=""/>
-  </token>
 </histogram>
 
 <histogram name="Permissions.Prompt.Geolocation.{Action}.Accuracy"
-    enum="GeolocationAccuracy" expires_after="2027-02-14">
+    enum="GeolocationAccuracy" expires_after="2027-04-18">
   <owner>tommasin@chromium.org</owner>
   <owner>antoniosartori@chromium.org</owner>
   <owner>src/components/permissions/PERMISSIONS_OWNERS</owner>
@@ -1604,9 +1570,6 @@ chromium-metrics-reviews@google.com.
     Warning: this histogram was expired from 2024-10-31 to 2024-11-22; data may
     be missing. {PermissionTypes}
   </summary>
-  <token key="PermissionTypes" variants="PermissionTypes">
-    <variant name=""/>
-  </token>
 </histogram>
 
 <histogram name="Permissions.Prompt.Ignored.PriorIgnoreCount2{PermissionTypes}"
@@ -1623,9 +1586,6 @@ chromium-metrics-reviews@google.com.
     Warning: this histogram was expired from 2024-10-31 to 2024-11-22; data may
     be missing. {PermissionTypes}
   </summary>
-  <token key="PermissionTypes" variants="PermissionTypes">
-    <variant name=""/>
-  </token>
 </histogram>
 
 <histogram name="Permissions.Prompt.Notifications.EnabledAppLevel"
@@ -1709,7 +1669,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Permissions.Prompt.{PermissionType}.ElementAnchoredBubble.Variant"
-    enum="ElementAnchoredBubbleVariant" expires_after="2027-02-07">
+    enum="ElementAnchoredBubbleVariant" expires_after="2027-04-11">
   <owner>hkamila@chromium.org</owner>
   <owner>src/components/permissions/PERMISSIONS_OWNERS</owner>
   <summary>
@@ -1754,7 +1714,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Permissions.Prompt.{PermissionType}.ShownInActiveBrowser"
-    enum="Boolean" expires_after="2027-02-07">
+    enum="Boolean" expires_after="2027-04-11">
   <owner>tungnh@chromium.org</owner>
   <owner>src/components/permissions/PERMISSIONS_OWNERS</owner>
   <summary>
@@ -1765,7 +1725,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Permissions.Prompt.{PermissionType}.{Action}.WithBrowser"
-    enum="BooleanBrowserAlwaysActive" expires_after="2027-02-07">
+    enum="BooleanBrowserAlwaysActive" expires_after="2027-04-11">
   <owner>tungnh@chromium.org</owner>
   <owner>src/components/permissions/PERMISSIONS_OWNERS</owner>
   <summary>
@@ -1793,6 +1753,7 @@ chromium-metrics-reviews@google.com.
   </summary>
   <token key="Disposition" variants="PromptDisposition"/>
   <token key="PermissionType">
+    <variant name="AmbientLogin"/>
     <variant name="AR"/>
     <variant name="AudioAndVideoCapture"/>
     <variant name="AudioCapture"/>
@@ -1836,11 +1797,13 @@ chromium-metrics-reviews@google.com.
     available on Desktop.
   </summary>
   <token key="Disposition">
+    <variant name="LocationBarLeftChip"/>
     <variant name="LocationBarLeftChipAutoBubble"/>
     <variant name="LocationBarLeftQuietAbusiveChip"/>
     <variant name="LocationBarLeftQuietChip"/>
   </token>
   <token key="PermissionType">
+    <variant name="AmbientLogin"/>
     <variant name="AR"/>
     <variant name="AudioAndVideoCapture"/>
     <variant name="AudioCapture"/>
@@ -1876,7 +1839,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Permissions.Prompt.{PermissionType}.{Disposition}.{Action}.TimeToAction"
-    units="ms" expires_after="2027-02-07">
+    units="ms" expires_after="2027-04-11">
   <owner>elklm@chromium.org</owner>
   <owner>src/components/permissions/PERMISSIONS_OWNERS</owner>
   <summary>
@@ -1950,16 +1913,6 @@ chromium-metrics-reviews@google.com.
     <variant name="NoGesture"/>
     <variant name="Unknown"/>
   </token>
-</histogram>
-
-<histogram name="Permissions.Query.TopLevelStorageAccess" enum="BooleanEnabled"
-    expires_after="2027-03-21">
-  <owner>selya@google.com</owner>
-  <owner>mtaylor@chromium.org</owner>
-  <summary>
-    Records if the permission being queried is
-    &quot;top-level-storage-access&quot; permission.
-  </summary>
 </histogram>
 
 <histogram
@@ -2228,7 +2181,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Permissions.{PredictionModel}.InquiryDuration" units="ms"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>elklm@chromium.org</owner>
   <owner>src/components/permissions/PERMISSIONS_OWNERS</owner>
   <summary>
@@ -2317,7 +2270,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Permissions.{PredictionModel}.{PermissionType}.PermissionRequestRelevance"
-    enum="PermissionRequestRelevance" expires_after="2027-02-07">
+    enum="PermissionRequestRelevance" expires_after="2027-04-11">
   <owner>elklm@chromium.org</owner>
   <owner>src/components/permissions/PERMISSIONS_OWNERS</owner>
   <summary>
@@ -2348,7 +2301,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="SiteEngagementService.EngagementScore" units="units"
-    expires_after="2027-02-14">
+    expires_after="2027-04-18">
   <owner>calamity@chromium.org</owner>
   <owner>dominickn@chromium.org</owner>
   <summary>
@@ -2359,7 +2312,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="SiteEngagementService.EngagementType"
-    enum="SiteEngagementServiceEngagementType" expires_after="2027-02-14">
+    enum="SiteEngagementServiceEngagementType" expires_after="2027-04-18">
   <owner>calamity@chromium.org</owner>
   <owner>dominickn@chromium.org</owner>
   <summary>
@@ -2369,7 +2322,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="SiteEngagementService.MeanEngagement" units="units"
-    expires_after="2027-02-14">
+    expires_after="2027-04-18">
   <owner>jdeblasio@chromium.org</owner>
   <owner>chrome-secure-web-and-net@chromium.org</owner>
   <summary>
@@ -2383,7 +2336,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="SiteEngagementService.MedianEngagement" units="units"
-    expires_after="2027-02-14">
+    expires_after="2027-04-18">
   <owner>calamity@chromium.org</owner>
   <owner>dominickn@chromium.org</owner>
   <summary>
@@ -2394,7 +2347,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="SiteEngagementService.OriginsEngaged" units="units"
-    expires_after="2027-02-14">
+    expires_after="2027-04-18">
   <owner>calamity@chromium.org</owner>
   <owner>dominickn@chromium.org</owner>
   <summary>
@@ -2405,7 +2358,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="WebsiteSettings.Action" enum="WebsiteSettingsAction"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>estark@chromium.org</owner>
   <owner>dullweber@chromium.org</owner>
   <summary>

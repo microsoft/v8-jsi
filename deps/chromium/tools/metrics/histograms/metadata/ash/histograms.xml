@@ -506,7 +506,7 @@ chromium-metrics-reviews@google.com.
 </variants>
 
 <histogram name="Ash.Accelerators.Actions.{ActionName}" units="Shortcuts"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>jimmyxgong@chromium.org</owner>
   <owner>cros-device-enablement@google.com</owner>
   <summary>
@@ -571,13 +571,16 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.AmbientMode.AnimationSmoothness.PhotoTransition" units="%"
-    expires_after="2026-09-06">
+    expires_after="2027-10-25">
   <owner>cowmoo@google.com</owner>
   <owner>cros-p13n-eng@google.com</owner>
   <summary>
     Emitted when the ambient mode photo transition animation completes to report
     the smoothness of this animation. 100% represents ideally smooth 60 frames
     per second.
+
+    Warning: this histogram was expired from 2026-09-06 to 2026-10-25; data may
+    be missing.
   </summary>
 </histogram>
 
@@ -590,6 +593,20 @@ chromium-metrics-reviews@google.com.
     session. The metric is emitted when ambient mode is ended. 2 new animated
     ambient mode themes have been added started in M104.
   </summary>
+</histogram>
+
+<histogram name="Ash.AmbientMode.LottieAnimationSmoothness.{Settings}"
+    units="%" expires_after="2027-10-25">
+  <owner>cowmoo@google.com</owner>
+  <owner>cros-p13n-eng@google.com</owner>
+  <summary>
+    Emitted periodically while {Settings} is rendering in ambient mode. 100%
+    represents ideal smoothness.
+
+    Warning: this histogram was expired from 2025-06-30 to 2026-10-25; data may
+    be missing.
+  </summary>
+  <token key="Settings" variants="AmbientUiSettings"/>
 </histogram>
 
 <histogram name="Ash.AmbientMode.PhotoSource" enum="AmbientModePhotoSource"
@@ -650,7 +667,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.AmbientMode.VideoSmoothness.{Settings}" units="%"
-    expires_after="2026-01-25">
+    expires_after="2027-10-25">
   <owner>cowmoo@google.com</owner>
   <owner>cros-p13n-eng@chromium.org</owner>
   <summary>
@@ -664,6 +681,9 @@ chromium-metrics-reviews@google.com.
     record and will not be tracked. As such, this metric is just a general gauge
     of the video's performance in the field. Separate fine-grained metrics
     tracking rebuffering frequency and duration may be added in the future.
+
+    Warning: this histogram was expired from 2026-01-25 to 2026-10-25; data may
+    be missing.
   </summary>
   <token key="Settings" variants="AmbientUiSettings"/>
 </histogram>
@@ -810,7 +830,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.BatterySaver.BatteryPercent{BatteryPercentWhen}" units="%"
-    expires_after="2027-02-14">
+    expires_after="2027-04-18">
   <owner>cwd@google.com</owner>
   <owner>ckwyee@google.com</owner>
   <summary>The battery charge percent when {BatteryPercentWhen}</summary>
@@ -1027,7 +1047,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.Boca.Babelorca.{Request}.HttpResponseCodeOrNetError"
-    enum="CombinedHttpResponseAndNetErrorCode" expires_after="2027-02-10">
+    enum="CombinedHttpResponseAndNetErrorCode" expires_after="2027-04-11">
   <owner>anasr@google.com</owner>
   <owner>cros-edu-eng@google.com</owner>
   <summary>
@@ -2194,7 +2214,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.ContentTransfer.FlowState" enum="ContentTransferFlowState"
-    expires_after="2027-01-17">
+    expires_after="2027-04-11">
   <owner>longbowei@google.com</owner>
   <owner>zhangwenyu@google.com</owner>
   <owner>cros-families-eng@google.com</owner>
@@ -3332,9 +3352,8 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.ExtendedUpdates.DialogEvent"
-    enum="ExtendedUpdatesDialogEventEnum" expires_after="2027-02-07">
+    enum="ExtendedUpdatesDialogEventEnum" expires_after="2027-04-11">
   <owner>aluh@chromium.org</owner>
-  <owner>vsavu@google.com</owner>
   <owner>chromeos-consumer-extended-updates-team@google.com</owner>
   <summary>
     The number of times an event on the Extended Updates opt-in dialog happened.
@@ -3346,7 +3365,6 @@ chromium-metrics-reviews@google.com.
 <histogram name="Ash.ExtendedUpdates.EntryPointEvent"
     enum="ExtendedUpdatesEntryPointEventEnum" expires_after="2026-09-07">
   <owner>aluh@chromium.org</owner>
-  <owner>vsavu@google.com</owner>
   <owner>chromeos-consumer-extended-updates-team@google.com</owner>
   <summary>
     The number of times an event related to the various entry points into the
@@ -4287,15 +4305,16 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Ash.HotseatTransition.AnimationSmoothness{HotseatTransitionType}"
-    units="%" expires_after="2025-12-31">
-  <owner>anasalazar@google.com</owner>
+    units="%" expires_after="2027-10-25">
+  <owner>newcomer@chromium.org</owner>
   <owner>chromeos-launcher@google.com</owner>
   <summary>
     Tracks the animation smoothness for the ShelfWidget's animating background
     during transitions of the hotseat to shown, extended, and hidden hotseat
     states. Check Ash.HotseatWidgetAnimation.AnimationSmoothness for smoothness
     of the HotseatWidget. {HotseatTransitionType} Warning: this histogram was
-    expired from 2023-09-06 to 2025-02-22; data may be missing.
+    expired from 2023-09-06 to 2025-02-22 and from 2025-12-31 to 2026-10-25;
+    data may be missing.
   </summary>
   <token key="HotseatTransitionType" variants="HotseatTransitionType"/>
 </histogram>
@@ -4325,28 +4344,32 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Ash.HotseatWidgetAnimation.AnimationSmoothness{HotseatTransitionType}"
-    units="%" expires_after="2025-05-15">
-  <owner>anasalazar@chromium.org</owner>
+    units="%" expires_after="2027-10-25">
   <owner>newcomer@chromium.org</owner>
+  <owner>chromeos-launcher@google.com</owner>
   <summary>
     Tracks the animation smoothness for the bounds animation of the hotseat
     widget's elements during transitions of the hotseat to shown, extended, and
     hidden hotseat states. Check Ash.HotseatTransition.AnimationSmoothness for
     smoothness of the shelf's animating background. {HotseatTransitionType}
+    Warning: this histogram was expired from 2025-05-15 to 2026-10-25; data may
+    be missing.
   </summary>
   <token key="HotseatTransitionType" variants="HotseatTransitionType"/>
 </histogram>
 
 <histogram
     name="Ash.HotseatWidgetAnimation.{HotseatWidgetElement}AnimationSmoothness"
-    units="%" expires_after="2025-05-15">
-  <owner>anasalazar@chromium.org</owner>
+    units="%" expires_after="2027-10-25">
   <owner>newcomer@chromium.org</owner>
+  <owner>chromeos-launcher@google.com</owner>
   <summary>
     Tracks the animation smoothness for the bounds animation of the hotseat
     widget's elements during transitions of the hotseat to shown, extended, and
     hidden hotseat states. Check Ash.HotseatTransition.AnimationSmoothness for
     smoothness of the shelf's animating background. {HotseatWidgetElement}
+    Warning: this histogram was expired from 2025-05-15 to 2026-10-25; data may
+    be missing.
   </summary>
   <token key="HotseatWidgetElement">
     <variant name="TranslucentBackground."
@@ -4427,7 +4450,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.Login.Lock.AuthMethod.Used.ClamShellMode"
-    enum="AuthMethod" expires_after="2027-02-14">
+    enum="AuthMethod" expires_after="2027-04-18">
   <owner>emaamari@google.com</owner>
   <owner>cros-lurs@google.com</owner>
   <summary>
@@ -4451,7 +4474,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.Login.Lock.SessionStateChange" enum="SessionLockEvent"
-    expires_after="2027-02-28">
+    expires_after="2027-05-02">
   <owner>mslus@google.com</owner>
   <owner>cros-lurs@google.com</owner>
   <summary>Records all session lock and unlock events.</summary>
@@ -4601,7 +4624,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.Login.TotalSessionDuration" units="minutes"
-    expires_after="2027-02-28">
+    expires_after="2027-05-02">
   <owner>hidehiko@chromium.org</owner>
   <owner>raging@google.com</owner>
   <owner>cros-lurs@google.com</owner>
@@ -4936,7 +4959,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.MantaService.{MantaMetricType}.StatusCode"
-    enum="MantaStatusCode" expires_after="2026-11-29">
+    enum="MantaStatusCode" expires_after="2027-05-01">
   <owner>amoylan@chromium.org</owner>
   <owner>cros-manta-team@google.com</owner>
   <summary>Record the status code of {MantaMetricType} requests.</summary>
@@ -5077,18 +5100,6 @@ chromium-metrics-reviews@google.com.
   <owner>longbowei@google.com</owner>
   <owner>cros-device-enablement@google.com</owner>
   <summary>The selected Night Light schedule type. Emitted on login.</summary>
-</histogram>
-
-<histogram name="Ash.NightLight.Temperature"
-    enum="AshNightLightTemperatureRanges" expires_after="2026-10-08">
-  <owner>cambickel@google.com</owner>
-  <owner>cros-device-enablement@google.com</owner>
-  <summary>
-    The ranges in which the selected values of the Night Light color temperature
-    reside. Emitted when the user drags the Night Light color temperature slider
-    to change its value from the Display System Settings. Warning: this
-    histogram was expired from 2022-02-01 to 2025-04-08; data may be missing.
-  </summary>
 </histogram>
 
 <histogram name="Ash.NightLight.Temperature.Initial" units="%"
@@ -5315,7 +5326,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.NotificationView.{ChildView}.FadeIn.AnimationSmoothness"
-    units="%" expires_after="2027-02-07">
+    units="%" expires_after="2027-04-11">
   <owner>newcomer@chromium.org</owner>
   <owner>cros-status-area-eng@google.com</owner>
   <summary>
@@ -5340,7 +5351,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.NotificationView.{ChildView}.FadeOut.AnimationSmoothness"
-    units="%" expires_after="2027-02-07">
+    units="%" expires_after="2027-04-11">
   <owner>newcomer@chromium.org</owner>
   <owner>cros-status-area-eng@google.com</owner>
   <summary>
@@ -5406,12 +5417,15 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.NotifierFramework.Nudge.{PrimaryOrSecondary}ButtonPressed"
-    enum="NudgeCatalogName" expires_after="2025-01-15">
-  <owner>kradtke@google.com</owner>
+    enum="NudgeCatalogName" expires_after="2027-10-25">
+  <owner>newcomer@chromium.org</owner>
   <owner>cros-status-area-eng@google.com</owner>
   <summary>
     Records the nudge catalog name when a user presses one of the nudge's
     buttons.
+
+    Warning: this histogram was expired from 2025-01-15 to 2026-10-25; data may
+    be missing.
   </summary>
   <token key="PrimaryOrSecondary">
     <variant name="Primary"/>
@@ -5421,38 +5435,43 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Ash.NotifierFramework.PinnedSystemNotification.ShownWithoutIcon"
-    enum="NotificationCatalogName" expires_after="2025-02-15">
-  <owner>kradtke@google.com</owner>
+    enum="NotificationCatalogName" expires_after="2027-10-25">
+  <owner>newcomer@chromium.org</owner>
   <owner>cros-status-area-eng@google.com</owner>
   <summary>
     Records a `catalog_name` whenever a pinned notification is shown without
     having provided a `vector_small_image` through its `Notification` object.
     All pinned notifications must have an icon, so the metric will be used to
-    track misbehaving notifications.
+    track misbehaving notifications. Warning: this histogram was expired from
+    2025-02-15 to 2026-10-25; data may be missing.
   </summary>
 </histogram>
 
 <histogram
     name="Ash.NotifierFramework.PinnedSystemNotification.ShownWithoutTitle"
-    enum="NotificationCatalogName" expires_after="2025-02-15">
-  <owner>kradtke@google.com</owner>
+    enum="NotificationCatalogName" expires_after="2027-10-25">
+  <owner>newcomer@chromium.org</owner>
   <owner>cros-status-area-eng@google.com</owner>
   <summary>
     Records a `catalog_name` whenever a pinned notification is shown without
     having provided a `title` through its `Notification` object. All pinned
     notifications must have a title, so the metric will be used to track
-    misbehaving notifications.
+    misbehaving notifications. Warning: this histogram was expired from
+    2025-02-15 to 2026-10-25; data may be missing.
   </summary>
 </histogram>
 
 <histogram name="Ash.NotifierFramework.Toast.Dismissed.{TimeRange}"
-    enum="ToastCatalogName" expires_after="2025-01-15">
-  <owner>kradtke@google.com</owner>
+    enum="ToastCatalogName" expires_after="2027-10-25">
+  <owner>newcomer@chromium.org</owner>
   <owner>cros-status-area-eng@google.com</owner>
   <summary>
     Tracks the time a specific toast spends on screen before being dismissed by
     the user or system. Records the toast catalog name in one of the time
     buckets available when toast is dismissed either manually or by time out.
+
+    Warning: this histogram was expired from 2025-01-15 to 2026-10-25; data may
+    be missing.
   </summary>
   <token key="TimeRange">
     <variant name="After7s"/>
@@ -5472,11 +5491,14 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.NotifierFramework.Toast.TimeInQueue" units="ms"
-    expires_after="2025-05-19">
-  <owner>kradtke@chromium.org</owner>
+    expires_after="2027-10-25">
+  <owner>newcomer@chromium.org</owner>
   <owner>cros-status-area-eng@google.com</owner>
   <summary>
     Records the time a toast spends in queue before it's shown on screen.
+
+    Warning: this histogram was expired from 2025-05-19 to 2026-10-25; data may
+    be missing.
   </summary>
 </histogram>
 
@@ -5557,14 +5579,15 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Ash.NotifierFramework.{UnpinnedOrPinned}SystemNotification.Popup.UserJourneyTime"
-    units="ms" expires_after="2025-01-15">
-  <owner>kradtke@google.com</owner>
+    units="ms" expires_after="2027-10-25">
+  <owner>newcomer@chromium.org</owner>
   <owner>cros-status-area-eng@google.com</owner>
   <summary>
     Records the time a system notification spends as a pop-up before being
     dismissed either by the user or system. Starts measuring time whenever the
     pop-up is shown to the user, and records metric when the pop-up is dismissed
-    either manually or by time out.
+    either manually or by time out. Warning: this histogram was expired from
+    2025-01-15 to 2026-10-25; data may be missing.
   </summary>
   <token key="UnpinnedOrPinned">
     <variant name=""/>
@@ -5591,7 +5614,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.OSAuth.Login.ConfiguredAuthFactors.{AuthFactor}"
-    enum="Boolean" expires_after="2027-02-07">
+    enum="Boolean" expires_after="2027-04-11">
   <owner>antrim@chromium.org</owner>
   <owner>cros-lurs@google.com</owner>
   <summary>
@@ -6028,7 +6051,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.Picker.Search.{Provider}Provider.QueryTime" units="ms"
-    expires_after="2027-02-14">
+    expires_after="2027-04-18">
   <owner>shend@chromium.org</owner>
   <owner>jopalmer@chromium.org</owner>
   <owner>essential-inputs-team@google.com</owner>
@@ -6143,7 +6166,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.Pine.DialogScreenshotVisibility" enum="Boolean"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>minch@chromium.org</owner>
   <owner>chromeos-wm@google.com</owner>
   <summary>
@@ -6154,7 +6177,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.Pine.OnboardingDialog.TurnRestoreOn" enum="Boolean"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>xdai@chromium.org</owner>
   <owner>chromeos-wm@google.com</owner>
   <summary>
@@ -6165,7 +6188,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.Pine.ScreenshotDecodeDuration" units="ms"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>minch@chromium.org</owner>
   <owner>zxdan@chromium.org</owner>
   <owner>chromeos-wm@google.com</owner>
@@ -6187,7 +6210,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.Pine.ScreenshotOnShutdownStatus"
-    enum="ScreenshotOnShutdownStatus" expires_after="2027-02-07">
+    enum="ScreenshotOnShutdownStatus" expires_after="2027-04-11">
   <owner>minch@chromium.org</owner>
   <owner>zxdan@chromium.org</owner>
   <owner>chromeos-wm@google.com</owner>
@@ -6210,7 +6233,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.Pine.TimeToAction.{PineContentsType}" units="ms"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>minch@chromium.org</owner>
   <owner>zxdan@chromium.org</owner>
   <owner>chromeos-wm@google.com</owner>
@@ -6226,25 +6249,33 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.Pip.AndroidPipUseTime" units="ms"
-    expires_after="2025-06-22">
+    expires_after="2027-10-25">
   <owner>takise@chromium.org</owner>
   <owner>linben@chromium.org</owner>
+  <owner>chromeos-wm@google.com</owner>
   <summary>
     How long Android PIP was used for, upon ending the session.
 
     This metric was expired between April 2022 and July 2023 and may be missing
     data.
+
+    Warning: this histogram was expired from 2025-06-22 to 2026-10-25; data may
+    be missing.
   </summary>
 </histogram>
 
-<histogram name="Ash.Pip.Events" enum="AshPipEvents" expires_after="2025-07-27">
+<histogram name="Ash.Pip.Events" enum="AshPipEvents" expires_after="2027-10-25">
   <owner>takise@chromium.org</owner>
   <owner>linben@chromium.org</owner>
+  <owner>chromeos-wm@google.com</owner>
   <summary>
     Various individiual Picture-in-picture related events. See AshPipEvents.
 
     This metric was expired between April 2022 and July 2023 and may be missing
     data.
+
+    Warning: this histogram was expired from 2025-07-27 to 2026-10-25; data may
+    be missing.
   </summary>
 </histogram>
 
@@ -6580,7 +6611,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Ash.RefactoringHint.ProfilePolicyConnectorIsManaged.{PossibleCases}"
-    units="hash" expires_after="2027-04-01">
+    enum="ProfilePolicyConnectorCallersCodeLocation" expires_after="2027-04-01">
   <owner>junis@google.com</owner>
   <owner>hidehiko@chromium.org</owner>
   <summary>
@@ -6652,7 +6683,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.Report.IsOobeCompleted" enum="BooleanSuccess"
-    expires_after="2027-02-14">
+    expires_after="2027-04-18">
   <owner>troywang@google.com</owner>
   <owner>chromeos-data-team@google.com</owner>
   <summary>
@@ -6842,7 +6873,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.ScannerFeature.Timer.{Type}" units="ms"
-    expires_after="2027-02-14">
+    expires_after="2027-04-18">
   <owner>jhtin@google.com</owner>
   <owner>essential-inputs-team@google.com</owner>
   <summary>
@@ -6880,7 +6911,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.ScannerFeature.UserState" enum="ScannerFeatureUserState"
-    expires_after="2027-02-14">
+    expires_after="2027-04-18">
   <owner>jhtin@google.com</owner>
   <owner>essential-inputs-team@google.com</owner>
   <summary>
@@ -6963,7 +6994,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.SeaPen.Freeform.Api.Thumbnails.Count" units="count"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>thuongphan@google.com</owner>
   <owner>cros-p13n-eng@google.com</owner>
   <summary>
@@ -7071,7 +7102,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.SeaPen.Freeform.{AppName}.Visited" enum="BooleanHit"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>cowmoo@google.com</owner>
   <owner>cros-p13n-eng@google.com</owner>
   <summary>
@@ -7291,7 +7322,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Ash.ServerBasedSpeechRecognition.AudioLengthLeftWhenAudioCaptureEnd"
-    units="ms" expires_after="2026-11-29">
+    units="ms" expires_after="2027-10-15">
   <owner>dorianbrandon@google.com</owner>
   <owner>bzielinski@google.com</owner>
   <owner>cros-projector@google.com</owner>
@@ -7303,7 +7334,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Ash.ServerBasedSpeechRecognition.EndOfRecognitionSignalLatency"
-    units="ms" expires_after="2026-11-29">
+    units="ms" expires_after="2027-10-15">
   <owner>dorianbrandon@google.com</owner>
   <owner>bzielinski@google.com</owner>
   <owner>cros-projector@google.com</owner>
@@ -7314,7 +7345,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.ServerBasedSpeechRecognition.ErrorCode"
-    enum="CombinedHttpResponseAndNetErrorCode" expires_after="2026-11-29">
+    enum="CombinedHttpResponseAndNetErrorCode" expires_after="2027-10-15">
   <owner>dorianbrandon@google.com</owner>
   <owner>bzielinski@google.com</owner>
   <owner>cros-projector@google.com</owner>
@@ -7390,7 +7421,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.Shelf.ShutdownConfirmationBubble.Action"
-    enum="ShutdownConfirmationBubbleAction" expires_after="2027-02-07">
+    enum="ShutdownConfirmationBubbleAction" expires_after="2027-04-11">
   <owner>antrim@google.com</owner>
   <owner>cros-lurs@google.com</owner>
   <summary>
@@ -7518,7 +7549,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.ShortcutCustomization.ModifyType.{ActionName}"
-    enum="ShortcutCustomizationModificationType" expires_after="2027-02-14">
+    enum="ShortcutCustomizationModificationType" expires_after="2027-05-02">
   <owner>jimmyxgong@chromium.org</owner>
   <owner>cros-device-enablement@google.com</owner>
   <summary>
@@ -8194,7 +8225,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.VideoConferenceTray.{EffectName}.Click"
-    enum="BooleanEnabled" expires_after="2027-02-07">
+    enum="BooleanEnabled" expires_after="2027-04-11">
   <owner>newcomer@google.com</owner>
   <owner>cros-status-area-eng@google.com</owner>
   <summary>
@@ -8215,7 +8246,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Ash.VideoConferenceTray.{EffectName}.InitialState"
-    enum="BooleanEnabled" expires_after="2027-02-07">
+    enum="BooleanEnabled" expires_after="2027-04-11">
   <owner>newcomer@google.com</owner>
   <owner>cros-status-area-eng@google.com</owner>
   <summary>
@@ -8629,41 +8660,6 @@ chromium-metrics-reviews@google.com.
   </summary>
 </histogram>
 
-<histogram name="Ash.WindowCycleController.SameApp.DeskMode" enum="AltTabMode"
-    expires_after="2027-05-21">
-  <owner>xdai@chromium.org</owner>
-  <owner>chromeos-wm@google.com</owner>
-  <summary>
-    Emitted when same app window cycling ends, if and only if user had 2 or more
-    desks and Bento is not disabled, to report the same-desk vs all-desk mode
-    selection. Warning: this histogram was expired from 2025-07-03 to
-    2025-07-21; data may be missing.
-  </summary>
-</histogram>
-
-<histogram name="Ash.WindowCycleController.SameApp.IsSameApp" enum="Boolean"
-    expires_after="2027-05-21">
-  <owner>xdai@chromium.org</owner>
-  <owner>chromeos-wm@google.com</owner>
-  <summary>
-    Emits true when a same-app cycling session is started and false when a
-    normal cycling session is started.
-  </summary>
-</histogram>
-
-<histogram name="Ash.WindowCycleController.SameApp.SkippedWindows"
-    units="windows" expires_after="2027-05-21">
-  <owner>xdai@chromium.org</owner>
-  <owner>chromeos-wm@google.com</owner>
-  <summary>
-    The number of windows the user didn't have to tab through because they were
-    using Alt-Backtick instead of Alt-Tab. Recorded as the number of
-    non-same-app windows in the ending MRU list between the starting and chosen
-    window in the initial cycling direction. Warning: this histogram was expired
-    from 2025-07-03 to 2025-07-21; data may be missing.
-  </summary>
-</histogram>
-
 <histogram name="Ash.WindowCycleController.SwitchMode" enum="AltTabMode"
     expires_after="2027-05-21">
   <owner>xdai@chromium.org</owner>
@@ -9007,7 +9003,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="DemoMode.AttractLoop.Timestamp" units="ms"
-    expires_after="2027-01-25">
+    expires_after="2027-04-11">
   <owner>llin@google.com</owner>
   <owner>xiqiruan@chromium.org</owner>
   <owner>cros-demo-mode-eng@google.com</owner>
@@ -9017,7 +9013,7 @@ chromium-metrics-reviews@google.com.
   </summary>
 </histogram>
 
-<histogram name="DemoMode.DwellTime" units="seconds" expires_after="2027-01-25">
+<histogram name="DemoMode.DwellTime" units="seconds" expires_after="2027-04-11">
   <owner>llin@chromium.org</owner>
   <owner>xiqiruan@chromium.org</owner>
   <owner>cros-demo-mode-eng@google.com</owner>
@@ -9365,7 +9361,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="DemoMode.SignedIn.Request.CleanupResult"
-    enum="DemoModeSignedInAccountRequestResult" expires_after="2027-01-25">
+    enum="DemoModeSignedInAccountRequestResult" expires_after="2027-04-11">
   <owner>wanghaifan@google.com</owner>
   <owner>cros-demo-mode-eng@google.com</owner>
   <summary>
@@ -9378,7 +9374,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="DemoMode.SignedIn.Request.SetupResult"
-    enum="DemoModeSignedInAccountRequestResult" expires_after="2027-01-25">
+    enum="DemoModeSignedInAccountRequestResult" expires_after="2027-04-11">
   <owner>wanghaifan@google.com</owner>
   <owner>cros-demo-mode-eng@google.com</owner>
   <summary>
@@ -9391,7 +9387,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="DemoMode.SignedIn.Shopper.DwellTime" units="seconds"
-    expires_after="2027-01-25">
+    expires_after="2027-04-11">
   <owner>wanghaifan@google.com</owner>
   <owner>xiqiruan@chromium.org</owner>
   <owner>cros-demo-mode-eng@google.com</owner>
@@ -9419,7 +9415,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="DemoMode.UserClicksAndPresses" units="clicks"
-    expires_after="2027-01-25">
+    expires_after="2027-04-11">
   <owner>llin@chromium.org</owner>
   <owner>xiqiruan@chromium.org</owner>
   <owner>cros-demo-mode-eng@google.com</owner>
@@ -9470,7 +9466,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="DisplayManager.MultiDisplayMode" enum="MultiDisplayModes"
-    expires_after="2027-02-14">
+    expires_after="2027-04-18">
   <owner>zhangwenyu@google.com</owner>
   <owner>cros-device-enablement@google.com</owner>
   <summary>

@@ -388,6 +388,28 @@ chromium-metrics-reviews@google.com.
 
 <!-- LINT.ThenChange(chrome/browser/ui/web_applications/web_app_launch_process.cc:LaunchUrlInScopeResult) -->
 
+<!-- LINT.IfChange(ManagedConfigurationDownloadOutcome) -->
+
+<enum name="ManagedConfigurationDownloadOutcome">
+  <int value="0" label="Succeeded"/>
+  <int value="1" label="Failed"/>
+  <int value="2" label="Aborted on network change"/>
+  <int value="3" label="Aborted by policy update"/>
+  <int value="4" label="Aborted on profile shutdown"/>
+</enum>
+
+<!-- LINT.ThenChange(//chrome/browser/device_api/managed_configuration_api.h:ManagedConfigurationDownloadOutcome) -->
+
+<!-- LINT.IfChange(ManagedConfigurationRetryReason) -->
+
+<enum name="ManagedConfigurationRetryReason">
+  <int value="0" label="Download failed"/>
+  <int value="1" label="Invalid JSON"/>
+  <int value="2" label="Store write failed"/>
+</enum>
+
+<!-- LINT.ThenChange(//chrome/browser/device_api/managed_configuration_api.h:ManagedConfigurationRetryReason) -->
+
 <enum name="ManagedSessionType">
   <int value="0" label="Managed User Session"/>
   <int value="1" label="Managed Guest Session"/>
@@ -400,6 +422,46 @@ chromium-metrics-reviews@google.com.
       label="Images found did not match sizes specified in manifest"/>
   <int value="2" label="Image download successful"/>
 </enum>
+
+<!-- LINT.IfChange(ManifestInvariantError) -->
+
+<enum name="ManifestInvariantError">
+  <int value="0" label="Start URL is invalid"/>
+  <int value="1" label="ID is invalid"/>
+  <int value="2" label="Scope is invalid"/>
+  <int value="3" label="Start URL origin is opaque"/>
+  <int value="4" label="ID is cross-origin with start URL"/>
+  <int value="5" label="Scope is cross-origin with start URL"/>
+  <int value="6" label="Share target action is cross-origin"/>
+  <int value="7" label="File handler action is cross-origin"/>
+  <int value="8" label="File handler MIME type is invalid"/>
+  <int value="9" label="File handler extension list is empty"/>
+  <int value="10" label="File handler extension is invalid"/>
+  <int value="11"
+      label="File handler extension contains control or format characters"/>
+  <int value="12" label="Protocol handler URL is cross-origin"/>
+  <int value="13" label="Protocol handler protocol scheme is invalid"/>
+  <int value="14" label="Note taking URL is cross-origin"/>
+  <int value="15" label="Lock screen start URL is cross-origin"/>
+  <int value="16" label="Migrate from ID is invalid"/>
+  <int value="17" label="Migrate from ID is cross-site"/>
+  <int value="18" label="Migrate from install URL is invalid"/>
+  <int value="19" label="Migrate from install URL is cross-site"/>
+  <int value="20" label="Migrate from install URL is cross-origin with ID"/>
+  <int value="21" label="Migrate to ID is invalid"/>
+  <int value="22" label="Migrate to ID is cross-site"/>
+  <int value="23" label="Migrate to install URL is invalid"/>
+  <int value="24" label="Migrate to install URL is cross-site"/>
+  <int value="25" label="Migrate to install URL is cross-origin with ID"/>
+  <int value="26" label="Shortcut URL is invalid"/>
+  <int value="27" label="Shortcut URL is out of scope"/>
+  <int value="28" label="Scope extension origin is opaque"/>
+  <int value="29" label="Scope extension scheme is not HTTPS"/>
+  <int value="30" label="Icon src is invalid"/>
+  <int value="31" label="Icon src scheme is invalid"/>
+</enum>
+
+<!-- LINT.ThenChange(//third_party/blink/public/common/manifest/manifest_invariants.h:ManifestInvariantError) -->
 
 <enum name="NavigationCapturingDisplayMode">
   <int value="0"
@@ -862,6 +924,26 @@ chromium-metrics-reviews@google.com.
 
 <!-- LINT.ThenChange(/chrome/browser/web_applications/web_app_database_serialization.h:ProtoParseResult) -->
 
+<!-- LINT.IfChange(WebAppShareTargetWaitForServiceWorkerOutcome) -->
+
+<enum name="WebAppShareTargetWaitForServiceWorkerOutcome">
+  <int value="0" label="Service worker already registered: POST sent"/>
+  <int value="1" label="Service worker without a fetch handler: POST sent"/>
+  <int value="2"
+      label="Origin has another service worker registration: POST sent"/>
+  <int value="3" label="Service worker activated: POST sent"/>
+  <int value="4" label="Bootstrap load failed: POST sent"/>
+  <int value="5" label="Timed out: POST sent"/>
+  <int value="6" label="Service worker context destroyed: POST sent"/>
+  <int value="7" label="Dropped for a browser-initiated navigation"/>
+  <int value="8" label="Dropped for a newer share"/>
+  <int value="9" label="Dropped for a direct share target POST"/>
+  <int value="10" label="Dropped at the maximum wait while on another origin"/>
+  <int value="11" label="WebContents destroyed: dropped"/>
+</enum>
+
+<!-- LINT.ThenChange(/chrome/browser/android/webapk/webapk_post_share_target_navigator.h:WebAppShareTargetWaitForServiceWorkerOutcome) -->
+
 <enum name="WebAppStorageKeyParseResult">
   <int value="0" label="Success"/>
   <int value="1" label="No Start URL"/>
@@ -966,6 +1048,7 @@ chromium-metrics-reviews@google.com.
   <int value="7" label="No custom id field in manifest"/>
   <int value="8" label="Manifest id mismatch"/>
   <int value="9" label="Install in progress"/>
+  <int value="10" label="No icons in manifest"/>
 </enum>
 
 <!-- LINT.ThenChange(/chrome/browser/web_applications/web_install_service_impl.h:WebInstallServiceResult) -->

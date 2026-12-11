@@ -72,6 +72,36 @@ chromium-metrics-reviews@google.com.
 
 <!-- LINT.ThenChange(//components/policy/core/common/enterprise_management_status_util.h:BrowserManagementStatus) -->
 
+<!-- LINT.IfChange(BrowserSigninMode) -->
+
+<enum name="BrowserSigninMode">
+  <int value="0" label="Disabled"/>
+  <int value="1" label="Enabled"/>
+  <int value="2" label="Forced"/>
+</enum>
+
+<!-- LINT.ThenChange(//chrome/browser/policy/browser_signin_policy_handler.h:BrowserSigninMode) -->
+
+<!-- LINT.IfChange(BrowserSigninUserScopeSignoutAction) -->
+
+<enum name="BrowserSigninUserScopeSignoutAction">
+  <int value="0" label="Signed Out"/>
+  <int value="1" label="Delete Profile Prompted"/>
+</enum>
+
+<!-- LINT.ThenChange(//chrome/browser/signin/accounts_policy_manager.h:BrowserSigninUserScopeSignoutAction) -->
+
+<!-- LINT.IfChange(CdpSessionCategory) -->
+
+<enum name="CdpSessionCategory">
+  <int value="0" label="Ignored"/>
+  <int value="1" label="DevTools UI"/>
+  <int value="2" label="External Pipe"/>
+  <int value="3" label="External WebSocket"/>
+</enum>
+
+<!-- LINT.ThenChange(//chrome/browser/enterprise/connectors/reporting/cdp_actor_session_tracker.h:CdpSessionCategory) -->
+
 <enum name="CertificatePrivateKeySource">
   <int value="0" label="Unexportable"/>
   <int value="1" label="Software"/>
@@ -116,6 +146,20 @@ chromium-metrics-reviews@google.com.
   <int value="5" label="Invalid Upload URL"/>
 </enum>
 
+<!-- LINT.IfChange(CertificateValidationResult) -->
+
+<enum name="CertificateValidationResult">
+  <int value="0" label="Valid"/>
+  <int value="1" label="Expiring Soon"/>
+  <int value="2" label="Expired"/>
+  <int value="3" label="Empty Subject Common Name"/>
+  <int value="4" label="Identity Mismatch"/>
+  <int value="5" label="Missing Context Identity"/>
+  <int value="6" label="Issued Certificate Identity Mismatch"/>
+</enum>
+
+<!-- LINT.ThenChange(//components/enterprise/client_certificates/core/metrics_util.h:CertificateValidationResult) -->
+
 <enum name="ClankClientCertificatesBrowserKeySecurityLevel">
   <summary>
     The security level of a private key created for client certificate
@@ -126,6 +170,32 @@ chromium-metrics-reviews@google.com.
   <int value="2" label="StrongBox"/>
   <int value="3" label="Unknown"/>
 </enum>
+
+<!-- LINT.IfChange(ClankClientCertificatesKeyLoadResult) -->
+
+<enum name="ClankClientCertificatesKeyLoadResult">
+  <summary>
+    The result of loading an existing client certificate private key from the
+    Android keystore.
+  </summary>
+  <int value="0" label="Found"/>
+  <int value="1" label="Not found"/>
+  <int value="2" label="Error"/>
+</enum>
+
+<!-- LINT.ThenChange(//components/enterprise/client_certificates/android/java/src/org/chromium/components/enterprise/client_certificates/BrowserKeyStore.java:KeyLoadResult) -->
+
+<!-- LINT.IfChange(ClientCertificateCommonNameSanitization) -->
+
+<enum name="ClientCertificateCommonNameSanitization">
+  <int value="0" label="None"/>
+  <int value="1" label="Whitespace Trimmed"/>
+  <int value="2" label="Control Characters or Invalid UTF-8 Stripped"/>
+  <int value="3" label="Truncated"/>
+  <int value="4" label="Empty Result"/>
+</enum>
+
+<!-- LINT.ThenChange(//components/enterprise/client_certificates/core/metrics_util.h:CommonNameSanitizationType) -->
 
 <enum name="ClientIdentityIOSError">
   <summary>
@@ -200,11 +270,18 @@ chromium-metrics-reviews@google.com.
 
 <!-- LINT.ThenChange(//components/device_signals/core/browser/metrics_utils.h:CertificateCollectionError) -->
 
+<!-- LINT.IfChange(DeviceSignalsHarmfulAppsStatus) -->
+
 <enum name="DeviceSignalsHarmfulAppsStatus">
   <int value="0" label="Success"/>
   <int value="1" label="Timeout"/>
   <int value="2" label="Failed"/>
+  <int value="3" label="API failure (SafetyNet status code)"/>
+  <int value="4" label="Local failure (error in Chrome)"/>
+  <int value="5" label="Unknown failure"/>
 </enum>
+
+<!-- LINT.ThenChange(//components/safe_browsing/android/safe_browsing_api_handler_util.h:HasHarmfulAppsResultStatus) -->
 
 <enum name="DeviceSignalsParsingError">
   <int value="0" label="Hit max data size"/>
@@ -237,6 +314,24 @@ chromium-metrics-reviews@google.com.
   <int value="7" label="Certificates"/>
   <int value="8" label="Verify Apps"/>
 </enum>
+
+<!-- LINT.IfChange(DeviceSignalsStorageEncryptionStatus) -->
+
+<enum name="DeviceSignalsStorageEncryptionStatus">
+  <summary>
+    Android DevicePolicyManager.getStorageEncryptionStatus() values. Values 0-5
+    match the DevicePolicyManager.ENCRYPTION_STATUS_* constants.
+  </summary>
+  <int value="0" label="Unsupported"/>
+  <int value="1" label="Inactive"/>
+  <int value="2" label="Activating"/>
+  <int value="3" label="Active"/>
+  <int value="4" label="Active (default key)"/>
+  <int value="5" label="Active (per user)"/>
+  <int value="6" label="Unrecognized"/>
+</enum>
+
+<!-- LINT.ThenChange(//components/device_signals/core/browser/android/java/src/org/chromium/components/device_signals/DeviceSignalsUtils.java:DeviceSignalsStorageEncryptionStatus) -->
 
 <enum name="DeviceSignalsUserPermission">
   <int value="0" label="Unaffiliated"/>
@@ -1608,10 +1703,6 @@ chromium-metrics-reviews@google.com.
   <int value="467" label="NetBiosShareDiscoveryEnabled"/>
   <int value="468" label="WebAppInstallForceList"/>
   <int value="469" label="SmsMessagesAllowed"/>
-  <int value="470" label="ReportVersionData"/>
-  <int value="471" label="ReportPolicyData"/>
-  <int value="472" label="ReportMachineIDData"/>
-  <int value="473" label="ReportUserIDData"/>
   <int value="474" label="PrintingAllowedColorModes"/>
   <int value="475" label="PrintingAllowedDuplexModes"/>
   <int value="477" label="PrintingColorDefault"/>
@@ -1636,7 +1727,6 @@ chromium-metrics-reviews@google.com.
   <int value="496" label="BrowserSwitcherUrlList"/>
   <int value="497" label="BrowserSwitcherUrlGreylist"/>
   <int value="498" label="BrowserSwitcherUseIeSitelist"/>
-  <int value="499" label="ReportExtensionsAndPluginsData"/>
   <int value="500" label="ReportSafeBrowsingData"/>
   <int value="501" label="DeviceWiFiFastTransitionEnabled"/>
   <int value="502" label="DeviceDisplayResolution"/>
@@ -2559,7 +2649,6 @@ chromium-metrics-reviews@google.com.
   <int value="1454" label="HttpHeaderInjection"/>
   <int value="1455" label="ChromeSuggestionsSettings"/>
   <int value="1456" label="RestrictBackgroundFetchFromServiceWorkerEnabled"/>
-  <int value="1457" label="GeminiEnterpriseSettings"/>
   <int value="1458" label="RestrictYouTubeCookiesDeletion"/>
   <int value="1459" label="AutofillSettings"/>
   <int value="1460" label="IsolateOriginsShortlist"/>
@@ -2597,6 +2686,7 @@ chromium-metrics-reviews@google.com.
   <int value="1494" label="ManagedClientCertificateForBrowserConfig"/>
   <int value="1495" label="ManagedClientCertificateForUserConfig"/>
   <int value="1496" label="GeminiEnterpriseUrl"/>
+  <int value="1499" label="SearchFromDesktopEnabled"/>
 </enum>
 
 <enum name="EnterprisePoliciesSources">
@@ -2738,6 +2828,18 @@ chromium-metrics-reviews@google.com.
   <int value="2" label="Failed (Permanent Error)"/>
 </enum>
 
+<!-- LINT.IfChange(EnterpriseSecureGatewayErrorPageEvent) -->
+
+<enum name="EnterpriseSecureGatewayErrorPageEvent">
+  <int value="0" label="Shown"/>
+  <int value="1" label="Go back"/>
+  <int value="2" label="Continue"/>
+  <int value="3" label="Dismissed"/>
+  <int value="4" label="Not displayed"/>
+</enum>
+
+<!-- LINT.ThenChange(//ios/chrome/browser/enterprise/proxy/model/enterprise_proxy_blocking_page.h:SecureGatewayErrorPageEvent) -->
+
 <!-- LINT.IfChange(EnterpriseSignalsDisclaimerDismissalCause) -->
 
 <enum name="EnterpriseSignalsDisclaimerDismissalCause">
@@ -2789,9 +2891,10 @@ chromium-metrics-reviews@google.com.
 <enum name="EnterpriseSignalsDisclaimerShownOn">
   <int value="0" label="Startup"/>
   <int value="1" label="Sign-in"/>
+  <int value="2" label="Sign-in state recovery"/>
 </enum>
 
-<!-- LINT.ThenChange(//chrome/browser/ui/android/enterprise_signals_disclaimer/java/src/org/chromium/chrome/browser/ui/enterprise_signals_disclaimer/MetricsHelper.java:EnterpriseSignalsDisclaimerShownOn) -->
+<!-- LINT.ThenChange(//chrome/browser/ui/android/enterprise_signals_disclaimer/java/src/org/chromium/chrome/browser/ui/enterprise_signals_disclaimer/EnterpriseSignalsDisclaimerController.java:EnterpriseSignalsDisclaimerShownOn) -->
 
 <!-- LINT.IfChange(EnterpriseSkillValidationResult) -->
 
@@ -2879,6 +2982,37 @@ chromium-metrics-reviews@google.com.
   <int value="1" label="Re-registration successful"/>
   <int value="2" label="Re-registration unsuccessful"/>
 </enum>
+
+<!-- LINT.IfChange(ExtensionActorAttributionResult) -->
+
+<enum name="ExtensionActorAttributionResult">
+  <int value="0" label="Attributed to an extension"/>
+  <int value="1" label="No active extension actor"/>
+</enum>
+
+<!-- LINT.ThenChange(//chrome/browser/enterprise/connectors/reporting/extension_actor_attribution_metrics.h:ExtensionActorAttributionResult) -->
+
+<!-- LINT.IfChange(ExtensionActorClearReason) -->
+
+<enum name="ExtensionActorClearReason">
+  <int value="0" label="User interaction"/>
+  <int value="1" label="Non-extension navigation"/>
+  <int value="2" label="Explicit ClearActiveActor() call"/>
+  <int value="3" label="Browser-initiated (e.g. omnibox) navigation started"/>
+</enum>
+
+<!-- LINT.ThenChange(//chrome/browser/enterprise/connectors/reporting/extension_actor_attribution_metrics.h:ExtensionActorClearReason) -->
+
+<!-- LINT.IfChange(ExtensionDownloadAttributionSignal) -->
+
+<enum name="ExtensionDownloadAttributionSignal">
+  <int value="0" label="No extension signal"/>
+  <int value="1" label="Started via chrome.downloads API"/>
+  <int value="2" label="Request initiator is a chrome-extension:// origin"/>
+  <int value="3" label="Originating tab has an active extension actor"/>
+</enum>
+
+<!-- LINT.ThenChange(//chrome/browser/enterprise/connectors/reporting/extension_actor_attribution_metrics.h:ExtensionDownloadAttributionSignal) -->
 
 <enum name="IdleTimeoutCase">
   <int value="0" label="Foreground"/>
@@ -3274,6 +3408,38 @@ chromium-metrics-reviews@google.com.
   <int value="7" label="[Deprecated] Google News"/>
   <int value="8" label="Explore"/>
 </enum>
+
+<!-- LINT.IfChange(UserCloudManagementStatusFetchResult) -->
+
+<enum name="UserCloudManagementStatusFetchResult">
+  <int value="0" label="Success"/>
+  <int value="1" label="Access token error"/>
+  <int value="2" label="DM Server error"/>
+  <int value="3" label="Missing response">
+    The DM Server request succeeded but the response has no
+    user_management_status_and_policies_response.
+  </int>
+  <int value="4" label="Fetcher timeout"/>
+  <int value="5" label="Cancelled">
+    The fetcher was destroyed before completion (e.g. the caller timed out, was
+    reset or shut down).
+  </int>
+</enum>
+
+<!-- LINT.ThenChange(//components/policy/core/browser/cloud/user_cloud_management_status_fetcher.h:UserCloudManagementStatusFetchResult) -->
+
+<!-- LINT.IfChange(UserCloudPolicyParseResult) -->
+
+<enum name="UserCloudPolicyParseResult">
+  <int value="0" label="Success"/>
+  <int value="1" label="No policy fetch response"/>
+  <int value="2" label="Policy fetch response error"/>
+  <int value="3" label="PolicyData parse error"/>
+  <int value="4" label="Missing policy value"/>
+  <int value="5" label="CloudPolicySettings parse error"/>
+</enum>
+
+<!-- LINT.ThenChange(//components/policy/core/browser/cloud/user_cloud_management_status_fetcher.h:UserCloudPolicyParseResult) -->
 
 <enum name="WatermarkTimestampTimezoneType">
   <int value="0" label="Default">Default local wall-clock time.</int>

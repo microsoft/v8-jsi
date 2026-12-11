@@ -32,6 +32,44 @@ chromium-metrics-reviews@google.com.
 
 <!-- LINT.ThenChange(//components/critical_actions/core/browser/critical_action_types.h:ActionSource) -->
 
+<!-- LINT.IfChange(CriticalActionRedirectType) -->
+
+<variants name="CriticalActionRedirectType">
+  <variant name="ClientRedirect"
+      summary="a client redirect (JavaScript or meta refresh)"/>
+  <variant name="ServerRedirect" summary="a server redirect"/>
+</variants>
+
+<!-- LINT.ThenChange(//components/critical_actions/core/browser/critical_action_redirect_metrics_recorder.h:RedirectType) -->
+
+<histogram
+    name="CriticalActions.ConversationAnchorResolutionOutcome.{ActionSource}"
+    enum="CriticalActionConversationAnchorResolutionOutcome"
+    expires_after="2027-11-01">
+  <owner>heychirag@google.com</owner>
+  <owner>polonium@google.com</owner>
+  <summary>
+    Records whether a critical action triggered by {ActionSource} was assigned a
+    conversation anchor (e.g. the Gemini turn that caused it), and if not, why.
+    Recorded once per critical action when it is logged, before it is associated
+    with a history visit, and only while action-level chat linkouts are enabled.
+
+    The anchor is the one most recently set for the action's task when the
+    action is logged. Setting the same anchor again (e.g. for each batch of
+    actions of one turn) does not change attribution, but an action that is
+    logged after a different anchor was set (e.g. an asynchronous event from an
+    earlier turn) gets the newer anchor and is still recorded as &quot;Success:
+    Resolved from in-memory cache&quot;.
+
+    Because it is recorded when the action is logged, this includes actions that
+    are dropped before they are associated with a history visit (see
+    CriticalActions.VisitIdResolutionOutcome.{ActionSource}) and are never
+    saved, so its total is not comparable to
+    CriticalActions.EventLogged.{ActionSource}.
+  </summary>
+  <token key="ActionSource" variants="ActionSource"/>
+</histogram>
+
 <histogram
     name="CriticalActions.ConversationIdDeferredResolutionOutcome.{ActionSource}"
     enum="CriticalActionConversationIdDeferredResolutionOutcome"
@@ -48,7 +86,7 @@ chromium-metrics-reviews@google.com.
 <histogram
     name="CriticalActions.ConversationIdResolutionOutcome.{ActionSource}"
     enum="CriticalActionConversationIdResolutionOutcome"
-    expires_after="2027-01-01">
+    expires_after="2027-04-11">
   <owner>kutylbeky@google.com</owner>
   <owner>polonium@google.com</owner>
   <summary>
@@ -58,8 +96,20 @@ chromium-metrics-reviews@google.com.
   <token key="ActionSource" variants="ActionSource"/>
 </histogram>
 
+<histogram name="CriticalActions.Database.MigrationVacuumResult"
+    enum="BooleanSuccess" expires_after="2027-03-18">
+  <owner>horwathleszek@google.com</owner>
+  <owner>kjarosz@google.com</owner>
+  <summary>
+    Records whether the SQLite VACUUM operation succeeded after migrating the
+    CriticalActions database from schema V2 to V3 (which drops the url column).
+    Emitted once per database migration at the end of
+    CriticalActionDatabase::Init().
+  </summary>
+</histogram>
+
 <histogram name="CriticalActions.Database.SqliteError"
-    enum="SqliteLoggedResultCode" expires_after="2026-11-01">
+    enum="SqliteLoggedResultCode" expires_after="2027-11-01">
   <owner>kalinino@google.com</owner>
   <owner>polonium@google.com</owner>
   <summary>
@@ -72,20 +122,38 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="CriticalActions.EventLogged.{ActionSource}"
-    enum="CriticalActionType" expires_after="2026-11-01">
+    enum="CriticalActionType" expires_after="2027-11-01">
   <owner>kalinino@google.com</owner>
   <owner>polonium@google.com</owner>
   <summary>
-    Records the ActionType category (e.g. form fill, password manager login,
-    federated login, download, OTP) of a critical action. Recorded in
-    CriticalActionService::AddCriticalAction whenever a new critical action is
-    added to the service to be persisted to the database by {ActionSource}.
+    Records the category (e.g. form fill, password manager login, federated
+    login, download, OTP) of each critical action triggered by {ActionSource}
+    that is saved to the critical action history. For most sources, an action is
+    saved once it has been associated with a history visit; actions that are
+    dropped before that are not recorded (see
+    CriticalActions.VisitIdResolutionOutcome.{ActionSource}).
   </summary>
   <token key="ActionSource" variants="ActionSource"/>
 </histogram>
 
+<histogram
+    name="CriticalActions.EventLoggedInRedirect.{RedirectType}.{ActionSource}"
+    enum="CriticalActionType" expires_after="2027-04-11">
+  <owner>kutylbeky@google.com</owner>
+  <owner>polonium@google.com</owner>
+  <summary>
+    Records the ActionType category of a critical action triggered by
+    {ActionSource} whose visit is redirected to another visit by {RedirectType}.
+    Not recorded for actions on the final visit of a redirect chain. Compare
+    against CriticalActions.EventLogged.{ActionSource} to compute the share of
+    critical actions logged on redirected visits.
+  </summary>
+  <token key="RedirectType" variants="CriticalActionRedirectType"/>
+  <token key="ActionSource" variants="ActionSource"/>
+</histogram>
+
 <histogram name="CriticalActions.OpenConversationResult"
-    enum="OpenConversationResult" expires_after="2026-11-01">
+    enum="OpenConversationResult" expires_after="2027-11-01">
   <owner>heychirag@google.com</owner>
   <owner>polonium@google.com</owner>
   <summary>
@@ -97,7 +165,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="CriticalActions.VisitIdResolutionOutcome.{ActionSource}"
-    enum="CriticalActionVisitIdResolutionOutcome" expires_after="2026-11-01">
+    enum="CriticalActionVisitIdResolutionOutcome" expires_after="2027-11-01">
   <owner>kutylbeky@google.com</owner>
   <owner>polonium@google.com</owner>
   <summary>

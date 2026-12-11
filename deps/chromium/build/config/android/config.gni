@@ -20,6 +20,7 @@ robolectric_toolchain = "//build/toolchain/android:robolectric_$host_cpu"
 
 if (is_android) {
   import("//build/config/android/channel.gni")
+  import("//build/config/android/jdk.gni")
   import("//build/config/chrome_build.gni")
   import("//build/config/clang/clang.gni")
   import("//build/config/cronet/config.gni")
@@ -121,7 +122,10 @@ if (is_android) {
   }
 
   # Our build system no longer supports legacy multidex.
+  # LINT.IfChange(min_supported_sdk_version)
   min_supported_sdk_version = 23
+
+  # LINT.ThenChange(//third_party/r8/3pp/3pp.py:min_supported_sdk_version)
 
   # ASAN requires O MR1.
   # https://github.com/google/sanitizers/wiki/AddressSanitizerOnAndroid/01f8df1ac1a447a8475cdfcb03e8b13140042dbd#running-with-wrapsh-recommended
@@ -162,7 +166,7 @@ if (is_android) {
   }
 
   if (!defined(default_target_sdk_version)) {
-    default_target_sdk_version = "36"
+    default_target_sdk_version = "37"
   }
 
   if (!defined(default_lint_android_sdk_root)) {
@@ -221,6 +225,18 @@ if (is_android) {
   assert(defined(default_android_sdk_root),
          "SDK release " + android_sdk_release + " not recognized.")
 
+  # Android versionCode for android_apk()s that don't explicitly set one.
+  android_default_version_code = "1"
+
+  # Android versionName for android_apk()s that don't explicitly set one.
+  # This must parse as a base::Version, since native code reads the version
+  # from the APK manifest at runtime. It is faked far into the future so that
+  # APKs without a real version (test APKs, sample apps) are never treated as
+  # being older than some minimum supported version. This matches the
+  # sentinel used by //base/version_info/android for non-chromium builds.
+  # The minor component is zero to match Chrome's MAJOR.0.BUILD.PATCH scheme.
+  android_default_version_name = "9999.0.9999.9999"
+
   declare_args() {
     android_ndk_api_level = default_min_sdk_version
 
@@ -239,24 +255,6 @@ if (is_android) {
     # Libc++ library directory. Override to use a custom libc++ binary.
     android_libcpp_lib_dir = ""
 
-    # Android versionCode for android_apk()s that don't explicitly set one.
-    android_default_version_code = "1"
-
-    # Android versionName for android_apk()s that don't explicitly set one.
-    # This must parse as a base::Version, since native code reads the version
-    # from the APK manifest at runtime. It is faked far into the future so that
-    # APKs without a real version (test APKs, sample apps) are never treated as
-    # being older than some minimum supported version. This matches the
-    # sentinel used by //base/version_info/android for non-chromium builds.
-    # The minor component is zero to match Chrome's MAJOR.0.BUILD.PATCH scheme.
-    android_default_version_name = "9999.0.9999.9999"
-
-    # Forced Android versionCode
-    android_override_version_code = ""
-
-    # Forced Android versionName
-    android_override_version_name = ""
-
     # The path to the keystore to use for signing builds.
     android_keystore_path = default_android_keystore_path
 
@@ -266,8 +264,10 @@ if (is_android) {
     # The password for the keystore to use for signing builds.
     android_keystore_password = default_android_keystore_password
 
-    # Mark APKs as android:debuggable="true".
-    debuggable_apks = !is_official_build
+    # Mark APKs as android:debuggable="true". Needed for debuggers and
+    # "adb shell run-as" on non-rooted devices, and for wrap.sh. Off by default
+    # because it makes ART slower and skips install-time dexopt.
+    debuggable_apks = enable_wrap_sh && !is_official_build
 
     # Set to false to disable the Errorprone compiler.
     use_errorprone_java_compiler = android_static_analysis != "off"
@@ -295,6 +295,9 @@ if (is_android) {
     # Enables all resource optimizations (shrinking, shortening paths, stripping
     # names).
     optimize_android_resources = !is_java_debug
+
+    # Converts PNG resources (except 9-patch files) to lossless WebP.
+    png_to_webp = !is_java_debug && build_with_chromium && !is_cronet_build
 
     # Controls whether specifying |art_profile_path| automatically adds a binary
     # baseline profile to the APK/AAB.
@@ -335,6 +338,12 @@ if (is_android) {
   assert(!optimize_android_resources || !is_java_debug,
          "optimize_android_resources = true requires is_java_debug = false")
 
+  # Android ignores wrap.sh for non-debuggable apps.
+  # https://developer.android.com/ndk/guides/wrap-script#packaging_wrapsh
+  assert(is_official_build || !enable_wrap_sh || debuggable_apks,
+         "is_asan, is_hwasan and android_custom_env require " +
+             "debuggable_apks = true")
+
   if (is_asan) {
     # Disable lint since increasing min_sdk_version can cause ObsoleteSdkInt
     # warnings.
@@ -350,9 +359,6 @@ if (is_android) {
   declare_args() {
     # Whether java assertions and Preconditions checks are enabled.
     enable_java_asserts = dcheck_always_on || !is_official_build
-
-    # Reduce build time by using d8 incremental build.
-    enable_incremental_d8 = true
 
     # Assemble dex files in tiers to bypass D8 final merge step.
     tiered_dex_assembly = is_java_debug
@@ -465,58 +471,32 @@ if (is_android) {
 
   android_sdk_tools_bundle_aapt2 = "${android_sdk_tools_bundle_aapt2_dir}/aapt2"
 
-  _common_inputs_for_jre_jdk = [
-    "//third_party/jdk/current/conf/logging.properties",
-    "//third_party/jdk/current/conf/security/java.security",
-    "//third_party/jdk/current/lib/ct.sym",
-    "//third_party/jdk/current/lib/jrt-fs.jar",
-    "//third_party/jdk/current/lib/jvm.cfg",
-    "//third_party/jdk/current/lib/libawt.so",
-    "//third_party/jdk/current/lib/libawt_headless.so",
-    "//third_party/jdk/current/lib/libawt_xawt.so",
-    "//third_party/jdk/current/lib/libjava.so",
-    "//third_party/jdk/current/lib/libjimage.so",
-    "//third_party/jdk/current/lib/libjli.so",
-    "//third_party/jdk/current/lib/libjsvml.so",
-    "//third_party/jdk/current/lib/libmanagement.so",
-    "//third_party/jdk/current/lib/libmanagement_ext.so",
-    "//third_party/jdk/current/lib/libnet.so",
-    "//third_party/jdk/current/lib/libnio.so",
-    "//third_party/jdk/current/lib/libverify.so",
-    "//third_party/jdk/current/lib/libzip.so",
-    "//third_party/jdk/current/lib/modules",
-    "//third_party/jdk/current/lib/server/classes.jsa",
-    "//third_party/jdk/current/lib/server/libjvm.so",
-    "//third_party/jdk/current/lib/tzdb.dat",
-  ]
-
-  # Actions that use java should add this as inputs so that they are rebuilt
-  # when the JDK changes.
-  java_paths_for_inputs = [
-                            "//third_party/jdk/current/bin/java",
-                            "//third_party/jdk/current/bin/java.chromium",
-                          ] + _common_inputs_for_jre_jdk
-
-  javac_paths_for_inputs =
-      [ "//third_party/jdk/current/bin/javac" ] + _common_inputs_for_jre_jdk
-
-  kotlinc_paths_for_inputs = [
-    "//third_party/kotlinc",
-    "//third_party/kotlinc/current/bin/kotlinc",
-    "//third_party/kotlinc/current/bin/kotlinc-graalvm",
-    "//third_party/kotlinc/current/lib/jvm-abi-gen.jar",
-    "//third_party/kotlinc/current/lib/annotations-13.0.jar",
-    "//third_party/kotlinc/current/lib/kotlin-compiler.jar",
-    "//third_party/kotlinc/current/lib/kotlin-preloader.jar",
-    "//third_party/kotlinc/current/lib/kotlin-reflect.jar",
-    "//third_party/kotlinc/current/lib/kotlin-script-runtime.jar",
-    "//third_party/kotlinc/current/lib/kotlin-scripting-common.jar",
-    "//third_party/kotlinc/current/lib/kotlin-scripting-compiler-impl.jar",
-    "//third_party/kotlinc/current/lib/kotlin-scripting-compiler.jar",
-    "//third_party/kotlinc/current/lib/kotlin-scripting-jvm.jar",
-    "//third_party/kotlinc/current/lib/kotlin-stdlib.jar",
-    "//third_party/kotlinc/current/lib/kotlinx-coroutines-core-jvm.jar",
-  ]
+  # compile_kt.py uses kotlinc-graalvm, a native binary that needs no JRE and,
+  # apart from the jvm-abi-gen plugin, none of the JVM kotlinc jars.
+  kotlinc_paths_for_inputs =
+      native_image_java_paths_for_inputs + [
+        "//third_party/kotlinc/current/bin/kotlinc-graalvm",
+        "//third_party/kotlinc/current/lib/jvm-abi-gen.jar",
+      ]
+  if (!use_native_image_inputs) {
+    # Local actions on other hosts run kotlinc on the JVM.
+    kotlinc_paths_for_inputs += [
+      "//third_party/kotlinc",
+      "//third_party/kotlinc/current/bin/kotlinc",
+      "//third_party/kotlinc/current/lib/annotations-13.0.jar",
+      "//third_party/kotlinc/current/lib/kotlin-compiler.jar",
+      "//third_party/kotlinc/current/lib/kotlin-preloader.jar",
+      "//third_party/kotlinc/current/lib/kotlin-reflect.jar",
+      "//third_party/kotlinc/current/lib/kotlin-script-runtime.jar",
+      "//third_party/kotlinc/current/lib/kotlin-scripting-common.jar",
+      "//third_party/kotlinc/current/lib/kotlin-scripting-compiler-impl.jar",
+      "//third_party/kotlinc/current/lib/kotlin-scripting-compiler.jar",
+      "//third_party/kotlinc/current/lib/kotlin-scripting-jvm.jar",
+      "//third_party/kotlinc/current/lib/kotlin-stdlib.jar",
+      "//third_party/kotlinc/current/lib/kotlinx-coroutines-core-jvm.jar",
+    ]
+    kotlinc_paths_for_inputs += java_paths_for_inputs
+  }
 
   android_logs = [ "android_ndk_api_level=${android_ndk_api_level}" ]
 }

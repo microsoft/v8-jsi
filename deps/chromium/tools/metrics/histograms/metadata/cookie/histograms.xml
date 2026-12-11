@@ -57,7 +57,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Cookie.CookieJarSize" units="kibibytes"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>dylancutler@google.com</owner>
   <owner>src/net/cookies/OWNERS</owner>
   <summary>
@@ -67,7 +67,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Cookie.CookiePartitionSizeKibibytes" units="kibibytes"
-    expires_after="2027-02-28">
+    expires_after="2027-05-02">
   <owner>dylancutler@google.com</owner>
   <owner>src/net/cookies/OWNERS</owner>
   <summary>
@@ -175,7 +175,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Cookie.CrossSiteRedirectType.{AccessType}.Subsampled"
-    enum="ContextRedirectTypeBug1221316" expires_after="2027-02-28">
+    enum="ContextRedirectTypeBug1221316" expires_after="2027-05-02">
   <owner>miketaylr@chromium.org</owner>
   <owner>src/net/cookies/OWNERS</owner>
   <summary>
@@ -210,6 +210,30 @@ chromium-metrics-reviews@google.com.
     Number of days since a cookie was updated, collected when cookies are loaded
     into memory at browser start. This is used to track how many cookies are in
     danger of expiring due to the proposed 400 day maximum expiration day limit.
+  </summary>
+</histogram>
+
+<histogram name="Cookie.DeleteAllMatchingInfoAsync.HasSingleMatchingDomain"
+    enum="Boolean" expires_after="2027-04-04">
+  <owner>sisidovski@chromium.org</owner>
+  <owner>src/net/cookies/OWNERS</owner>
+  <summary>
+    Records whether a cookie deletion request passed to
+    CookieMonster::DeleteAllMatchingInfoAsync matched cookies constrained to a
+    single registrable domain (eTLD+1). Recorded once per call to
+    CookieMonster::DeleteAllMatchingInfoAsync.
+  </summary>
+</histogram>
+
+<histogram name="Cookie.DeleteCanonicalCookie.Duration" units="microseconds"
+    expires_after="2027-04-04">
+  <owner>sisidovski@chromium.org</owner>
+  <owner>src/net/cookies/OWNERS</owner>
+  <summary>
+    Records the time spent executing CookieMonster::DeleteCanonicalCookie.
+    Recorded once per call to CookieMonster::DeleteCanonicalCookie.
+
+    Not reported for clients with low-resolution clocks.
   </summary>
 </histogram>
 
@@ -287,7 +311,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Cookie.Experimental.CookiesAllowedForUrlsUsage"
-    enum="CookiesAllowedForUrlsUsage" expires_after="2026-10-26">
+    enum="CookiesAllowedForUrlsUsage" expires_after="2027-04-23">
   <owner>dylancutler@google.com</owner>
   <owner>sandormajor@chromium.org</owner>
   <summary>
@@ -332,44 +356,6 @@ chromium-metrics-reviews@google.com.
     Cookie.ExpirationDurationMinutesSecure.Subsampled to 400 days in minutes as
     that's the cap on cookie max-age.
   </summary>
-</histogram>
-
-<histogram name="Cookie.FirstPartySets.{Context}.DelayedQueriesCount"
-    units="queries" expires_after="2026-11-29">
-  <owner>cfredric@chromium.org</owner>
-  <owner>kaustubhag@chromium.org</owner>
-  <summary>
-    The number of queries that were delayed (i.e. answered asynchronously
-    instead of synchronously).
-
-    Recorded once during initialization, for each context. (This means once per
-    browser-run in the browser process; and once each time the Network Service
-    is started.) The metric is emitted even when First-Party Sets is disabled.
-  </summary>
-  <token key="Context">
-    <variant name="Browser"/>
-  </token>
-</histogram>
-
-<histogram name="Cookie.FirstPartySets.{Context}.MostDelayedQueryDelta"
-    units="ms" expires_after="2027-02-07">
-  <owner>cfredric@chromium.org</owner>
-  <owner>kaustubhag@chromium.org</owner>
-  <summary>
-    The length of time between when the first asynchronous query was received,
-    and when asynchronous queries started to be answered.
-
-    Recorded once during initialization, for each context. (This means once per
-    browser-run in the browser process; and once each time the Network Service
-    is started.) Recorded for all clients, even those with low-resolution
-    clocks.
-
-    If the context was initialized before any queries were made (including if
-    the feature is disabled entirely), 0 is recorded.
-  </summary>
-  <token key="Context">
-    <variant name="Browser"/>
-  </token>
 </histogram>
 
 <histogram name="Cookie.FromStorageWithValidLength.{CallSite}.Subsampled"
@@ -514,7 +500,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Cookie.MaxSameSiteNoneCookiesPerKey" units="units"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>dylancutler@google.com</owner>
   <owner>src/net/cookies/OWNERS</owner>
   <summary>
@@ -614,7 +600,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Cookie.Parse.EmptyNameParseType{SourceType}"
-    enum="NamelessCookieLineParseType" expires_after="2027-02-07">
+    enum="NamelessCookieLineParseType" expires_after="2027-04-11">
   <owner>chlily@chromium.org</owner>
   <owner>src/net/cookies/OWNERS</owner>
   <summary>
@@ -632,7 +618,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Cookie.PartitionCount" units="partitions"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>dylancutler@google.com</owner>
   <owner>src/net/cookies/OWNERS</owner>
   <summary>
@@ -655,7 +641,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Cookie.PartitionedCookieCount.{NonceType}" units="cookies"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>dylancutler@google.com</owner>
   <owner>src/net/cookies/OWNERS</owner>
   <summary>
@@ -670,7 +656,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Cookie.PartitionedCookieJarSizeKibibytes" units="kibibytes"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>dylancutler@google.com</owner>
   <owner>src/net/cookies/OWNERS</owner>
   <summary>
@@ -681,7 +667,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Cookie.PartitionedCookieJarSizeKibibytes.{NonceType}"
-    units="kibibytes" expires_after="2027-02-07">
+    units="kibibytes" expires_after="2027-04-11">
   <owner>dylancutler@google.com</owner>
   <owner>src/net/cookies/OWNERS</owner>
   <summary>
@@ -697,7 +683,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Cookie.PartitionedCookiesInRequest" units="cookies"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>dylancutler@google.com</owner>
   <owner>src/net/cookies/OWNERS</owner>
   <summary>
@@ -874,7 +860,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Cookie.SameSiteNoneSizeBytes.{IsPartitioned}.Subsampled"
-    units="bytes" expires_after="2027-02-07">
+    units="bytes" expires_after="2027-04-11">
   <owner>dylancutler@google.com</owner>
   <owner>src/net/cookies/OWNERS</owner>
   <summary>
@@ -966,7 +952,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Cookie.SetCookieContainsPartitioned" enum="Boolean"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>dylancutler@google.com</owner>
   <owner>src/net/cookies/OWNERS</owner>
   <summary>
@@ -1059,7 +1045,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Cookie.TimeOpsBlockedDueToGlobalOp" units="ms"
-    expires_after="2027-02-21">
+    expires_after="2027-04-25">
   <owner>morlovich@chromium.org</owner>
   <owner>src/net/cookies/OWNERS</owner>
   <summary>
