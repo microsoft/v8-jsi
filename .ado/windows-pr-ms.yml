@@ -35,3 +35,4 @@ extends:
       Medium: ogx-e4ds-oss-pool-untrusted
       Large: ogx-d16as-oss-pool-untrusted
       Arm64: ogx-e8pds-oss-pool-untrusted
+      Arm64Build: ogx-d16pds-oss-pool-untrusted
