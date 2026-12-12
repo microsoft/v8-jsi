@@ -149,8 +149,8 @@ policy, verifies it, and resumes it. `off` disables shadow stacks; `compat`
 and `strict` enable them. `SKIP: user CET not available` is a coverage gap,
 not a pass. `CETRUN_REQUIRE_CET=1` turns unavailability into failure;
 `build.ts` sets it for evidence rows after probing a capable host.
-Office pipelines and the `ms/react-native-windows` PR pipeline run dedicated CET
-jobs on Windows Server agents and require user-mode CET.
+The Office CI pipeline and the `ms/react-native-windows` PR pipeline run
+dedicated CET jobs on Windows Server agents and require user-mode CET.
 Death-test children do not inherit the launcher's policy: the CETCOMPAT
 JSI test executable runs those children in compat mode on capable hosts.
 Startup-policy tests instead launch explicit-policy children through cetrun.

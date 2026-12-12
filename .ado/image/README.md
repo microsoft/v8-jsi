@@ -270,15 +270,14 @@ standard library and there is no ARM64EC MSI. `Rustlang.Rustup` runs the same
 The vendored Node.js crates require Rust 1.86 or later (`rust-version` in
 `deps/nodejs/deps/crates/Cargo.toml`); `stable` follows the weekly rebuilds.
 
-Windows LibNode jobs in the Office pipelines use [`libnode-jobs.yml`](../libnode-jobs.yml) to install
-Microsoft's production Rust SDK with `RustInstaller@1`, using the
+Windows LibNode jobs in the Office CI pipeline use
+[`libnode-jobs.yml`](../libnode-jobs.yml) to install Microsoft's production
+Rust SDK with `RustInstaller@1`, using the
 `ms-prod-1.99` channel. Its tools precede the image's public Rust on the job's
 `PATH`; a subsequent check fails unless `rustc -vV` includes `codegen-utc-hash`.
-Fork pull-request builds skip both steps because their restricted token may
-lack toolchain-feed access, and use the image's public Rust instead. All
-`ms/react-native-windows` PR builds also use the image's public Rust. Microsoft
-Rust is a per-job dependency, not an image component; changing that job's SDK
-channel does not require rebuilding the VM images.
+`ms/react-native-windows` PR builds skip both steps and use the image's public
+Rust instead. Microsoft Rust is a per-job dependency, not an image component;
+changing that job's SDK channel does not require rebuilding the VM images.
 
 ### 7-zip
 
