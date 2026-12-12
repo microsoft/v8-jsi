@@ -44,6 +44,22 @@ extends:
   template: windows-jobs.yml@self
   parameters:
     pipelineKind: officeCI
+    AgentPool:
+      X64Light: ogx-d4ads-v5-oss-pool-trusted
+      X64Build: ogx-d16as-v4-oss-pool-trusted
+      X64Heavy: ogx-d16ads-v6-oss-pool-trusted
+      Arm64Build: ogx-e8pds-v6-oss-pool-trusted
+      Arm64Heavy: ogx-d16pds-v6-oss-pool-trusted
+      Arm64Light: ogx-e4pds-v6-oss-pool-trusted
+      MacOS:
+        name: AcesShared
+        os: macOS
+        demands: ImageOverride -equals ACES_VM_SharedPool_Tahoe
+        hostArchitecture: arm64
+      X64Cet:
+        name: ogx-d4ads-v5-oss-pool-trusted
+        image: windows-2025-1espt
+        os: windows
     # Sign only builds of main.
     sign: ${{ eq(variables['Build.SourceBranch'], 'refs/heads/main') }}
     # It must be false for real builds. Use true only for the build pipeline debugging.

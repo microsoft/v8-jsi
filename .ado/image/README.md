@@ -23,59 +23,17 @@ identical as possible; they differ only where the architecture forces it (see
 The Linux images provide Docker and prebuilt Ubuntu 22.04 containers for
 LibNode's build and package smoke tests; see [Linux images](#linux-images-and-libnode-containers).
 
-## Pool ↔ image mapping (how pipelines select an image)
+## Selecting an image
 
-The managed build pools contain Windows and Linux images, so jobs must select
-their image explicitly. The Windows examples show the Office pool names:
+Set `image:` to the built image name in the table above and `os:` to `windows`
+or `linux`. Windows x64 jobs can also select the image with
+`demands: ImageOverride -equals windows-2025-1espt`.
 
-- **Windows x64 / x86** → pool **`fabric-internal-pool-large`**, image **`windows-2025-1espt`**,
-  selected with an explicit image demand:
-  ```yaml
-  pool:
-    name: fabric-internal-pool-large
-    demands: ImageOverride -equals windows-2025-1espt
-  ```
-  `fabric-internal-pool-large` hosts multiple images, so the image **must** be
-  named via `ImageOverride`. The Office Legacy and New builds inherit this from
-  the top-level pool in [`windows-jobs.yml`](../windows-jobs.yml); the ms builds
-  and all sandbox jobs state it explicitly in their non-ARM64 branches. The
-  LibNode `platforms` matrix in `windows-jobs.yml` declares the same demand.
+For ARM64 images, also set `hostArchitecture: arm64`. 1ES Pipeline Templates
+default to `amd64`; without the override, the pre-job fails with
+`An amd64 architecture has been specified, but this is an arm64 pool`.
 
-- **Windows ARM64** → pool **`windows-2025-1espt-arm64`**, image **`windows-2025-1espt-arm64`**:
-  ```yaml
-  pool:
-    name: windows-2025-1espt-arm64
-    image: windows-2025-1espt-arm64
-    os: windows
-    hostArchitecture: arm64
-  ```
-  The pool also contains `azurelinux3-1espt-arm64`, so omitting `image` can select
-  the wrong operating system. ARM64 cells build *and run their tests* natively
-  on this pool. `hostArchitecture: arm64` is required: 1ES Pipeline
-  Templates default it to `amd64`, and the 1ES PT pre-job fails an `amd64` host on
-  an ARM VM SKU (`An amd64 architecture has been specified, but this is an arm64
-  pool`).
-
-The LibNode `platforms` matrix in [`windows-jobs.yml`](../windows-jobs.yml)
-supplies the following Linux build and smoke selections, both with `os: linux`:
-
-| Target | Office pool | `image` | `hostArchitecture` |
-|--------|-------------|---------|--------------------|
-| Linux x64 | `fabric-internal-pool-large` | `azurelinux3-1espt` | default (`amd64`) |
-| Linux ARM64 | `windows-2025-1espt-arm64` | `azurelinux3-1espt-arm64` | `arm64` |
-
-[`windows-jobs.yml`](../windows-jobs.yml) sets the Office `AgentPool` defaults.
-[`windows-pr-ms.yml`](../windows-pr-ms.yml) keeps the same image selectors but
-uses `Medium` for x64 non-build jobs, `Large` for Windows x64/x86 V8-JSI
-legacy and Node.js-source builds and Windows x64 LibNode, and `X64HeavyBuild`
-for Linux x64 LibNode and Windows x64/x86 Sandbox builds. ARM64 LibNode and
-Sandbox builds use `Arm64Build`; other native ARM64 jobs, including legacy and
-Node.js-source builds, use `Arm64`. The ms PR entry omits the `Cet` and `MacOS`
-pools, so it does not run dedicated hardware CET or macOS LibNode jobs.
-
-> The `windows-release.yml` pipeline runs its publish/download jobs on the hosted
-> `Azure-Pipelines-1ESPT-ExDShared` pool (it does not build v8-jsi), so it does not
-> use `fabric-internal-pool-large` and needs no `ImageOverride`.
+See [Agent pools](../README.md) for pool roles and mappings.
 
 ## How the images are built and refreshed
 
@@ -473,9 +431,8 @@ both Linux VM images.
    node scripts\linux-image-recipe.ts
    ```
 2. Trigger a managed-image rebuild for the affected image(s).
-3. Once the new image is published, the pools serve it automatically — pipelines
-   need no change (they select by pool + `ImageOverride` or `image`, not by
-   image version).
+3. Once the new image is published, pipelines use it automatically. They select
+   it by name with `ImageOverride` or `image`, not by version.
 
 When changing anything that a build step depends on at runtime (a tool version, a
 new SDK, an environment variable), rebuild the image **before** relying on it in

@@ -6,15 +6,15 @@
 # libnode.dll.
 # The pack job makes the staged per-RID packages and, if all six RIDs are
 # staged, the meta package. Each smoke job builds and runs a C consumer and a
-# .NET app from its platform's package. Every step is one
-# scripts/libnode-build.ts invocation, so each can be reproduced locally.
+# .NET app from its platform's package. The build, test, pack, and smoke steps
+# use scripts/libnode-build.ts so they can be reproduced locally.
 #
 # The Linux jobs run under network isolation, which blocks installing tools, so
 # they build and smoke-test in the containers that the Linux agent images
-# provide (scripts/libnode-docker.sh). The macOS jobs run on Microsoft-hosted
-# agents with their preinstalled tools. Both macOS builds run on the Apple
-# silicon agent, which builds osx-x64 under Rosetta 2 about five times faster
-# than the Intel agent.
+# provide (scripts/libnode-docker.sh). CI uses the ACES shared macOS pool, and
+# PR pipelines keep Microsoft-hosted agents. Both macOS builds use Apple
+# silicon, with osx-x64 built under Rosetta 2. The osx-x64 smoke test also uses
+# Rosetta 2 unless the caller supplies an Intel Mac pool.
 
 parameters:
 - name: pipelineKind
@@ -31,18 +31,15 @@ jobs:
   - job: LibNodeBuild_${{ replace(p.Rid, '-', '_') }}
     displayName: Build LibNode (${{ p.Rid }})
     ${{ if eq(p.Os, 'osx') }}:
-      pool:
-        name: ${{ parameters.AgentPool.MacOS }}
-        image: macos-15-arm64
-        os: macOS
+      pool: ${{ parameters.AgentPool.MacOS }}
     ${{ else }}:
       pool:
         ${{ if eq(p.Rid, 'linux-x64') }}:
-          name: ${{ parameters.AgentPool.X64HeavyBuild }}
+          name: ${{ parameters.AgentPool.X64Heavy }}
         ${{ elseif eq(p.Platform, 'arm64') }}:
-          name: ${{ parameters.AgentPool.Arm64Build }}
+          name: ${{ parameters.AgentPool.Arm64Heavy }}
         ${{ else }}:
-          name: ${{ parameters.AgentPool.Large }}
+          name: ${{ parameters.AgentPool.X64Build }}
         ${{ insert }}: ${{ p.Pool }}
 
     timeoutInMinutes: 300
@@ -57,7 +54,7 @@ jobs:
     templateContext:
       # CodeQL runs only on main. The Windows LibNode jobs analyze the same
       # sources; CodeQL can't trace the Linux build in its container, and a
-      # traced build would take too long on the hosted Macs.
+      # traced build would take too long on macOS.
       ${{ if ne(p.Os, 'win') }}:
         sdl:
           codeql:
@@ -178,11 +175,31 @@ jobs:
         inputs:
           version: '24.x'
 
-        # The Apple silicon Mac that builds osx-x64 needs Rust's x86_64
-        # standard library for Temporal.
-      - ${{ if eq(p.Platform, 'x64') }}:
-        - bash: rustup target add x86_64-apple-darwin
-          displayName: Add the x86_64 Rust target
+      - task: UsePythonVersion@0
+        displayName: Use Python 3.13
+        inputs:
+          versionSpec: '3.13'
+          architecture: arm64
+          disableDownloadFromRegistry: true
+
+      - bash: |
+          set -euo pipefail
+          export RUSTUP_HOME="$AGENT_TEMPDIRECTORY/rustup"
+          export CARGO_HOME="$AGENT_TEMPDIRECTORY/cargo"
+          cd "$AGENT_TEMPDIRECTORY"
+          curl --fail --silent --show-error --location --proto '=https' \
+            --output rustup-init https://static.rust-lang.org/rustup/archive/1.29.3/aarch64-apple-darwin/rustup-init
+          printf '%s\n' '63752a1919a3a4793173ec70f8f212621a7ce38ba6a246095984482f4de20f9f  rustup-init' | shasum -a 256 -c -
+          chmod +x rustup-init
+          # Match the toolchain in .ado/image/libnode-linux-build.Dockerfile.
+          ./rustup-init -y --no-modify-path --profile minimal --default-toolchain 1.100.0
+          if [[ '${{ p.Platform }}' == x64 ]]; then
+            "$CARGO_HOME/bin/rustup" target add x86_64-apple-darwin
+          fi
+          echo "##vso[task.setvariable variable=RUSTUP_HOME]$RUSTUP_HOME"
+          echo "##vso[task.setvariable variable=CARGO_HOME]$CARGO_HOME"
+          echo "##vso[task.prependpath]$CARGO_HOME/bin"
+        displayName: Install Rust toolchain
 
       - bash: |
           node scripts/libnode-build.ts --platform ${{ p.Platform }} --configuration release
@@ -267,14 +284,13 @@ jobs:
   - job: LibNodeSmoke_${{ replace(p.Rid, '-', '_') }}
     displayName: Smoke test LibNode package (${{ p.Rid }})
     dependsOn: LibNodePack
-    ${{ if eq(p.Os, 'osx') }}:
-      pool:
-        name: ${{ parameters.AgentPool.MacOS }}
-        image: ${{ p.SmokeImage }}
-        os: macOS
+    ${{ if and(eq(p.Rid, 'osx-x64'), parameters.AgentPool.MacOSX64) }}:
+      pool: ${{ parameters.AgentPool.MacOSX64 }}
+    ${{ elseif eq(p.Os, 'osx') }}:
+      pool: ${{ parameters.AgentPool.MacOS }}
     ${{ else }}:
       pool:
-        name: ${{ iif(eq(p.Platform, 'arm64'), parameters.AgentPool.Arm64, parameters.AgentPool.Medium) }}
+        name: ${{ iif(eq(p.Platform, 'arm64'), coalesce(parameters.AgentPool.Arm64Light, parameters.AgentPool.Arm64Build), parameters.AgentPool.X64Light) }}
         ${{ insert }}: ${{ p.Pool }}
 
     ${{ if ne(p.Os, 'win') }}:
@@ -288,7 +304,7 @@ jobs:
     - ${{ if and(eq(p.Os, 'win'), eq(p.Platform, 'arm64')) }}:
       - template: /.ado/ensure-node10-shim.yml@self
 
-    - ${{ if ne(p.Os, 'linux') }}:
+    - ${{ if and(ne(p.Os, 'linux'), or(ne(p.Rid, 'osx-x64'), parameters.AgentPool.MacOSX64)) }}:
       - task: UseNode@1
         displayName: Use Node.js 24.x
         inputs:
@@ -324,7 +340,37 @@ jobs:
         env:
           LIBNODE_DOCKER_MOUNTS: $(Build.StagingDirectory)
 
-    - ${{ if eq(p.Os, 'osx') }}:
+    - ${{ if and(eq(p.Rid, 'osx-x64'), not(parameters.AgentPool.MacOSX64)) }}:
+      - bash: |
+          set -euo pipefail
+          tools="$AGENT_TEMPDIRECTORY/libnode-smoke-x64"
+          mkdir -p "$tools/node"
+          (
+            cd "$tools"
+            # Update the Node version and its Darwin x64 hash from that release's SHASUMS256.txt.
+            node_version=v24.24.0
+            node_sha256=584e8ea7a28ae61bd74d550c23883026b6febf7c0def35588a0ff62128875272
+            archive="node-$node_version-darwin-x64.tar.gz"
+            curl --fail --silent --show-error --location --proto '=https' \
+              --output "$archive" "https://nodejs.org/dist/$node_version/$archive"
+            printf '%s  %s\n' "$node_sha256" "$archive" | shasum -a 256 -c -
+            tar -xzf "$archive" -C node --strip-components 1
+            # Update the installer commit and recompute SHA-256 from the script at that commit.
+            dotnet_install_commit=ee83f9c42135205be4e0503bd472b6f99c9b7d51
+            dotnet_install_sha256=082f7685e156738a1b2e2ed8381a621870d4ce8e8c59278034556f05c186eb2e
+            curl --fail --silent --show-error --location --proto '=https' \
+              --output dotnet-install.sh "https://raw.githubusercontent.com/dotnet/install-scripts/$dotnet_install_commit/src/dotnet-install.sh"
+            printf '%s  %s\n' "$dotnet_install_sha256" dotnet-install.sh | shasum -a 256 -c -
+            bash dotnet-install.sh --channel 10.0 --architecture x64 --install-dir "$tools/dotnet" --no-path
+          )
+          export DOTNET_ROOT="$tools/dotnet"
+          export PATH="$DOTNET_ROOT:$PATH"
+          arch -x86_64 "$tools/node/bin/node" scripts/libnode-build.ts \
+            --smoke "$(Build.StagingDirectory)/libnode-packages" --platform x64
+        displayName: Smoke test under Rosetta 2
+        workingDirectory: $(Build.SourcesDirectory)
+
+    - ${{ elseif eq(p.Os, 'osx') }}:
       - ${{ if eq(p.Rid, 'osx-x64') }}:
         - task: UseDotNet@2
           displayName: Use .NET 10 SDK

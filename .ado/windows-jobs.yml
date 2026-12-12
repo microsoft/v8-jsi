@@ -5,18 +5,27 @@ parameters:
     - officeCI
     - officePR
     - msPR
-    # Callers replace the whole pool object. Omit Cet or MacOS to skip the
+    # Callers replace the whole pool object. Omit X64Cet or MacOS to skip the
     # dedicated hardware CET or macOS LibNode jobs, respectively.
+    # ARM64 consumer jobs use Arm64Build when Arm64Light is omitted.
+    # The osx-x64 smoke job uses MacOSX64 if supplied, or MacOS with Rosetta 2.
   - name: AgentPool
     type: object
     default:
-      Medium: fabric-internal-pool-large
-      Large: fabric-internal-pool-large
-      X64HeavyBuild: fabric-internal-pool-large
-      Arm64: windows-2025-1espt-arm64
+      X64Light: fabric-internal-pool-large
+      X64Build: fabric-internal-pool-large
+      X64Heavy: fabric-internal-pool-large
       Arm64Build: windows-2025-1espt-arm64
-      MacOS: Azure Pipelines
-      Cet:
+      Arm64Heavy: windows-2025-1espt-arm64
+      MacOS:
+        name: Azure Pipelines
+        image: macos-15-arm64
+        os: macOS
+      MacOSX64:
+        name: Azure Pipelines
+        image: macos-15
+        os: macOS
+      X64Cet:
         name: Azure-Pipelines-1ESPT-ExDShared
         vmImage: windows-2025
         os: windows
@@ -96,7 +105,7 @@ extends:
       ${{ if ne(parameters.pipelineKind, 'officeCI') }}:
         skipBuildTagsForGitHubPullRequests: true
     pool:
-      name: ${{ parameters.AgentPool.Medium }}
+      name: ${{ parameters.AgentPool.X64Light }}
       demands: ImageOverride -equals windows-2025-1espt
     sdl:
       # Also disable the PREfast scan itself -- clang-cl can't run /analyze. (The
@@ -196,13 +205,13 @@ extends:
           timeoutInMinutes: 1200
           ${{ if eq(matrix.BuildPlatform, 'arm64') }}:
             pool:
-              name: ${{ parameters.AgentPool.Arm64 }}
+              name: ${{ parameters.AgentPool.Arm64Build }}
               image: windows-2025-1espt-arm64
               os: windows
               hostArchitecture: arm64
-          ${{ elseif eq(parameters.pipelineKind, 'msPR') }}:
+          ${{ else }}:
             pool:
-              name: ${{ parameters.AgentPool.Large }}
+              name: ${{ parameters.AgentPool.X64Build }}
               demands: ImageOverride -equals windows-2025-1espt
           variables:
           - name: Packaging.EnableSBOMSigning
@@ -239,7 +248,7 @@ extends:
               buildPlatform: ${{ matrix.BuildPlatform }}
               buildConfiguration: ${{ matrix.BuildConfiguration }}
               sign: ${{ parameters.sign }}
-          - ${{ if and(parameters.AgentPool.Cet, eq(matrix.BuildPlatform, 'x64'), eq(parameters.fakeBuild, false)) }}:
+          - ${{ if and(parameters.AgentPool.X64Cet, eq(matrix.BuildPlatform, 'x64'), eq(parameters.fakeBuild, false)) }}:
             - pwsh: |
                 ./.ado/stage-cet-tests.ps1 -RepoRoot "$(Build.SourcesDirectory)" `
                     -Destination "$(Agent.TempDirectory)/cet-startup" -Legacy `
@@ -264,13 +273,13 @@ extends:
           # it to amd64, and its pre-job fails an amd64 host on an ARM VM SKU.
           ${{ if eq(matrix.BuildPlatform, 'arm64') }}:
             pool:
-              name: ${{ parameters.AgentPool.Arm64 }}
+              name: ${{ parameters.AgentPool.Arm64Build }}
               image: windows-2025-1espt-arm64
               os: windows
               hostArchitecture: arm64
-          ${{ elseif eq(parameters.pipelineKind, 'msPR') }}:
+          ${{ else }}:
             pool:
-              name: ${{ parameters.AgentPool.Large }}
+              name: ${{ parameters.AgentPool.X64Build }}
               demands: ImageOverride -equals windows-2025-1espt
 
           variables:
@@ -288,7 +297,7 @@ extends:
               - output: pipelineArtifact
                 artifactName: ${{ matrix.Name }}-new
                 targetPath: $(Build.StagingDirectory)\out-new\pkg-staging
-            - ${{ if and(parameters.AgentPool.Cet, eq(matrix.BuildPlatform, 'x64'), eq(parameters.fakeBuild, false)) }}:
+            - ${{ if and(parameters.AgentPool.X64Cet, eq(matrix.BuildPlatform, 'x64'), eq(parameters.fakeBuild, false)) }}:
               - output: pipelineArtifact
                 artifactName: cet-tests-${{ matrix.Name }}
                 targetPath: $(Build.StagingDirectory)/cet-tests
@@ -318,7 +327,7 @@ extends:
               appPlatform: ${{ matrix.AppPlatform }}
               buildConfiguration: ${{ matrix.BuildConfiguration }}
               buildPlatform: ${{ matrix.BuildPlatform }}
-              deferCetTests: ${{ and(parameters.AgentPool.Cet, true) }}
+              deferCetTests: ${{ and(parameters.AgentPool.X64Cet, true) }}
               fakeBuild: ${{ parameters.fakeBuild }}
 
             # Sign before publishing the per-RID artifact so the NuGet and
@@ -330,7 +339,7 @@ extends:
                 pattern: |
                   **\v8jsi2.dll
 
-          - ${{ if and(parameters.AgentPool.Cet, eq(matrix.BuildPlatform, 'x64'), eq(parameters.fakeBuild, false)) }}:
+          - ${{ if and(parameters.AgentPool.X64Cet, eq(matrix.BuildPlatform, 'x64'), eq(parameters.fakeBuild, false)) }}:
             - pwsh: |
                 $tool = @{}
                 if ('${{ matrix.BuildConfiguration }}' -eq 'Release') {
@@ -343,7 +352,7 @@ extends:
 
       # x64 build agents lack user-mode CET. When they have it, remove:
       # - the deferCetTests input of windows-build-new.yml and both V8JSI_CET_TESTS_DEFERRED env entries;
-      # - the AgentPool.Cet default and its gates;
+      # - the AgentPool.X64Cet default and its gates;
       # - cet-tests-* artifact outputs, staging/download steps, and the legacy cet-startup.tar step;
       # - all three Windows Server CET jobs (V8JsiCetServer_* and V8JsiCetServerSandbox_*);
       # - .ado/stage-cet-tests.ps1, .ado/run-cet-tests.ps1, shouldDeferCetTests and its import/branch;
@@ -353,14 +362,14 @@ extends:
       #   and this file's tooling-test node --test command;
       # - the Windows Server CET coverage sentence in AGENTS.md.
       - ${{ each matrix in parameters.BuildMatrix }}:
-        - ${{ if and(parameters.AgentPool.Cet, eq(matrix.BuildPlatform, 'x64'), eq(parameters.fakeBuild, false)) }}:
+        - ${{ if and(parameters.AgentPool.X64Cet, eq(matrix.BuildPlatform, 'x64'), eq(parameters.fakeBuild, false)) }}:
           - job: V8JsiCetServer_${{ matrix.Name }}
             displayName: Windows Server CET (${{ matrix.BuildConfiguration }})
             dependsOn:
             - V8JsiBuildNew_${{ matrix.Name }}
             - V8JsiBuildLegacy_${{ matrix.Name }}
             timeoutInMinutes: 60
-            pool: ${{ parameters.AgentPool.Cet }}
+            pool: ${{ parameters.AgentPool.X64Cet }}
             steps:
             - checkout: self
               fetchDepth: 1
@@ -427,13 +436,13 @@ extends:
           # x64/x86 keep the existing image, unchanged.
           ${{ if eq(sb.BuildPlatform, 'arm64') }}:
             pool:
-              name: ${{ parameters.AgentPool.Arm64Build }}
+              name: ${{ parameters.AgentPool.Arm64Heavy }}
               image: windows-2025-1espt-arm64
               os: windows
               hostArchitecture: arm64
           ${{ else }}:
             pool:
-              name: ${{ parameters.AgentPool.X64HeavyBuild }}
+              name: ${{ parameters.AgentPool.X64Heavy }}
               demands: ImageOverride -equals windows-2025-1espt
 
           variables:
@@ -445,7 +454,7 @@ extends:
             - output: pipelineArtifact
               artifactName: sandbox-binaries-${{ sb.Rid }}
               targetPath: $(Build.StagingDirectory)\sandbox
-            - ${{ if and(parameters.AgentPool.Cet, eq(sb.BuildPlatform, 'x64'), eq(parameters.fakeBuild, false)) }}:
+            - ${{ if and(parameters.AgentPool.X64Cet, eq(sb.BuildPlatform, 'x64'), eq(parameters.fakeBuild, false)) }}:
               - output: pipelineArtifact
                 artifactName: cet-tests-sandbox-${{ sb.Rid }}
                 targetPath: $(Build.StagingDirectory)/cet-tests
@@ -588,7 +597,7 @@ extends:
                     --platform ${{ sb.BuildPlatform }} --configuration release
               displayName: Run JSI + Node-API gtests against v8jsi2sb.dll
               workingDirectory: $(Build.SourcesDirectory)
-              ${{ if and(parameters.AgentPool.Cet, eq(sb.BuildPlatform, 'x64')) }}:
+              ${{ if and(parameters.AgentPool.X64Cet, eq(sb.BuildPlatform, 'x64')) }}:
                 env:
                   V8JSI_CET_TESTS_DEFERRED: '1'
 
@@ -633,7 +642,7 @@ extends:
               displayName: Sandbox suites (--all; trust-transition on x64 only)
               workingDirectory: $(Build.SourcesDirectory)
 
-            - ${{ if and(parameters.AgentPool.Cet, eq(sb.BuildPlatform, 'x64')) }}:
+            - ${{ if and(parameters.AgentPool.X64Cet, eq(sb.BuildPlatform, 'x64')) }}:
               - pwsh: |
                   ./.ado/stage-cet-tests.ps1 -RepoRoot "$(Build.SourcesDirectory)" `
                       -Destination "$(Agent.TempDirectory)/cet-tests" -Sandbox `
@@ -756,12 +765,12 @@ extends:
                   **\mkv8snapshot.exe
 
       - ${{ each sb in parameters.SandboxMatrix }}:
-        - ${{ if and(parameters.AgentPool.Cet, eq(sb.BuildPlatform, 'x64'), eq(parameters.fakeBuild, false)) }}:
+        - ${{ if and(parameters.AgentPool.X64Cet, eq(sb.BuildPlatform, 'x64'), eq(parameters.fakeBuild, false)) }}:
           - job: V8JsiCetServerSandbox_${{ sb.Name }}
             displayName: Windows Server CET (sandbox Release)
             dependsOn: V8JsiBuildSandbox_${{ sb.Name }}
             timeoutInMinutes: 60
-            pool: ${{ parameters.AgentPool.Cet }}
+            pool: ${{ parameters.AgentPool.X64Cet }}
             steps:
             - checkout: self
               fetchDepth: 1
@@ -816,15 +825,13 @@ extends:
               os: linux
               hostArchitecture: arm64
           - ${{ if parameters.AgentPool.MacOS }}:
-            # The osx-x64 smoke test runs on an Intel Mac to test without Rosetta.
+            # Both builds use Apple silicon, including the Rosetta 2 x64 build.
             - Rid: osx-x64
               Os: osx
               Platform: x64
-              SmokeImage: macos-15
             - Rid: osx-arm64
               Os: osx
               Platform: arm64
-              SmokeImage: macos-15-arm64
 
         # =====================================================================
         # Node.js-source NuGet aggregator: Microsoft.JavaScript.V8. Collects the
@@ -1003,7 +1010,7 @@ extends:
         - V8JsiCreateNugetLegacy
         - V8JsiBuildNew_Desktop_ARM64_Release
         pool:
-          name: ${{ parameters.AgentPool.Arm64 }}
+          name: ${{ coalesce(parameters.AgentPool.Arm64Light, parameters.AgentPool.Arm64Build) }}
           image: windows-2025-1espt-arm64
           os: windows
           hostArchitecture: arm64
@@ -1037,7 +1044,7 @@ extends:
             # consumer runs via WOW64).
             ${{ if eq(matrix.BuildPlatform, 'arm64') }}:
               pool:
-                name: ${{ parameters.AgentPool.Arm64 }}
+                name: ${{ coalesce(parameters.AgentPool.Arm64Light, parameters.AgentPool.Arm64Build) }}
                 image: windows-2025-1espt-arm64
                 os: windows
                 hostArchitecture: arm64

@@ -2,7 +2,7 @@
 // Licensed under the MIT license.
 
 import assert from "node:assert/strict";
-import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { globSync, readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -11,6 +11,51 @@ import { test } from "node:test";
 const read = (file: string) => readFileSync(new URL("../" + file, import.meta.url), "utf8").replaceAll("\r\n", "\n");
 const jobs = read(".ado/windows-jobs.yml");
 const job = (name: string) => jobs.split(`- job: ${name}\n`)[1]?.split(/\n\s*- job:/)[0] ?? "";
+
+test("only the CI pipeline names the AcesShared pool", () => {
+  const references = globSync(["**/*.yml", "**/*.yaml"], { cwd: new URL("../.ado/", import.meta.url) })
+    .filter(file => /\bAcesShared\b/.test(read(`.ado/${file}`)));
+  assert.deepEqual(references, ["windows-ci.yml"]);
+});
+
+test("pipeline pool maps and job references use the same host roles", () => {
+  const roles = ["X64Light", "X64Build", "X64Heavy", "Arm64Light", "Arm64Build", "Arm64Heavy", "X64Cet", "MacOS", "MacOSX64"];
+  const libnode = read(".ado/libnode-jobs.yml");
+  const defaultPool = /^([ ]*)- name: AgentPool\n\1  type: object\n\1  default:[ ]*$/m;
+  const suppliedPool = /^([ ]*)AgentPool:[ ]*$/m;
+  const maps = [
+    ["windows-jobs", jobs, defaultPool, roles.filter(role => role !== "Arm64Light")],
+    ["windows-ci", read(".ado/windows-ci.yml"), suppliedPool, roles.filter(role => role !== "MacOSX64")],
+    ["windows-pr-ms", read(".ado/windows-pr-ms.yml"), suppliedPool, roles.filter(role => role !== "MacOS" && role !== "MacOSX64")],
+  ] as const;
+  for (const [name, yaml, header, expected] of maps) {
+    const match = header.exec(yaml);
+    assert.ok(match, `${name}: missing AgentPool map`);
+    const indent = match[1].length + (header === defaultPool ? 4 : 2);
+    const lines = yaml.slice(match.index + match[0].length + 1).split("\n");
+    const keys = [];
+    for (const line of lines) {
+      if (!line.trim() || line.trimStart().startsWith("#")) continue;
+      if (line.length - line.trimStart().length < indent) break;
+      const key = line.match(new RegExp(`^ {${indent}}(\\w+):`));
+      if (key) keys.push(key[1]);
+    }
+    assert.deepEqual(keys.sort(), [...expected].sort(), `${name}: AgentPool map keys`);
+  }
+  assert.doesNotMatch(libnode, defaultPool, "LibNode receives its pool map from the caller");
+  for (const [name, yaml] of [...maps.map(([name, yaml]) => [name, yaml]), ["libnode-jobs", libnode]]) {
+    for (const [, role] of yaml.matchAll(/\bparameters\.AgentPool\.(\w+)/g)) {
+      assert.ok(roles.includes(role), `${name}: unknown AgentPool role ${role}`);
+    }
+  }
+  for (const [name, yaml] of [["Windows ARM64 acceptance", jobs], ["LibNode ARM64 smoke", libnode]]) {
+    const fallbacks = [...yaml.matchAll(/\bcoalesce\(\s*parameters\.AgentPool\.Arm64Light\s*,\s*([^)]*)\)/g)];
+    assert.ok(fallbacks.length > 0, `${name}: missing Arm64Light fallback`);
+    for (const [, fallback] of fallbacks) {
+      assert.equal(fallback.trim(), "parameters.AgentPool.Arm64Build", `${name}: Arm64Light must fall back to Arm64Build`);
+    }
+  }
+});
 
 test("legacy Guardian receives adjacent PDBs only after packaging", () => {
   const pack = job("V8JsiCreateNugetLegacy");

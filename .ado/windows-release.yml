@@ -39,8 +39,8 @@ extends:
   template: v1/Office.Official.PipelineTemplate.yml@CustomPipelineTemplates
   parameters:
     pool:
-      name: Azure-Pipelines-1ESPT-ExDShared
-      vmImage: windows-latest
+      name: ogx-d4ads-v5-oss-pool-trusted
+      image: windows-2025-1espt
       os: windows
 
     stages:
