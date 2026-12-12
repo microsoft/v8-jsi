@@ -38,3 +38,7 @@ extends:
       Arm64: ogx-e8pds-v7-oss-pool-untrusted
       Arm64Build: ogx-d16pds-v7-oss-pool-untrusted
       Arm64Light: ogx-e4pds-v7-oss-pool-untrusted
+      Cet:
+        name: ogx-d4ads-v5-oss-pool-untrusted
+        image: windows-2025-1espt
+        os: windows
