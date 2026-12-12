@@ -2,7 +2,7 @@
 // Licensed under the MIT license.
 
 import assert from "node:assert/strict";
-import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { globSync, readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -12,15 +12,21 @@ const read = (file: string) => readFileSync(new URL("../" + file, import.meta.ur
 const jobs = read(".ado/windows-jobs.yml");
 const job = (name: string) => jobs.split(`- job: ${name}\n`)[1]?.split(/\n\s*- job:/)[0] ?? "";
 
+test("only the CI pipeline names the AcesShared pool", () => {
+  const references = globSync(["**/*.yml", "**/*.yaml"], { cwd: new URL("../.ado/", import.meta.url) })
+    .filter(file => /\bAcesShared\b/.test(read(`.ado/${file}`)));
+  assert.deepEqual(references, ["windows-ci.yml"]);
+});
+
 test("pipeline pool maps and job references use the same host roles", () => {
-  const roles = ["X64Light", "X64Build", "X64Heavy", "Arm64Light", "Arm64Build", "Arm64Heavy", "X64Cet", "MacOS"];
+  const roles = ["X64Light", "X64Build", "X64Heavy", "Arm64Light", "Arm64Build", "Arm64Heavy", "X64Cet", "MacOS", "MacOSX64"];
   const libnode = read(".ado/libnode-jobs.yml");
   const defaultPool = /^([ ]*)- name: AgentPool\n\1  type: object\n\1  default:[ ]*$/m;
   const suppliedPool = /^([ ]*)AgentPool:[ ]*$/m;
   const maps = [
     ["windows-jobs", jobs, defaultPool, roles.filter(role => role !== "Arm64Light")],
-    ["windows-ci", read(".ado/windows-ci.yml"), suppliedPool, roles],
-    ["windows-pr-ms", read(".ado/windows-pr-ms.yml"), suppliedPool, roles.filter(role => role !== "MacOS")],
+    ["windows-ci", read(".ado/windows-ci.yml"), suppliedPool, roles.filter(role => role !== "MacOSX64")],
+    ["windows-pr-ms", read(".ado/windows-pr-ms.yml"), suppliedPool, roles.filter(role => role !== "MacOS" && role !== "MacOSX64")],
   ] as const;
   for (const [name, yaml, header, expected] of maps) {
     const match = header.exec(yaml);

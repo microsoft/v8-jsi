@@ -8,6 +8,7 @@ parameters:
     # Callers replace the whole pool object. Omit X64Cet or MacOS to skip the
     # dedicated hardware CET or macOS LibNode jobs, respectively.
     # ARM64 consumer jobs use Arm64Build when Arm64Light is omitted.
+    # The osx-x64 smoke job uses MacOSX64 if supplied, or MacOS with Rosetta 2.
   - name: AgentPool
     type: object
     default:
@@ -16,7 +17,14 @@ parameters:
       X64Heavy: fabric-internal-pool-large
       Arm64Build: windows-2025-1espt-arm64
       Arm64Heavy: windows-2025-1espt-arm64
-      MacOS: Azure Pipelines
+      MacOS:
+        name: Azure Pipelines
+        image: macos-15-arm64
+        os: macOS
+      MacOSX64:
+        name: Azure Pipelines
+        image: macos-15
+        os: macOS
       X64Cet:
         name: Azure-Pipelines-1ESPT-ExDShared
         vmImage: windows-2025
@@ -817,15 +825,13 @@ extends:
               os: linux
               hostArchitecture: arm64
           - ${{ if parameters.AgentPool.MacOS }}:
-            # The osx-x64 smoke test runs on an Intel Mac to test without Rosetta.
+            # Both builds use Apple silicon, including the Rosetta 2 x64 build.
             - Rid: osx-x64
               Os: osx
               Platform: x64
-              SmokeImage: macos-15
             - Rid: osx-arm64
               Os: osx
               Platform: arm64
-              SmokeImage: macos-15-arm64
 
         # =====================================================================
         # Node.js-source NuGet aggregator: Microsoft.JavaScript.V8. Collects the

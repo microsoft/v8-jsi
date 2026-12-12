@@ -13,10 +13,13 @@ roles use `<host architecture><tier>`; x86 cross-builds use x64 roles.
 | `Arm64Build` | ARM64 legacy and Node.js-source V8-JSI builds |
 | `Arm64Heavy` | Windows ARM64 sandbox builds; Windows and Linux ARM64 LibNode builds |
 | `X64Cet` | Dedicated Windows Server CET tests |
-| `MacOS` | macOS LibNode builds and smoke tests |
+| `MacOS` | Apple silicon pool for macOS LibNode builds and smoke tests |
+| `MacOSX64` | Native Intel pool for the `osx-x64` LibNode smoke test (optional) |
 
 `X64Cet` and `MacOS` are optional; their jobs are enabled only when the role is
-mapped. If `Arm64Light` is omitted, its jobs use `Arm64Build`.
+mapped. `MacOS` and `MacOSX64` are whole pool objects. When `MacOSX64` is
+omitted, the `osx-x64` smoke test uses `MacOS` under Rosetta 2.
+If `Arm64Light` is omitted, its jobs use `Arm64Build`.
 
 ## Pool mappings
 
@@ -29,7 +32,13 @@ mapped. If `Arm64Light` is omitted, its jobs use `Arm64Build`.
 | `Arm64Build` | `ogx-e8pds-v6-oss-pool-trusted` | `ogx-e8pds-v7-oss-pool-untrusted` | `windows-2025-1espt-arm64` |
 | `Arm64Heavy` | `ogx-d16pds-v6-oss-pool-trusted` | `ogx-d16pds-v7-oss-pool-untrusted` | `windows-2025-1espt-arm64` |
 | `X64Cet` | `ogx-d4ads-v5-oss-pool-trusted` | `ogx-d4ads-v5-oss-pool-untrusted` | `Azure-Pipelines-1ESPT-ExDShared` |
-| `MacOS` | `Azure Pipelines` | Not mapped | `Azure Pipelines` |
+| `MacOS` | `AcesShared` | Not mapped | Microsoft-hosted `macos-15-arm64` |
+| `MacOSX64` | Not mapped | Not mapped | Microsoft-hosted `macos-15` |
+
+Office CI selects the Apple silicon image with
+`demands: ImageOverride -equals ACES_VM_SharedPool_Tahoe` and runs the `osx-x64`
+smoke test under Rosetta 2. Office PR runs that smoke test on native Intel via
+`MacOSX64`. The ms PR pipeline runs no macOS jobs.
 
 [`windows-release.yml`](windows-release.yml) uses the Office CI `X64Light`
 pool, `ogx-d4ads-v5-oss-pool-trusted`.

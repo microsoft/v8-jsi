@@ -266,7 +266,8 @@ node scripts\libnode-build.ts --smoke out\libnode\packages
   for Windows binaries: `RustInstaller@1` installs it from the office
   `RustTools` feed ahead of the image's public Rust on PATH. Office PR builds
   from forks and all `ms/react-native-windows` PR builds use the image's public
-  Rust. Linux and macOS use public Rust (the build container and the hosted Macs).
+  Rust. Linux and macOS use public Rust, installed in the build container and
+  the agent's temporary directory, respectively.
 - `src/libnode_settings.gypi`, which `common.gypi` includes for shared builds,
   gives Windows the Hybrid CRT and v8jsi's hardening. On Linux it links
   libstdc++, libgcc, and libatomic into libnode.so and hides their symbols
@@ -298,12 +299,14 @@ node scripts\libnode-build.ts --smoke out\libnode\packages
   outside glibc's (`allowedLinuxLibraries`), a glibc symbol newer than 2.35,
   or an exported C++ runtime symbol, and on macOS anything outside
   `/usr/lib` and `/System/Library`. Review a new dependency before allowing it.
-- CI runs these steps in `.ado/libnode-jobs.yml`: one job per platform
-  (Windows arm64 and Linux arm64 on the ARM64 pool, both macOS builds on the
-  hosted `macos-15-arm64`), then pack, which makes the six per-RID packages and the
-  `Microsoft.JavaScript.LibNode` meta package, then a smoke job per platform
-  (osx-x64 on the hosted Intel `macos-15`). The `ms/react-native-windows` PR
-  pipeline omits macOS LibNode jobs and packs only the Windows and Linux RIDs.
+- CI runs these steps in `.ado/libnode-jobs.yml`: one build job per platform,
+  then pack, which makes the six per-RID packages and the
+  `Microsoft.JavaScript.LibNode` meta package, then one smoke job per platform.
+  CI uses the shared ACES macOS pool with the ARM64 Tahoe image and smoke-tests
+  osx-x64 under Rosetta 2. The Office PR pipeline keeps Microsoft-hosted
+  `macos-15-arm64` agents and runs the osx-x64 smoke test natively on `macos-15`.
+  The `ms/react-native-windows` PR pipeline omits macOS and packs only the
+  Windows and Linux RIDs.
   CI builds of main sign libnode.dll and the packages. Its key should be
   CP-231522, the key for third-party and open-source components (libnode.dll
   is Node.js); until the pipeline's ESRP client can use it,
