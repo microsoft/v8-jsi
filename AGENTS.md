@@ -264,10 +264,10 @@ node scripts\libnode-build.ts --smoke out\libnode\packages
   `x86_64-apple-darwin` target (`rustup target add x86_64-apple-darwin`).
 - CI's Windows jobs build with Microsoft Rust, which BinSkim's BA2030 requires
   for Windows binaries: `RustInstaller@1` installs it from the office
-  `RustTools` feed ahead of the image's public Rust on PATH. Office PR builds
-  from forks and all `ms/react-native-windows` PR builds use the image's public
-  Rust. Linux and macOS use public Rust, installed in the build container and
-  the agent's temporary directory, respectively.
+  `RustTools` feed ahead of the image's public Rust on PATH.
+  All `ms/react-native-windows` PR builds use the image's public Rust.
+  Linux and macOS use public Rust, installed in the build container and the
+  agent's temporary directory, respectively.
 - `src/libnode_settings.gypi`, which `common.gypi` includes for shared builds,
   gives Windows the Hybrid CRT and v8jsi's hardening. On Linux it links
   libstdc++, libgcc, and libatomic into libnode.so and hides their symbols
@@ -303,15 +303,14 @@ node scripts\libnode-build.ts --smoke out\libnode\packages
   then pack, which makes the six per-RID packages and the
   `Microsoft.JavaScript.LibNode` meta package, then one smoke job per platform.
   CI uses the shared ACES macOS pool with the ARM64 Tahoe image and smoke-tests
-  osx-x64 under Rosetta 2. The Office PR pipeline keeps Microsoft-hosted
-  `macos-15-arm64` agents and runs the osx-x64 smoke test natively on `macos-15`.
+  osx-x64 under Rosetta 2.
   The `ms/react-native-windows` PR pipeline omits macOS and packs only the
   Windows and Linux RIDs.
   CI builds of main sign libnode.dll and the packages. Its key should be
   CP-231522, the key for third-party and open-source components (libnode.dll
   is Node.js); until the pipeline's ESRP client can use it,
   `.ado/libnode-jobs.yml` passes CP-230012, v8jsi2.dll's key.
-- The release pipeline (`.ado/windows-release.yml`) pushes the packages to
+- The release pipeline (`.ado/release-pipeline.yml`) pushes the packages to
   ms/react-native-public and the libnode.dll symbols to the Symbol Server, and
   publishes the packages to nuget.org through ESRP Release, as hermes-windows
   does. It runs after every successful CI run of main, so each main commit

@@ -23,7 +23,7 @@ If `Arm64Light` is omitted, its jobs use `Arm64Build`.
 
 ## Pool mappings
 
-| Role | [Office CI](windows-ci.yml) (trusted) | [ms PR](windows-pr-ms.yml) (untrusted) | [Office PR](windows-pr.yml) (template defaults) |
+| Role | [Office CI](ci-pipeline.yml) (trusted) | [ms PR](pr-pipeline.yml) (untrusted) | [Template defaults](windows-jobs.yml) |
 | --- | --- | --- | --- |
 | `X64Light` | `ogx-d4ads-v5-oss-pool-trusted` | `ogx-d4ads-v5-oss-pool-untrusted` | `fabric-internal-pool-large` |
 | `X64Build` | `ogx-d16as-v4-oss-pool-trusted` | `ogx-d16as-v4-oss-pool-untrusted` | `fabric-internal-pool-large` |
@@ -37,10 +37,11 @@ If `Arm64Light` is omitted, its jobs use `Arm64Build`.
 
 Office CI selects the Apple silicon image with
 `demands: ImageOverride -equals ACES_VM_SharedPool_Tahoe` and runs the `osx-x64`
-smoke test under Rosetta 2. Office PR runs that smoke test on native Intel via
-`MacOSX64`. The ms PR pipeline runs no macOS jobs.
+smoke test under Rosetta 2. The ms PR pipeline runs no macOS jobs.
+No pipeline currently uses the template defaults, which map `MacOSX64` to
+native Intel for that smoke test.
 
-[`windows-release.yml`](windows-release.yml) uses the Office CI `X64Light`
+[`release-pipeline.yml`](release-pipeline.yml) uses the Office CI `X64Light`
 pool, `ogx-d4ads-v5-oss-pool-trusted`.
 
 See [VM images](image/README.md) for image details.

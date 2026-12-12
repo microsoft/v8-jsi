@@ -14,8 +14,19 @@ const job = (name: string) => jobs.split(`- job: ${name}\n`)[1]?.split(/\n\s*- j
 
 test("only the CI pipeline names the AcesShared pool", () => {
   const references = globSync(["**/*.yml", "**/*.yaml"], { cwd: new URL("../.ado/", import.meta.url) })
-    .filter(file => /\bAcesShared\b/.test(read(`.ado/${file}`)));
-  assert.deepEqual(references, ["windows-ci.yml"]);
+    .filter(file => /\bAcesShared\b/.test(read(`.ado/${file}`))).sort();
+  assert.deepEqual(references, ["ci-pipeline.yml", "windows-ci.yml"]);
+});
+
+test("old and new pipeline entry files are byte-identical", () => {
+  for (const [oldFile, newFile] of [
+    ["windows-pr-ms.yml", "pr-pipeline.yml"],
+    ["windows-ci.yml", "ci-pipeline.yml"],
+    ["windows-release.yml", "release-pipeline.yml"],
+  ]) {
+    const bytes = (file: string) => readFileSync(new URL(`../.ado/${file}`, import.meta.url));
+    assert.ok(bytes(oldFile).equals(bytes(newFile)), `Keep ${oldFile} and ${newFile} identical until ${oldFile} is removed`);
+  }
 });
 
 test("pipeline pool maps and job references use the same host roles", () => {
@@ -25,8 +36,8 @@ test("pipeline pool maps and job references use the same host roles", () => {
   const suppliedPool = /^([ ]*)AgentPool:[ ]*$/m;
   const maps = [
     ["windows-jobs", jobs, defaultPool, roles.filter(role => role !== "Arm64Light")],
-    ["windows-ci", read(".ado/windows-ci.yml"), suppliedPool, roles.filter(role => role !== "MacOSX64")],
-    ["windows-pr-ms", read(".ado/windows-pr-ms.yml"), suppliedPool, roles.filter(role => role !== "MacOS" && role !== "MacOSX64")],
+    ["ci-pipeline", read(".ado/ci-pipeline.yml"), suppliedPool, roles.filter(role => role !== "MacOSX64")],
+    ["pr-pipeline", read(".ado/pr-pipeline.yml"), suppliedPool, roles.filter(role => role !== "MacOS" && role !== "MacOSX64")],
   ] as const;
   for (const [name, yaml, header, expected] of maps) {
     const match = header.exec(yaml);
@@ -83,7 +94,7 @@ test("legacy Guardian receives adjacent PDBs only after packaging", () => {
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
-const release = read(".ado/windows-release.yml");
+const release = read(".ado/release-pipeline.yml");
 const releaseJob = (name: string) => release.split(`- job: ${name}\n`)[1]?.split(/\n\s*- job:/)[0] ?? "";
 const runPowerShell = (script: string, env = {}) => spawnSync("pwsh", ["-NoProfile", "-NonInteractive", "-Command", script],
   { encoding: "utf8", timeout: 30_000, env: { ...process.env, ...env } });
