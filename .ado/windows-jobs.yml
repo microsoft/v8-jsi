@@ -201,7 +201,7 @@ extends:
               image: windows-2025-1espt-arm64
               os: windows
               hostArchitecture: arm64
-          ${{ elseif eq(parameters.pipelineKind, 'msPR') }}:
+          ${{ else }}:
             pool:
               name: ${{ parameters.AgentPool.Large }}
               demands: ImageOverride -equals windows-2025-1espt
@@ -269,7 +269,7 @@ extends:
               image: windows-2025-1espt-arm64
               os: windows
               hostArchitecture: arm64
-          ${{ elseif eq(parameters.pipelineKind, 'msPR') }}:
+          ${{ else }}:
             pool:
               name: ${{ parameters.AgentPool.Large }}
               demands: ImageOverride -equals windows-2025-1espt

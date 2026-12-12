@@ -3,9 +3,8 @@
 # access token.
 #
 # Mirrors the pattern from microsoft/react-native-windows
-# (.ado/templates/publish-nuget-to-ado-feed.yml). The release agent runs on
-# Azure-Pipelines-1ESPT-ExDShared and is not allowed to enlist sources, so it
-# cannot rotate a stored PAT on the service connection. Instead, this template
+# (.ado/templates/publish-nuget-to-ado-feed.yml). Release agents cannot enlist
+# sources to run service-connection token rotation. Instead, this template
 # acquires a fresh access token from the managed identity at job time and
 # overrides the apitoken on the existing service connection for the duration
 # of the job. After that, 1ES.PublishNuGet@1 picks up the new token via the

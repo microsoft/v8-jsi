@@ -25,60 +25,48 @@ LibNode's build and package smoke tests; see [Linux images](#linux-images-and-li
 
 ## Pool ↔ image mapping (how pipelines select an image)
 
-The managed build pools contain Windows and Linux images, so jobs must select
-their image explicitly. The Windows examples show the Office pool names:
+Managed pools can serve multiple images. Jobs select the intended image with
+`image` or an `ImageOverride` demand.
+[`windows-jobs.yml`](../windows-jobs.yml) assigns jobs to pool roles:
 
-- **Windows x64 / x86** → pool **`fabric-internal-pool-large`**, image **`windows-2025-1espt`**,
-  selected with an explicit image demand:
-  ```yaml
-  pool:
-    name: fabric-internal-pool-large
-    demands: ImageOverride -equals windows-2025-1espt
-  ```
-  `fabric-internal-pool-large` hosts multiple images, so the image **must** be
-  named via `ImageOverride`. The Office Legacy and New builds inherit this from
-  the top-level pool in [`windows-jobs.yml`](../windows-jobs.yml); the ms builds
-  and all sandbox jobs state it explicitly in their non-ARM64 branches. The
-  LibNode `platforms` matrix in `windows-jobs.yml` declares the same demand.
+| Role | Jobs | Office CI pool |
+|------|------|----------------|
+| `Medium` | x64 setup, packaging, acceptance, smoke, and tagging | `ogx-d4ads-v5-oss-pool-trusted` |
+| `Large` | Windows x64/x86 legacy and Node.js-source V8-JSI builds; Windows x64 LibNode builds | `ogx-d16as-v4-oss-pool-trusted` |
+| `X64HeavyBuild` | Windows x64/x86 sandbox and Linux x64 LibNode builds | `ogx-d16ads-v6-oss-pool-trusted` |
+| `Arm64Build` | ARM64 sandbox and LibNode builds | `ogx-d16pds-v6-oss-pool-trusted` |
+| `Arm64` | ARM64 legacy and Node.js-source V8-JSI builds | `ogx-e8pds-v6-oss-pool-trusted` |
+| `Arm64Light` | ARM64 acceptance and LibNode smoke | `ogx-e4pds-v6-oss-pool-trusted` |
+| `Cet` | Dedicated Windows Server CET tests | `ogx-d4ads-v5-oss-pool-trusted` |
 
-- **Windows ARM64** → pool **`windows-2025-1espt-arm64`**, image **`windows-2025-1espt-arm64`**:
-  ```yaml
-  pool:
-    name: windows-2025-1espt-arm64
-    image: windows-2025-1espt-arm64
-    os: windows
-    hostArchitecture: arm64
-  ```
-  The pool also contains `azurelinux3-1espt-arm64`, so omitting `image` can select
-  the wrong operating system. ARM64 cells build *and run their tests* natively
-  on this pool. `hostArchitecture: arm64` is required: 1ES Pipeline
-  Templates default it to `amd64`, and the 1ES PT pre-job fails an `amd64` host on
-  an ARM VM SKU (`An amd64 architecture has been specified, but this is an arm64
-  pool`).
+Windows x64 jobs that inherit the shared template's `Medium` pool use
+`demands: ImageOverride -equals windows-2025-1espt`. Windows x64/x86 legacy
+and Node.js-source V8-JSI builds select `Large` explicitly. Those builds,
+the Windows x64/x86 sandbox builds, and Windows x64 LibNode build and smoke
+jobs use the same demand.
 
-The LibNode `platforms` matrix in [`windows-jobs.yml`](../windows-jobs.yml)
-supplies the following Linux build and smoke selections, both with `os: linux`:
+Linux and ARM64 jobs select their images with `image:` and `os:`. Linux x64
+uses `azurelinux3-1espt`; ARM64 uses `windows-2025-1espt-arm64` or
+`azurelinux3-1espt-arm64`.
 
-| Target | Office pool | `image` | `hostArchitecture` |
-|--------|-------------|---------|--------------------|
-| Linux x64 | `fabric-internal-pool-large` | `azurelinux3-1espt` | default (`amd64`) |
-| Linux ARM64 | `windows-2025-1espt-arm64` | `azurelinux3-1espt-arm64` | `arm64` |
+ARM64 pool objects require `hostArchitecture: arm64`. 1ES Pipeline Templates
+default the host architecture to `amd64`; the 1ES PT pre-job then fails with
+`An amd64 architecture has been specified, but this is an arm64 pool`.
 
-[`windows-jobs.yml`](../windows-jobs.yml) sets the Office `AgentPool` defaults.
-[`windows-pr-ms.yml`](../windows-pr-ms.yml) keeps the same image selectors except for `Cet` and
-uses `Medium` for x64 non-build jobs, `Large` for Windows x64/x86 V8-JSI
-legacy and Node.js-source builds and Windows x64 LibNode, and `X64HeavyBuild`
-for Linux x64 LibNode and Windows x64/x86 Sandbox builds. ARM64 LibNode and
-Sandbox builds use `Arm64Build`; ARM64 legacy and Node.js-source builds use
-`Arm64`; ARM64 acceptance and LibNode smoke jobs use `Arm64Light`, falling back
-to `Arm64` when a pipeline omits `Arm64Light`. The ms PR entry runs the dedicated
-hardware CET jobs on `Cet` with the `windows-2025-1espt` image; the Office default
-uses the hosted `windows-2025` image. The ms PR entry omits `MacOS`, so it does not
-run macOS LibNode jobs.
+[`windows-ci.yml`](../windows-ci.yml) selects the trusted pools above. Its
+`Cet` role uses the same pool as `Medium`, with `image: windows-2025-1espt`.
+[`windows-pr.yml`](../windows-pr.yml) uses the shared template defaults:
+`fabric-internal-pool-large` for managed x64 jobs and `windows-2025-1espt-arm64`
+for ARM64 jobs, with `Arm64Light` falling back to `Arm64`. Its dedicated CET
+jobs use hosted `windows-2025`. Office CI and PR use hosted macOS for LibNode.
+[`windows-pr-ms.yml`](../windows-pr-ms.yml) selects the untrusted pools,
+with `Cet` using `ogx-d4ads-v5-oss-pool-untrusted` and
+`image: windows-2025-1espt` for dedicated CET jobs. It omits `MacOS`, so it does
+not run macOS LibNode jobs.
 
-> The `windows-release.yml` pipeline runs its publish/download jobs on the hosted
-> `Azure-Pipelines-1ESPT-ExDShared` pool (it does not build v8-jsi), so it does not
-> use `fabric-internal-pool-large` and needs no `ImageOverride`.
+[`windows-release.yml`](../windows-release.yml) uses the trusted `Medium` pool
+with `image: windows-2025-1espt` for release orchestration and publishing. It
+does not build v8-jsi.
 
 ## How the images are built and refreshed
 
