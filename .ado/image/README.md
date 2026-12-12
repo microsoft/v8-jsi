@@ -27,21 +27,25 @@ LibNode's build and package smoke tests; see [Linux images](#linux-images-and-li
 
 Managed pools can serve multiple images. Jobs select the intended image with
 `image` or an `ImageOverride` demand.
-[`windows-jobs.yml`](../windows-jobs.yml) assigns jobs to pool roles:
+[`windows-jobs.yml`](../windows-jobs.yml) and [`libnode-jobs.yml`](../libnode-jobs.yml)
+assign jobs to pool roles. CI and PR use the same role names with separate
+pool mappings. The Light, Build, and Heavy roles name the agent's host
+architecture, not the build target: x86 cross-builds use x64 roles.
 
 | Role | Jobs | Office CI pool |
 |------|------|----------------|
-| `Medium` | x64 setup, packaging, acceptance, smoke, and tagging | `ogx-d4ads-v5-oss-pool-trusted` |
-| `Large` | Windows x64/x86 legacy and Node.js-source V8-JSI builds; Windows x64 LibNode builds | `ogx-d16as-v4-oss-pool-trusted` |
-| `X64HeavyBuild` | Windows x64/x86 sandbox and Linux x64 LibNode builds | `ogx-d16ads-v6-oss-pool-trusted` |
-| `Arm64Build` | ARM64 sandbox and LibNode builds | `ogx-d16pds-v6-oss-pool-trusted` |
-| `Arm64` | ARM64 legacy and Node.js-source V8-JSI builds | `ogx-e8pds-v6-oss-pool-trusted` |
+| `X64Light` | x64 setup, packaging, acceptance, smoke, and tagging | `ogx-d4ads-v5-oss-pool-trusted` |
+| `X64Build` | Windows x64/x86 legacy and Node.js-source V8-JSI builds; Windows x64 LibNode builds | `ogx-d16as-v4-oss-pool-trusted` |
+| `X64Heavy` | Windows x64/x86 sandbox and Linux x64 LibNode builds | `ogx-d16ads-v6-oss-pool-trusted` |
 | `Arm64Light` | ARM64 acceptance and LibNode smoke | `ogx-e4pds-v6-oss-pool-trusted` |
-| `Cet` | Dedicated Windows Server CET tests | `ogx-d4ads-v5-oss-pool-trusted` |
+| `Arm64Build` | ARM64 legacy and Node.js-source V8-JSI builds | `ogx-e8pds-v6-oss-pool-trusted` |
+| `Arm64Heavy` | ARM64 sandbox and LibNode builds | `ogx-d16pds-v6-oss-pool-trusted` |
+| `X64Cet` | Dedicated Windows Server CET tests | `ogx-d4ads-v5-oss-pool-trusted` |
+| `MacOS` | macOS LibNode builds and smoke tests | `Azure Pipelines` |
 
-Windows x64 jobs that inherit the shared template's `Medium` pool use
+Windows x64 jobs that inherit the shared template's `X64Light` pool use
 `demands: ImageOverride -equals windows-2025-1espt`. Windows x64/x86 legacy
-and Node.js-source V8-JSI builds select `Large` explicitly. Those builds,
+and Node.js-source V8-JSI builds select `X64Build` explicitly. Those builds,
 the Windows x64/x86 sandbox builds, and Windows x64 LibNode build and smoke
 jobs use the same demand.
 
@@ -54,17 +58,18 @@ default the host architecture to `amd64`; the 1ES PT pre-job then fails with
 `An amd64 architecture has been specified, but this is an arm64 pool`.
 
 [`windows-ci.yml`](../windows-ci.yml) selects the trusted pools above. Its
-`Cet` role uses the same pool as `Medium`, with `image: windows-2025-1espt`.
+`X64Cet` role enables dedicated CET jobs and uses the same pool as `X64Light`,
+with `image: windows-2025-1espt`.
 [`windows-pr.yml`](../windows-pr.yml) uses the shared template defaults:
 `fabric-internal-pool-large` for managed x64 jobs and `windows-2025-1espt-arm64`
-for ARM64 jobs, with `Arm64Light` falling back to `Arm64`. Its dedicated CET
+for ARM64 jobs, with `Arm64Light` falling back to `Arm64Build`. Its dedicated CET
 jobs use hosted `windows-2025`. Office CI and PR use hosted macOS for LibNode.
 [`windows-pr-ms.yml`](../windows-pr-ms.yml) selects the untrusted pools,
-with `Cet` using `ogx-d4ads-v5-oss-pool-untrusted` and
+with `X64Cet` using `ogx-d4ads-v5-oss-pool-untrusted` and
 `image: windows-2025-1espt` for dedicated CET jobs. It omits `MacOS`, so it does
 not run macOS LibNode jobs.
 
-[`windows-release.yml`](../windows-release.yml) uses the trusted `Medium` pool
+[`windows-release.yml`](../windows-release.yml) uses the pool behind CI's `X64Light` role
 with `image: windows-2025-1espt` for release orchestration and publishing. It
 does not build v8-jsi.
 

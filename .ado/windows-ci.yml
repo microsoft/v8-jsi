@@ -45,14 +45,14 @@ extends:
   parameters:
     pipelineKind: officeCI
     AgentPool:
-      Medium: ogx-d4ads-v5-oss-pool-trusted
-      Large: ogx-d16as-v4-oss-pool-trusted
-      X64HeavyBuild: ogx-d16ads-v6-oss-pool-trusted
-      Arm64: ogx-e8pds-v6-oss-pool-trusted
-      Arm64Build: ogx-d16pds-v6-oss-pool-trusted
+      X64Light: ogx-d4ads-v5-oss-pool-trusted
+      X64Build: ogx-d16as-v4-oss-pool-trusted
+      X64Heavy: ogx-d16ads-v6-oss-pool-trusted
+      Arm64Build: ogx-e8pds-v6-oss-pool-trusted
+      Arm64Heavy: ogx-d16pds-v6-oss-pool-trusted
       Arm64Light: ogx-e4pds-v6-oss-pool-trusted
       MacOS: Azure Pipelines
-      Cet:
+      X64Cet:
         name: ogx-d4ads-v5-oss-pool-trusted
         image: windows-2025-1espt
         os: windows

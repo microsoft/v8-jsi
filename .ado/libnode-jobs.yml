@@ -38,11 +38,11 @@ jobs:
     ${{ else }}:
       pool:
         ${{ if eq(p.Rid, 'linux-x64') }}:
-          name: ${{ parameters.AgentPool.X64HeavyBuild }}
+          name: ${{ parameters.AgentPool.X64Heavy }}
         ${{ elseif eq(p.Platform, 'arm64') }}:
-          name: ${{ parameters.AgentPool.Arm64Build }}
+          name: ${{ parameters.AgentPool.Arm64Heavy }}
         ${{ else }}:
-          name: ${{ parameters.AgentPool.Large }}
+          name: ${{ parameters.AgentPool.X64Build }}
         ${{ insert }}: ${{ p.Pool }}
 
     timeoutInMinutes: 300
@@ -274,7 +274,7 @@ jobs:
         os: macOS
     ${{ else }}:
       pool:
-        name: ${{ iif(eq(p.Platform, 'arm64'), coalesce(parameters.AgentPool.Arm64Light, parameters.AgentPool.Arm64), parameters.AgentPool.Medium) }}
+        name: ${{ iif(eq(p.Platform, 'arm64'), coalesce(parameters.AgentPool.Arm64Light, parameters.AgentPool.Arm64Build), parameters.AgentPool.X64Light) }}
         ${{ insert }}: ${{ p.Pool }}
 
     ${{ if ne(p.Os, 'win') }}:
