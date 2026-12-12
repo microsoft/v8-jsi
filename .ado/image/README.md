@@ -271,7 +271,7 @@ The vendored Node.js crates require Rust 1.86 or later (`rust-version` in
 `deps/nodejs/deps/crates/Cargo.toml`); `stable` follows the weekly rebuilds.
 
 Windows LibNode jobs in the Office CI pipeline use
-[`libnode-jobs.yml`](../libnode-jobs.yml) to install Microsoft's production
+[`jobs/libnode.yml`](../jobs/libnode.yml) to install Microsoft's production
 Rust SDK with `RustInstaller@1`, using the
 `ms-prod-1.99` channel. Its tools precede the image's public Rust on the job's
 `PATH`; a subsequent check fails unless `rustc -vV` includes `codegen-utc-hash`.

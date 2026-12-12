@@ -1,7 +1,7 @@
 # Agent pools
 
-[`windows-jobs.yml`](windows-jobs.yml) defines the `AgentPool` roles and passes
-them to [`libnode-jobs.yml`](libnode-jobs.yml). The Light, Build, and Heavy
+[`build-template.yml`](build-template.yml) defines the `AgentPool` roles and passes
+them to [`jobs/libnode.yml`](jobs/libnode.yml). The Light, Build, and Heavy
 roles use `<host architecture><tier>`; x86 cross-builds use x64 roles.
 
 | Role | Jobs |
@@ -23,7 +23,7 @@ If `Arm64Light` is omitted, its jobs use `Arm64Build`.
 
 ## Pool mappings
 
-| Role | [Office CI](ci-pipeline.yml) (trusted) | [ms PR](pr-pipeline.yml) (untrusted) | [Template defaults](windows-jobs.yml) |
+| Role | [Office CI](ci-pipeline.yml) (trusted) | [ms PR](pr-pipeline.yml) (untrusted) | [Template defaults](build-template.yml) |
 | --- | --- | --- | --- |
 | `X64Light` | `ogx-d4ads-v5-oss-pool-trusted` | `ogx-d4ads-v5-oss-pool-untrusted` | `fabric-internal-pool-large` |
 | `X64Build` | `ogx-d16as-v4-oss-pool-trusted` | `ogx-d16as-v4-oss-pool-untrusted` | `fabric-internal-pool-large` |

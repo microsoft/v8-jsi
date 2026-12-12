@@ -20,7 +20,7 @@ pr: none
 
 # Monthly keep-alive run so ADO does not disable the pipeline for inactivity.
 # It is not used for real releases and its time is not significant. A successful
-# run still triggers windows-release.yml, which skips versions already published.
+# run still triggers release-pipeline.yml, which skips versions already published.
 schedules:
 - cron: '0 9 1 * *'
   displayName: Monthly keep-alive
@@ -41,7 +41,7 @@ resources:
     ref: refs/tags/release
 
 extends:
-  template: windows-jobs.yml@self
+  template: build-template.yml@self
   parameters:
     pipelineKind: officeCI
     AgentPool:

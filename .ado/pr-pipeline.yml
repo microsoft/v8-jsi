@@ -28,7 +28,7 @@ resources:
     ref: refs/tags/release
 
 extends:
-  template: windows-jobs.yml@self
+  template: build-template.yml@self
   parameters:
     pipelineKind: msPR
     AgentPool:

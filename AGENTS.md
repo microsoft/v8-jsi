@@ -218,7 +218,7 @@ generated notices:
   to the dependency packages' notices for the two meta packages.
 
 `node scripts/gen-notice.ts --check` rejects stale or invalid notices in the
-x64 sandbox job's tooling gate (`.ado/windows-jobs.yml`). The existing Source
+x64 sandbox job's tooling gate (`.ado/build-template.yml`). The existing Source
 Link checks audit each shipped Windows PDB's third-party source membership
 against the manifest: `build.ts --test`, `sbox-build.ts --check`,
 `libnode-build.ts --check`, and legacy staging. Run a local audit with
@@ -299,7 +299,7 @@ node scripts\libnode-build.ts --smoke out\libnode\packages
   outside glibc's (`allowedLinuxLibraries`), a glibc symbol newer than 2.35,
   or an exported C++ runtime symbol, and on macOS anything outside
   `/usr/lib` and `/System/Library`. Review a new dependency before allowing it.
-- CI runs these steps in `.ado/libnode-jobs.yml`: one build job per platform,
+- CI runs these steps in `.ado/jobs/libnode.yml`: one build job per platform,
   then pack, which makes the six per-RID packages and the
   `Microsoft.JavaScript.LibNode` meta package, then one smoke job per platform.
   CI uses the shared ACES macOS pool with the ARM64 Tahoe image and smoke-tests
@@ -309,7 +309,7 @@ node scripts\libnode-build.ts --smoke out\libnode\packages
   CI builds of main sign libnode.dll and the packages. Its key should be
   CP-231522, the key for third-party and open-source components (libnode.dll
   is Node.js); until the pipeline's ESRP client can use it,
-  `.ado/libnode-jobs.yml` passes CP-230012, v8jsi2.dll's key.
+  `.ado/jobs/libnode.yml` passes CP-230012, v8jsi2.dll's key.
 - The release pipeline (`.ado/release-pipeline.yml`) pushes the packages to
   ms/react-native-public and the libnode.dll symbols to the Symbol Server, and
   publishes the packages to nuget.org through ESRP Release, as hermes-windows

@@ -9,8 +9,22 @@ import { spawnSync } from "node:child_process";
 import { test } from "node:test";
 
 const read = (file: string) => readFileSync(new URL("../" + file, import.meta.url), "utf8").replaceAll("\r\n", "\n");
-const jobs = read(".ado/windows-jobs.yml");
+const jobs = read(".ado/build-template.yml");
 const job = (name: string) => jobs.split(`- job: ${name}\n`)[1]?.split(/\n\s*- job:/)[0] ?? "";
+const pipelineCopies = [
+  ["windows-pr-ms.yml", "pr-pipeline.yml"],
+  ["windows-ci.yml", "ci-pipeline.yml"],
+  ["windows-release.yml", "release-pipeline.yml"],
+  ["windows-jobs.yml", "build-template.yml"],
+  ["libnode-jobs.yml", "jobs/libnode.yml"],
+  ["windows-build-new.yml", "templates/build-v8jsi.yml"],
+  ["windows-build-legacy.yml", "templates/build-v8jsi-legacy.yml"],
+  ["windows-acceptance-legacy.yml", "templates/test-legacy-acceptance.yml"],
+  ["overlay-version-config.yml", "templates/overlay-version-config.yml"],
+  ["ensure-node10-shim.yml", "templates/ensure-node10-shim.yml"],
+  ["run-cet-tests.ps1", "scripts/run-cet-tests.ps1"],
+  ["stage-cet-tests.ps1", "scripts/stage-cet-tests.ps1"],
+];
 
 test("only the CI pipeline names the AcesShared pool", () => {
   const references = globSync(["**/*.yml", "**/*.yaml"], { cwd: new URL("../.ado/", import.meta.url) })
@@ -18,24 +32,49 @@ test("only the CI pipeline names the AcesShared pool", () => {
   assert.deepEqual(references, ["ci-pipeline.yml", "windows-ci.yml"]);
 });
 
-test("old and new pipeline entry files are byte-identical", () => {
-  for (const [oldFile, newFile] of [
-    ["windows-pr-ms.yml", "pr-pipeline.yml"],
-    ["windows-ci.yml", "ci-pipeline.yml"],
-    ["windows-release.yml", "release-pipeline.yml"],
-  ]) {
-    const bytes = (file: string) => readFileSync(new URL(`../.ado/${file}`, import.meta.url));
-    assert.ok(bytes(oldFile).equals(bytes(newFile)), `Keep ${oldFile} and ${newFile} identical until ${oldFile} is removed`);
+test("pipeline copies differ only in file references and do not mention old paths", () => {
+  const oldPaths = new Set(pipelineCopies.map(([oldFile]) => oldFile));
+  const oldByNew = new Map(pipelineCopies.map(([oldFile, newFile]) => [newFile, oldFile]));
+  const fileReference = /(?<![\w./-])((?:\.?\/)?\.ado\/)?([\w./-]+\.(?:yml|ps1))(?![\w./-])/g;
+  for (const [oldFile, newFile] of pipelineCopies) {
+    const normalized = read(`.ado/${newFile}`).replace(fileReference, (reference, prefix: string | undefined, file: string) => {
+      assert.ok(!oldPaths.has(file), `${newFile} still mentions ${reference}; use the new path`);
+      return oldByNew.has(file) ? `${prefix ?? ""}${oldByNew.get(file)}` : reference;
+    });
+    assert.equal(normalized, read(`.ado/${oldFile}`), `Keep ${oldFile} and ${newFile} equivalent until ${oldFile} is removed`);
+  }
+});
+
+test("PR and CI reach only new or shared template and script paths", () => {
+  const allowed = new Set(pipelineCopies.map(([, file]) => `.ado/${file}`));
+  allowed.add(".ado/templates/esrp-codesign-binaries.yml");
+  allowed.add(".ado/templates/esrp-codesign-nuget.yml");
+  const pending = [".ado/pr-pipeline.yml", ".ado/ci-pipeline.yml"];
+  const visited = new Set<string>();
+  while (pending.length) {
+    const file = pending.pop()!;
+    if (visited.has(file)) continue;
+    visited.add(file);
+    const text = read(file);
+    const templates = [...text.matchAll(/^[ \t]*(?:-[ \t]+)?template:[ \t]+['"]?([^\s'"]+)/gm)]
+      .map(([, reference]) => reference.split("@"))
+      .filter(([, repository]) => !repository || repository === "self")
+      .map(([target]) => target.startsWith("/") ? target.slice(1) : path.posix.join(path.posix.dirname(file), target));
+    const scripts = [...text.matchAll(/^[ \t]*\.\/(\.ado\/[\w./-]+\.ps1)\b/gm)].map(([, target]) => target);
+    for (const target of [...templates, ...scripts]) {
+      assert.ok(allowed.has(target), `${file} references ${target}, which is not in the new pipeline graph`);
+      pending.push(target);
+    }
   }
 });
 
 test("pipeline pool maps and job references use the same host roles", () => {
   const roles = ["X64Light", "X64Build", "X64Heavy", "Arm64Light", "Arm64Build", "Arm64Heavy", "X64Cet", "MacOS", "MacOSX64"];
-  const libnode = read(".ado/libnode-jobs.yml");
+  const libnode = read(".ado/jobs/libnode.yml");
   const defaultPool = /^([ ]*)- name: AgentPool\n\1  type: object\n\1  default:[ ]*$/m;
   const suppliedPool = /^([ ]*)AgentPool:[ ]*$/m;
   const maps = [
-    ["windows-jobs", jobs, defaultPool, roles.filter(role => role !== "Arm64Light")],
+    ["build-template", jobs, defaultPool, roles.filter(role => role !== "Arm64Light")],
     ["ci-pipeline", read(".ado/ci-pipeline.yml"), suppliedPool, roles.filter(role => role !== "MacOSX64")],
     ["pr-pipeline", read(".ado/pr-pipeline.yml"), suppliedPool, roles.filter(role => role !== "MacOS" && role !== "MacOSX64")],
   ] as const;
@@ -54,7 +93,7 @@ test("pipeline pool maps and job references use the same host roles", () => {
     assert.deepEqual(keys.sort(), [...expected].sort(), `${name}: AgentPool map keys`);
   }
   assert.doesNotMatch(libnode, defaultPool, "LibNode receives its pool map from the caller");
-  for (const [name, yaml] of [...maps.map(([name, yaml]) => [name, yaml]), ["libnode-jobs", libnode]]) {
+  for (const [name, yaml] of [...maps.map(([name, yaml]) => [name, yaml]), ["jobs/libnode", libnode]]) {
     for (const [, role] of yaml.matchAll(/\bparameters\.AgentPool\.(\w+)/g)) {
       assert.ok(roles.includes(role), `${name}: unknown AgentPool role ${role}`);
     }
