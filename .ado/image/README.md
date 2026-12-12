@@ -23,55 +23,17 @@ identical as possible; they differ only where the architecture forces it (see
 The Linux images provide Docker and prebuilt Ubuntu 22.04 containers for
 LibNode's build and package smoke tests; see [Linux images](#linux-images-and-libnode-containers).
 
-## Pool ↔ image mapping (how pipelines select an image)
+## Selecting an image
 
-Managed pools can serve multiple images. Jobs select the intended image with
-`image` or an `ImageOverride` demand.
-[`windows-jobs.yml`](../windows-jobs.yml) and [`libnode-jobs.yml`](../libnode-jobs.yml)
-assign jobs to pool roles. CI and PR use the same role names with separate
-pool mappings. The Light, Build, and Heavy roles name the agent's host
-architecture, not the build target: x86 cross-builds use x64 roles.
+Set `image:` to the built image name in the table above and `os:` to `windows`
+or `linux`. Windows x64 jobs can also select the image with
+`demands: ImageOverride -equals windows-2025-1espt`.
 
-| Role | Jobs | Office CI pool |
-|------|------|----------------|
-| `X64Light` | x64 setup, packaging, acceptance, smoke, and tagging | `ogx-d4ads-v5-oss-pool-trusted` |
-| `X64Build` | Windows x64/x86 legacy and Node.js-source V8-JSI builds; Windows x64 LibNode builds | `ogx-d16as-v4-oss-pool-trusted` |
-| `X64Heavy` | Windows x64/x86 sandbox and Linux x64 LibNode builds | `ogx-d16ads-v6-oss-pool-trusted` |
-| `Arm64Light` | ARM64 acceptance and LibNode smoke | `ogx-e4pds-v6-oss-pool-trusted` |
-| `Arm64Build` | ARM64 legacy and Node.js-source V8-JSI builds | `ogx-e8pds-v6-oss-pool-trusted` |
-| `Arm64Heavy` | ARM64 sandbox and LibNode builds | `ogx-d16pds-v6-oss-pool-trusted` |
-| `X64Cet` | Dedicated Windows Server CET tests | `ogx-d4ads-v5-oss-pool-trusted` |
-| `MacOS` | macOS LibNode builds and smoke tests | `Azure Pipelines` |
-
-Windows x64 jobs that inherit the shared template's `X64Light` pool use
-`demands: ImageOverride -equals windows-2025-1espt`. Windows x64/x86 legacy
-and Node.js-source V8-JSI builds select `X64Build` explicitly. Those builds,
-the Windows x64/x86 sandbox builds, and Windows x64 LibNode build and smoke
-jobs use the same demand.
-
-Linux and ARM64 jobs select their images with `image:` and `os:`. Linux x64
-uses `azurelinux3-1espt`; ARM64 uses `windows-2025-1espt-arm64` or
-`azurelinux3-1espt-arm64`.
-
-ARM64 pool objects require `hostArchitecture: arm64`. 1ES Pipeline Templates
-default the host architecture to `amd64`; the 1ES PT pre-job then fails with
+For ARM64 images, also set `hostArchitecture: arm64`. 1ES Pipeline Templates
+default to `amd64`; without the override, the pre-job fails with
 `An amd64 architecture has been specified, but this is an arm64 pool`.
 
-[`windows-ci.yml`](../windows-ci.yml) selects the trusted pools above. Its
-`X64Cet` role enables dedicated CET jobs and uses the same pool as `X64Light`,
-with `image: windows-2025-1espt`.
-[`windows-pr.yml`](../windows-pr.yml) uses the shared template defaults:
-`fabric-internal-pool-large` for managed x64 jobs and `windows-2025-1espt-arm64`
-for ARM64 jobs, with `Arm64Light` falling back to `Arm64Build`. Its dedicated CET
-jobs use hosted `windows-2025`. Office CI and PR use hosted macOS for LibNode.
-[`windows-pr-ms.yml`](../windows-pr-ms.yml) selects the untrusted pools,
-with `X64Cet` using `ogx-d4ads-v5-oss-pool-untrusted` and
-`image: windows-2025-1espt` for dedicated CET jobs. It omits `MacOS`, so it does
-not run macOS LibNode jobs.
-
-[`windows-release.yml`](../windows-release.yml) uses the pool behind CI's `X64Light` role
-with `image: windows-2025-1espt` for release orchestration and publishing. It
-does not build v8-jsi.
+See [Agent pools](../README.md) for pool roles and mappings.
 
 ## How the images are built and refreshed
 
@@ -469,9 +431,8 @@ both Linux VM images.
    node scripts\linux-image-recipe.ts
    ```
 2. Trigger a managed-image rebuild for the affected image(s).
-3. Once the new image is published, the pools serve it automatically — pipelines
-   need no change (they select by pool + `ImageOverride` or `image`, not by
-   image version).
+3. Once the new image is published, pipelines use it automatically. They select
+   it by name with `ImageOverride` or `image`, not by version.
 
 When changing anything that a build step depends on at runtime (a tool version, a
 new SDK, an environment variable), rebuild the image **before** relying on it in
