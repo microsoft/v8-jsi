@@ -7,6 +7,7 @@ parameters:
     - msPR
     # Callers replace the whole pool object. Omit Cet or MacOS to skip the
     # dedicated hardware CET or macOS LibNode jobs, respectively.
+    # ARM64 consumer jobs use Arm64 when Arm64Light is omitted.
   - name: AgentPool
     type: object
     default:
@@ -1003,7 +1004,7 @@ extends:
         - V8JsiCreateNugetLegacy
         - V8JsiBuildNew_Desktop_ARM64_Release
         pool:
-          name: ${{ parameters.AgentPool.Arm64 }}
+          name: ${{ coalesce(parameters.AgentPool.Arm64Light, parameters.AgentPool.Arm64) }}
           image: windows-2025-1espt-arm64
           os: windows
           hostArchitecture: arm64
@@ -1037,7 +1038,7 @@ extends:
             # consumer runs via WOW64).
             ${{ if eq(matrix.BuildPlatform, 'arm64') }}:
               pool:
-                name: ${{ parameters.AgentPool.Arm64 }}
+                name: ${{ coalesce(parameters.AgentPool.Arm64Light, parameters.AgentPool.Arm64) }}
                 image: windows-2025-1espt-arm64
                 os: windows
                 hostArchitecture: arm64

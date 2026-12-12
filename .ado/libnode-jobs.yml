@@ -274,7 +274,7 @@ jobs:
         os: macOS
     ${{ else }}:
       pool:
-        name: ${{ iif(eq(p.Platform, 'arm64'), parameters.AgentPool.Arm64, parameters.AgentPool.Medium) }}
+        name: ${{ iif(eq(p.Platform, 'arm64'), coalesce(parameters.AgentPool.Arm64Light, parameters.AgentPool.Arm64), parameters.AgentPool.Medium) }}
         ${{ insert }}: ${{ p.Pool }}
 
     ${{ if ne(p.Os, 'win') }}:

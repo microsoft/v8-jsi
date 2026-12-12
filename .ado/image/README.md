@@ -69,9 +69,10 @@ supplies the following Linux build and smoke selections, both with `os: linux`:
 uses `Medium` for x64 non-build jobs, `Large` for Windows x64/x86 V8-JSI
 legacy and Node.js-source builds and Windows x64 LibNode, and `X64HeavyBuild`
 for Linux x64 LibNode and Windows x64/x86 Sandbox builds. ARM64 LibNode and
-Sandbox builds use `Arm64Build`; other native ARM64 jobs, including legacy and
-Node.js-source builds, use `Arm64`. The ms PR entry omits the `Cet` and `MacOS`
-pools, so it does not run dedicated hardware CET or macOS LibNode jobs.
+Sandbox builds use `Arm64Build`; ARM64 legacy and Node.js-source builds use
+`Arm64`; ARM64 acceptance and LibNode smoke jobs use `Arm64Light`, falling back
+to `Arm64` when a pipeline omits `Arm64Light`. The ms PR entry omits the `Cet`
+and `MacOS` pools, so it does not run dedicated hardware CET or macOS LibNode jobs.
 
 > The `windows-release.yml` pipeline runs its publish/download jobs on the hosted
 > `Azure-Pipelines-1ESPT-ExDShared` pool (it does not build v8-jsi), so it does not
