@@ -57,7 +57,7 @@ Covers `main`, `release/...`, and the earlier `*-stable` branches:
 - changes arrive through a pull request with one approval, code-owner review, and approval of
   the last push, and merge only by squash, which keeps history linear;
 - the `microsoft.v8-jsi.pr` check must pass, and Copilot reviews each push to a pull request.
-  The check comes from the PR validation pipeline, `.ado/windows-pr.yml`, which runs for pull
+  The check comes from the PR validation pipeline, `.ado/pr-pipeline.yml`, which runs for pull
   requests into `main` and `release/...`.
 
 The status check isn't required when a branch is created, so an admin can create a release

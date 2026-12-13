@@ -10,7 +10,7 @@ import { test } from "node:test";
 import { repoRoot, shouldDeferCetTests } from "./build-common.ts";
 
 const quote = (s: string) => "'" + s.replaceAll("'", "''") + "'";
-const helper = `. ${quote(path.join(repoRoot, ".ado/run-cet-tests.ps1"))} -RepoRoot . -Archive unused; `;
+const helper = `. ${quote(path.join(repoRoot, ".ado/scripts/run-cet-tests.ps1"))} -RepoRoot . -Archive unused; `;
 const powershell = (s: string) => spawnSync("pwsh", ["-NoProfile", "-NonInteractive", "-Command",
   "$ErrorActionPreference = 'Stop'; $PSNativeCommandUseErrorActionPreference = $false; " + helper + s],
   { encoding: "utf8", timeout: 30_000 });

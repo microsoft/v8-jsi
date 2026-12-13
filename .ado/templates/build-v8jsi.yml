@@ -1,0 +1,88 @@
+parameters:
+- name: appPlatform
+  type: string
+- name: outputPath
+  type: string
+- name: deferCetTests
+  type: boolean
+  default: false
+- name: buildConfiguration
+  type: string
+- name: buildPlatform
+  type: string
+  # To fake building v8-jsi for faster debugging.
+- name: fakeBuild
+  type: boolean
+  default: false
+
+
+steps:
+  # Overlay the CI-computed config.json before build.ts runs. The gyp version
+  # action (src/generate_version_info.ts) reads config.json.v8jsi_version to
+  # stamp v8jsi2.dll, and build.ts --pack reads it for the per-RID NuGet version.
+- template: /.ado/templates/overlay-version-config.yml@self
+
+- ${{ if eq(parameters.fakeBuild, false) }}:
+    # Every step is a single scripts/build.ts invocation so the whole flow is
+    # reproducible locally. The image provides NASM (needed for the
+    # x86/x64 OpenSSL asm), so there is no separate NASM step. The pwsh task
+    # propagates build.ts's exit code, so each step fails on its own.
+  - pwsh: |
+      node scripts/build.ts `
+          --platform ${{parameters.buildPlatform}} `
+          --configuration ${{parameters.buildConfiguration}}
+    displayName: Build v8jsi2.dll via scripts/build.ts
+    workingDirectory: $(Build.SourcesDirectory)
+
+    # Runs both gtest binaries (v8jsi_test + node_api_tests). build.ts skips
+    # tests for cross-platform builds (e.g. arm64 on an x64 agent).
+  - pwsh: |
+      node scripts/build.ts --no-build --test `
+          --platform ${{parameters.buildPlatform}} `
+          --configuration ${{parameters.buildConfiguration}}
+    displayName: Run tests via scripts/build.ts
+    workingDirectory: $(Build.SourcesDirectory)
+    ${{ if and(parameters.deferCetTests, eq(parameters.buildPlatform, 'x64')) }}:
+      env:
+        V8JSI_CET_TESTS_DEFERRED: '1'
+
+    # ---------------------------------------------------------------------
+    # Release cells: stage the per-RID NuGet content (Microsoft.JavaScript.V8).
+    # scripts/build.ts --pack lays out pkg-staging/build/native/<rid>/ with the
+    # v8jsi2.dll, the import lib (v8jsi2.dll.lib), and the PDB, plus the
+    # shared headers + consumer-side source TUs, and produces this cell's per-RID
+    # .nupkg under <outputPath>/pkg. The V8JsiCreateNugetNew aggregator downloads
+    # every Release cell's pkg-staging and re-runs --pack to emit the 4-pack
+    # (3 per-RID + 1 meta). Debug v8jsi2.dll variants are not packaged (Hybrid CRT
+    # lets a Debug-CRT consumer link the Release DLL), so this runs Release-only.
+    # ---------------------------------------------------------------------
+  - ${{ if eq(parameters.buildConfiguration, 'Release') }}:
+    - pwsh: |
+        node scripts/build.ts --no-build --no-test --pack `
+            --platform ${{parameters.buildPlatform}} `
+            --configuration ${{parameters.buildConfiguration}} `
+            --output-path '${{parameters.outputPath}}'
+      displayName: Stage pkg-staging + pack per-RID NuGet
+      workingDirectory: $(Build.SourcesDirectory)
+
+      # x64, x86, and ARM64 Release cells run the tests/ integration suite
+      # against the freshly-packed per-RID .nupkg through a real consumer
+      # (tests/consumer.vcxproj). build.ts --test-e2e drives the matching native
+      # harness: the cross-CRT smoke in Release/Release (links the Release
+      # Hybrid-CRT DLL) and Debug/Release (cross-CRT boundary), plus the
+      # startup-snapshot e2e (build a snapshot with the packaged
+      # mkv8snapshot.exe and consume it via the public
+      # V8RuntimeArgs::startupSnapshotBlob surface). This per-RID pack carries
+      # v8jsi2.dll + mkv8snapshot.exe but not v8jsi2sb.dll (that ships from the
+      # sandbox job and is merged only in the aggregator), so the snapshot
+      # scenario runs the v8jsi leg here and auto-skips the v8jsisb + cross-engine
+      # legs until they run against a sandbox-complete pack. x86 builds the
+      # 32-bit (Win32) consumer and runs it via WOW64 on the x64 agent.
+    - ${{ if in(parameters.buildPlatform, 'x64', 'x86', 'arm64') }}:
+      - pwsh: |
+          node scripts/build.ts --no-build --no-test --test-e2e `
+              --platform ${{parameters.buildPlatform}} `
+              --configuration ${{parameters.buildConfiguration}} `
+              --output-path '${{parameters.outputPath}}'
+        displayName: Integration tests via scripts/build.ts (smoke + snapshot e2e)
+        workingDirectory: $(Build.SourcesDirectory)

@@ -1,0 +1,385 @@
+# Microsoft.JavaScript.LibNode: libnode built from deps/nodejs with the C
+# embedding API, for win-x64, win-arm64, linux-x64, linux-arm64, osx-x64, and
+# osx-arm64. The caller supplies `platforms`, omitting macOS in the ms PR
+# pipeline. Each platform job builds the library, runs Node.js's embedding
+# tests, checks the library, and stages it; CI builds of main also sign
+# libnode.dll.
+# The pack job makes the staged per-RID packages and, if all six RIDs are
+# staged, the meta package. Each smoke job builds and runs a C consumer and a
+# .NET app from its platform's package. The build, test, pack, and smoke steps
+# use scripts/libnode-build.ts so they can be reproduced locally.
+#
+# The Linux jobs run under network isolation, which blocks installing tools, so
+# they build and smoke-test in the containers that the Linux agent images
+# provide (scripts/libnode-docker.sh). CI uses the ACES shared macOS pool, and
+# PR pipelines keep Microsoft-hosted agents. Both macOS builds use Apple
+# silicon, with osx-x64 built under Rosetta 2. The osx-x64 smoke test also uses
+# Rosetta 2 unless the caller supplies an Intel Mac pool.
+
+parameters:
+- name: pipelineKind
+  type: string
+- name: AgentPool
+  type: object
+- name: sign
+  type: boolean
+- name: platforms
+  type: object
+
+jobs:
+- ${{ each p in parameters.platforms }}:
+  - job: LibNodeBuild_${{ replace(p.Rid, '-', '_') }}
+    displayName: Build LibNode (${{ p.Rid }})
+    ${{ if eq(p.Os, 'osx') }}:
+      pool: ${{ parameters.AgentPool.MacOS }}
+    ${{ else }}:
+      pool:
+        ${{ if eq(p.Rid, 'linux-x64') }}:
+          name: ${{ parameters.AgentPool.X64Heavy }}
+        ${{ elseif eq(p.Platform, 'arm64') }}:
+          name: ${{ parameters.AgentPool.Arm64Heavy }}
+        ${{ else }}:
+          name: ${{ parameters.AgentPool.X64Build }}
+        ${{ insert }}: ${{ p.Pool }}
+
+    timeoutInMinutes: 300
+    ${{ if eq(p.Os, 'win') }}:
+      # Wait for the computed config.json, which stamps the libnode version.
+      dependsOn: V8JsiComputeVersion
+
+    variables:
+    - name: Packaging.EnableSBOMSigning
+      value: ${{ startsWith(variables['System.CollectionUri'], 'https://dev.azure.com/microsoft') }}
+
+    templateContext:
+      # CodeQL runs only on main. The Windows LibNode jobs analyze the same
+      # sources; CodeQL can't trace the Linux build in its container, and a
+      # traced build would take too long on macOS.
+      ${{ if ne(p.Os, 'win') }}:
+        sdl:
+          codeql:
+            compiled:
+              enabled: false
+      outputs:
+      - output: pipelineArtifact
+        artifactName: libnode-${{ p.Rid }}
+        targetPath: $(Build.StagingDirectory)/libnode/${{ p.Rid }}
+
+    steps:
+    - ${{ if eq(p.Os, 'win') }}:
+        # ARM64 agents ship no externals\node10, but the mandatory 1ES build-
+        # retention post-job still runs on the Node 10 handler.
+      - ${{ if eq(p.Platform, 'arm64') }}:
+        - template: /.ado/templates/ensure-node10-shim.yml@self
+
+      - template: /.ado/templates/overlay-version-config.yml@self
+
+      - task: UseNode@1
+        displayName: Use Node.js 24.x
+        inputs:
+          version: '24.x'
+
+        # BinSkim (run by --check) installs from the react-native-public ADO
+        # feed through nuget.exe.
+      - task: NuGetToolInstaller@1
+        displayName: Install NuGet tools
+        inputs:
+          versionSpec: ">=4.6.0"
+
+        # The ms PR pipeline skips NuGet authentication and uses the image's public Rust.
+      - ${{ if ne(parameters.pipelineKind, 'msPR') }}:
+        - task: NuGetAuthenticate@1
+          displayName: Authenticate NuGet (BinSkim feed)
+
+          # Temporal's Rust code and the Rust standard library in libnode.dll
+          # must come from Microsoft Rust: BinSkim's BA2030 requires it for
+          # Windows binaries. Its multiplexers come first on PATH, ahead of the
+          # image's public Rust; the next step fails if they don't. Builds of
+          # pull requests from forks run with a restricted token, which may lack
+          # access to the RustTools feed, and skip Guardian, so they skip both
+          # steps and build with the image's public Rust.
+        - task: RustInstaller@1
+          displayName: Install Microsoft Rust
+          condition: and(succeeded(), ne(variables['System.PullRequest.IsFork'], 'True'))
+          retryCountOnTaskFailure: 2
+          inputs:
+            rustVersion: ms-prod-1.99
+            toolchainFeed: https://pkgs.dev.azure.com/office/_packaging/RustTools/nuget/v3/index.json
+
+        - pwsh: |
+            $info = rustc -vV
+            $info
+            if (-not ($info -match '^codegen-utc-hash:')) { throw 'rustc on PATH is not Microsoft Rust.' }
+          displayName: Check the Rust toolchain
+          condition: and(succeeded(), ne(variables['System.PullRequest.IsFork'], 'True'))
+
+      - pwsh: |
+          node scripts/libnode-build.ts --platform ${{ p.Platform }} --configuration release
+        displayName: Build libnode.dll
+        workingDirectory: $(Build.SourcesDirectory)
+
+      - pwsh: |
+          node scripts/libnode-build.ts --no-build --test --platform ${{ p.Platform }} --configuration release
+        displayName: Embedding tests
+        workingDirectory: $(Build.SourcesDirectory)
+
+      - pwsh: |
+          node scripts/libnode-build.ts --no-build --check --platform ${{ p.Platform }} --configuration release
+        displayName: Check imports, exports, Stela manifest, Source Link, and BinSkim
+        workingDirectory: $(Build.SourcesDirectory)
+
+      - pwsh: |
+          node scripts/libnode-build.ts --no-build --platform ${{ p.Platform }} --configuration release `
+              --stage "$(Build.StagingDirectory)\libnode\${{ p.Rid }}"
+        displayName: Stage libnode.dll, its import library, symbols, and headers
+        workingDirectory: $(Build.SourcesDirectory)
+
+      - ${{ if eq(parameters.sign, true) }}:
+        - template: /.ado/templates/esrp-codesign-binaries.yml@self
+          parameters:
+            displayName: CodeSign libnode.dll
+            folderPath: $(Build.StagingDirectory)\libnode\${{ p.Rid }}
+            pattern: libnode.dll
+            # Third-party and open-source components such as Node.js take
+            # CP-231522 ("Microsoft 3rd Party Application Component"). Switch to
+            # it once this pipeline's ESRP client can use that key.
+            keyCode: CP-230012
+
+    - ${{ if eq(p.Os, 'linux') }}:
+      - bash: |
+          bash scripts/libnode-docker.sh build node scripts/libnode-build.ts --platform ${{ p.Platform }} --configuration release
+        displayName: Build libnode.so
+        workingDirectory: $(Build.SourcesDirectory)
+
+      - bash: |
+          bash scripts/libnode-docker.sh build node scripts/libnode-build.ts --no-build --test --platform ${{ p.Platform }} --configuration release
+        displayName: Embedding tests
+        workingDirectory: $(Build.SourcesDirectory)
+
+      - bash: |
+          bash scripts/libnode-docker.sh build node scripts/libnode-build.ts --no-build --check --platform ${{ p.Platform }} --configuration release
+        displayName: Check needed libraries, glibc versions, and exports
+        workingDirectory: $(Build.SourcesDirectory)
+
+      - bash: |
+          bash scripts/libnode-docker.sh build node scripts/libnode-build.ts --no-build --platform ${{ p.Platform }} --configuration release \
+              --stage "$(Build.StagingDirectory)/libnode/${{ p.Rid }}"
+        displayName: Stage libnode.so and headers
+        workingDirectory: $(Build.SourcesDirectory)
+        env:
+          LIBNODE_DOCKER_MOUNTS: $(Build.StagingDirectory)
+
+    - ${{ if eq(p.Os, 'osx') }}:
+      - task: UseNode@1
+        displayName: Use Node.js 24.x
+        inputs:
+          version: '24.x'
+
+      - task: UsePythonVersion@0
+        displayName: Use Python 3.13
+        inputs:
+          versionSpec: '3.13'
+          architecture: arm64
+          disableDownloadFromRegistry: true
+
+      - bash: |
+          set -euo pipefail
+          export RUSTUP_HOME="$AGENT_TEMPDIRECTORY/rustup"
+          export CARGO_HOME="$AGENT_TEMPDIRECTORY/cargo"
+          cd "$AGENT_TEMPDIRECTORY"
+          curl --fail --silent --show-error --location --proto '=https' \
+            --output rustup-init https://static.rust-lang.org/rustup/archive/1.29.3/aarch64-apple-darwin/rustup-init
+          printf '%s\n' '63752a1919a3a4793173ec70f8f212621a7ce38ba6a246095984482f4de20f9f  rustup-init' | shasum -a 256 -c -
+          chmod +x rustup-init
+          # Match the toolchain in .ado/image/libnode-linux-build.Dockerfile.
+          ./rustup-init -y --no-modify-path --profile minimal --default-toolchain 1.100.0
+          if [[ '${{ p.Platform }}' == x64 ]]; then
+            "$CARGO_HOME/bin/rustup" target add x86_64-apple-darwin
+          fi
+          echo "##vso[task.setvariable variable=RUSTUP_HOME]$RUSTUP_HOME"
+          echo "##vso[task.setvariable variable=CARGO_HOME]$CARGO_HOME"
+          echo "##vso[task.prependpath]$CARGO_HOME/bin"
+        displayName: Install Rust toolchain
+
+      - bash: |
+          node scripts/libnode-build.ts --platform ${{ p.Platform }} --configuration release
+        displayName: Build libnode.dylib
+        workingDirectory: $(Build.SourcesDirectory)
+
+      - bash: |
+          node scripts/libnode-build.ts --no-build --test --platform ${{ p.Platform }} --configuration release
+        displayName: Embedding tests
+        workingDirectory: $(Build.SourcesDirectory)
+
+      - bash: |
+          node scripts/libnode-build.ts --no-build --check --platform ${{ p.Platform }} --configuration release
+        displayName: Check dependencies, install name, minimum macOS, and exports
+        workingDirectory: $(Build.SourcesDirectory)
+
+      - bash: |
+          node scripts/libnode-build.ts --no-build --platform ${{ p.Platform }} --configuration release \
+              --stage "$(Build.StagingDirectory)/libnode/${{ p.Rid }}"
+        displayName: Stage libnode.dylib and headers
+        workingDirectory: $(Build.SourcesDirectory)
+
+- job: LibNodePack
+  displayName: Pack LibNode
+  dependsOn:
+  - V8JsiComputeVersion
+  - ${{ each p in parameters.platforms }}:
+    - LibNodeBuild_${{ replace(p.Rid, '-', '_') }}
+
+  templateContext:
+    outputs:
+    - output: pipelineArtifact
+      artifactName: libnode-packages
+      targetPath: $(Build.StagingDirectory)\libnode-packages
+
+  steps:
+    # The package version comes from the computed config.json.
+  - template: /.ado/templates/overlay-version-config.yml@self
+
+  - task: UseNode@1
+    displayName: Use Node.js 24.x
+    inputs:
+      version: '24.x'
+
+  - task: NuGetToolInstaller@1
+    displayName: Install NuGet tools
+    inputs:
+      versionSpec: ">=4.6.0"
+
+  - ${{ each p in parameters.platforms }}:
+    - task: DownloadPipelineArtifact@2
+      displayName: Download libnode-${{ p.Rid }}
+      inputs:
+        artifact: libnode-${{ p.Rid }}
+        path: $(Build.StagingDirectory)\libnode-stage\${{ p.Rid }}
+
+    # --pack also leaves its staging folder in the output folder, so only the
+    # packages are copied to the published folder.
+  - pwsh: |
+      node scripts/libnode-build.ts --pack "$(Build.StagingDirectory)\libnode-stage" `
+          --output "$(Build.StagingDirectory)\libnode-pack"
+      if ($LASTEXITCODE -ne 0) { throw "libnode pack FAILED (exit $LASTEXITCODE)" }
+      $packages = "$(Build.StagingDirectory)\libnode-packages"
+      New-Item -ItemType Directory -Force -Path $packages | Out-Null
+      Copy-Item "$(Build.StagingDirectory)\libnode-pack\*.nupkg" $packages
+      Get-ChildItem $packages | ForEach-Object { Write-Host "$($_.Name) ($([math]::Round($_.Length / 1MB, 1)) MB)" }
+    displayName: NuGet pack
+    workingDirectory: $(Build.SourcesDirectory)
+
+  - ${{ if eq(parameters.sign, true) }}:
+    - template: /.ado/templates/esrp-codesign-nuget.yml@self
+      parameters:
+        displayName: CodeSign LibNode NuGets
+        folderPath: $(Build.StagingDirectory)\libnode-packages
+        pattern: |
+          Microsoft.JavaScript.LibNode.*.nupkg
+
+  # Each platform's package as a consumer gets it: the smoke test compiles a C
+  # and C++ consumer against the package's headers and library, and a .NET app
+  # that references the package, and runs tests/libnode/features.js with each.
+- ${{ each p in parameters.platforms }}:
+  - job: LibNodeSmoke_${{ replace(p.Rid, '-', '_') }}
+    displayName: Smoke test LibNode package (${{ p.Rid }})
+    dependsOn: LibNodePack
+    ${{ if and(eq(p.Rid, 'osx-x64'), parameters.AgentPool.MacOSX64) }}:
+      pool: ${{ parameters.AgentPool.MacOSX64 }}
+    ${{ elseif eq(p.Os, 'osx') }}:
+      pool: ${{ parameters.AgentPool.MacOS }}
+    ${{ else }}:
+      pool:
+        name: ${{ iif(eq(p.Platform, 'arm64'), coalesce(parameters.AgentPool.Arm64Light, parameters.AgentPool.Arm64Build), parameters.AgentPool.X64Light) }}
+        ${{ insert }}: ${{ p.Pool }}
+
+    ${{ if ne(p.Os, 'win') }}:
+      templateContext:
+        sdl:
+          codeql:
+            compiled:
+              enabled: false
+
+    steps:
+    - ${{ if and(eq(p.Os, 'win'), eq(p.Platform, 'arm64')) }}:
+      - template: /.ado/templates/ensure-node10-shim.yml@self
+
+    - ${{ if and(ne(p.Os, 'linux'), or(ne(p.Rid, 'osx-x64'), parameters.AgentPool.MacOSX64)) }}:
+      - task: UseNode@1
+        displayName: Use Node.js 24.x
+        inputs:
+          version: '24.x'
+
+    - task: DownloadPipelineArtifact@2
+      displayName: Download libnode-packages
+      inputs:
+        artifact: libnode-packages
+        path: $(Build.StagingDirectory)/libnode-packages
+
+    - ${{ if eq(p.Os, 'win') }}:
+      - pwsh: |
+          node scripts/libnode-build.ts --smoke "$(Build.StagingDirectory)\libnode-packages" --platform ${{ p.Platform }}
+        displayName: Smoke test
+        workingDirectory: $(Build.SourcesDirectory)
+
+        # The smoke test extracted the package; its libnode.dll must carry a
+        # valid signature on CI builds of main.
+      - ${{ if eq(parameters.sign, true) }}:
+        - pwsh: |
+            $dll = "$(Build.StagingDirectory)\libnode-packages\smoke\${{ p.Rid }}\package\runtimes\${{ p.Rid }}\native\libnode.dll"
+            $signature = Get-AuthenticodeSignature $dll
+            Write-Host "$($signature.Status): $($signature.SignerCertificate.Subject)"
+            if ($signature.Status -ne 'Valid') { throw "The packaged libnode.dll has no valid signature" }
+          displayName: Check the packaged libnode.dll signature
+
+    - ${{ if eq(p.Os, 'linux') }}:
+      - bash: |
+          bash scripts/libnode-docker.sh smoke node scripts/libnode-build.ts --smoke "$(Build.StagingDirectory)/libnode-packages" --platform ${{ p.Platform }}
+        displayName: Smoke test (Ubuntu 22.04 container)
+        workingDirectory: $(Build.SourcesDirectory)
+        env:
+          LIBNODE_DOCKER_MOUNTS: $(Build.StagingDirectory)
+
+    - ${{ if and(eq(p.Rid, 'osx-x64'), not(parameters.AgentPool.MacOSX64)) }}:
+      - bash: |
+          set -euo pipefail
+          tools="$AGENT_TEMPDIRECTORY/libnode-smoke-x64"
+          mkdir -p "$tools/node"
+          (
+            cd "$tools"
+            # Update the Node version and its Darwin x64 hash from that release's SHASUMS256.txt.
+            node_version=v24.24.0
+            node_sha256=584e8ea7a28ae61bd74d550c23883026b6febf7c0def35588a0ff62128875272
+            archive="node-$node_version-darwin-x64.tar.gz"
+            curl --fail --silent --show-error --location --proto '=https' \
+              --output "$archive" "https://nodejs.org/dist/$node_version/$archive"
+            printf '%s  %s\n' "$node_sha256" "$archive" | shasum -a 256 -c -
+            tar -xzf "$archive" -C node --strip-components 1
+            # Update the installer commit and recompute SHA-256 from the script at that commit.
+            dotnet_install_commit=ee83f9c42135205be4e0503bd472b6f99c9b7d51
+            dotnet_install_sha256=082f7685e156738a1b2e2ed8381a621870d4ce8e8c59278034556f05c186eb2e
+            curl --fail --silent --show-error --location --proto '=https' \
+              --output dotnet-install.sh "https://raw.githubusercontent.com/dotnet/install-scripts/$dotnet_install_commit/src/dotnet-install.sh"
+            printf '%s  %s\n' "$dotnet_install_sha256" dotnet-install.sh | shasum -a 256 -c -
+            bash dotnet-install.sh --channel 10.0 --architecture x64 --install-dir "$tools/dotnet" --no-path
+          )
+          export DOTNET_ROOT="$tools/dotnet"
+          export PATH="$DOTNET_ROOT:$PATH"
+          arch -x86_64 "$tools/node/bin/node" scripts/libnode-build.ts \
+            --smoke "$(Build.StagingDirectory)/libnode-packages" --platform x64
+        displayName: Smoke test under Rosetta 2
+        workingDirectory: $(Build.SourcesDirectory)
+
+    - ${{ elseif eq(p.Os, 'osx') }}:
+      - ${{ if eq(p.Rid, 'osx-x64') }}:
+        - task: UseDotNet@2
+          displayName: Use .NET 10 SDK
+          inputs:
+            packageType: sdk
+            version: 10.0.x
+            includePreviewVersions: false
+
+      - bash: |
+          node scripts/libnode-build.ts --smoke "$(Build.StagingDirectory)/libnode-packages" --platform ${{ p.Platform }}
+        displayName: Smoke test
+        workingDirectory: $(Build.SourcesDirectory)

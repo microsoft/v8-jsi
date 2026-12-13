@@ -149,8 +149,8 @@ policy, verifies it, and resumes it. `off` disables shadow stacks; `compat`
 and `strict` enable them. `SKIP: user CET not available` is a coverage gap,
 not a pass. `CETRUN_REQUIRE_CET=1` turns unavailability into failure;
 `build.ts` sets it for evidence rows after probing a capable host.
-Office pipelines and the `ms/react-native-windows` PR pipeline run dedicated CET
-jobs on Windows Server agents and require user-mode CET.
+The Office CI pipeline and the `ms/react-native-windows` PR pipeline run
+dedicated CET jobs on Windows Server agents and require user-mode CET.
 Death-test children do not inherit the launcher's policy: the CETCOMPAT
 JSI test executable runs those children in compat mode on capable hosts.
 Startup-policy tests instead launch explicit-policy children through cetrun.
@@ -218,7 +218,7 @@ generated notices:
   to the dependency packages' notices for the two meta packages.
 
 `node scripts/gen-notice.ts --check` rejects stale or invalid notices in the
-x64 sandbox job's tooling gate (`.ado/windows-jobs.yml`). The existing Source
+x64 sandbox job's tooling gate (`.ado/build-template.yml`). The existing Source
 Link checks audit each shipped Windows PDB's third-party source membership
 against the manifest: `build.ts --test`, `sbox-build.ts --check`,
 `libnode-build.ts --check`, and legacy staging. Run a local audit with
@@ -264,10 +264,10 @@ node scripts\libnode-build.ts --smoke out\libnode\packages
   `x86_64-apple-darwin` target (`rustup target add x86_64-apple-darwin`).
 - CI's Windows jobs build with Microsoft Rust, which BinSkim's BA2030 requires
   for Windows binaries: `RustInstaller@1` installs it from the office
-  `RustTools` feed ahead of the image's public Rust on PATH. Office PR builds
-  from forks and all `ms/react-native-windows` PR builds use the image's public
-  Rust. Linux and macOS use public Rust, installed in the build container and
-  the agent's temporary directory, respectively.
+  `RustTools` feed ahead of the image's public Rust on PATH.
+  All `ms/react-native-windows` PR builds use the image's public Rust.
+  Linux and macOS use public Rust, installed in the build container and the
+  agent's temporary directory, respectively.
 - `src/libnode_settings.gypi`, which `common.gypi` includes for shared builds,
   gives Windows the Hybrid CRT and v8jsi's hardening. On Linux it links
   libstdc++, libgcc, and libatomic into libnode.so and hides their symbols
@@ -299,19 +299,18 @@ node scripts\libnode-build.ts --smoke out\libnode\packages
   outside glibc's (`allowedLinuxLibraries`), a glibc symbol newer than 2.35,
   or an exported C++ runtime symbol, and on macOS anything outside
   `/usr/lib` and `/System/Library`. Review a new dependency before allowing it.
-- CI runs these steps in `.ado/libnode-jobs.yml`: one build job per platform,
+- CI runs these steps in `.ado/jobs/libnode.yml`: one build job per platform,
   then pack, which makes the six per-RID packages and the
   `Microsoft.JavaScript.LibNode` meta package, then one smoke job per platform.
   CI uses the shared ACES macOS pool with the ARM64 Tahoe image and smoke-tests
-  osx-x64 under Rosetta 2. The Office PR pipeline keeps Microsoft-hosted
-  `macos-15-arm64` agents and runs the osx-x64 smoke test natively on `macos-15`.
+  osx-x64 under Rosetta 2.
   The `ms/react-native-windows` PR pipeline omits macOS and packs only the
   Windows and Linux RIDs.
   CI builds of main sign libnode.dll and the packages. Its key should be
   CP-231522, the key for third-party and open-source components (libnode.dll
   is Node.js); until the pipeline's ESRP client can use it,
-  `.ado/libnode-jobs.yml` passes CP-230012, v8jsi2.dll's key.
-- The release pipeline (`.ado/windows-release.yml`) pushes the packages to
+  `.ado/jobs/libnode.yml` passes CP-230012, v8jsi2.dll's key.
+- The release pipeline (`.ado/release-pipeline.yml`) pushes the packages to
   ms/react-native-public and the libnode.dll symbols to the Symbol Server, and
   publishes the packages to nuget.org through ESRP Release, as hermes-windows
   does. It runs after every successful CI run of main, so each main commit
