@@ -1,5 +1,5 @@
 
-libffi-3.7.1 was released on July 10, 2026.
+libffi-3.8.2 was released on November 25, 2026.
 
 
 What is libffi?
@@ -200,6 +200,79 @@ History
 =======
 
 See the git log for details at http://github.com/libffi/libffi.
+
+    3.8.2 November-25-2026
+        x86-64: reject vector types under the Win64 ABIs on non-Windows
+          builds, as documented (GHSA-v9rw-6cxm-q6rf).
+        CRIS: reject vector types (GHSA-j9pv-w354-7fg2).
+        aarch64: reserve enough stack for large by-value structs mixed
+          with 16-byte-aligned arguments (GHSA-wc36-xxj4-cxh5).
+        Pass by-value aggregates aligned beyond the stack alignment
+          correctly on x86-64, i386, ARM, MIPS, m88k and AArch64
+          (GHSA-rwpw-56v4-44r3).
+        powerpc64 ELFv2: fix closures overwriting the caller's frame
+          with float structs and _Complex arguments
+          (GHSA-p8c7-j6j7-h7vg), and stop padding IBM long double
+          aggregates (GHSA-34hv-975q-7p7w).
+        RISC-V, LoongArch: fix one-float structs passed after the FP
+          argument registers run out (GHSA-2xrh-7r9c-rwmf).
+        Static trampolines: make the temporary code-table file
+          immutable, so a forked child cannot rewrite its parent's
+          closures (GHSA-7qx4-vhpx-x6qm).
+        i386: fix ffi_raw_call argument placement and refuse raw
+          closures with in-memory results (GHSA-qgq7-fxgw-wrp4,
+          GHSA-64xf-g9qc-vf93).
+        MIPS: fix O32 closures returning _Complex long long
+          (GHSA-xh8m-x7vg-ww5m) and N32/N64 complex arguments at the
+          end of the argument registers (GHSA-p8w7-v539-c775).
+        Refuse oversized signatures instead of truncating them
+          (GHSA-qpm4-52vm-3xff, GHSA-j4q2-5r23-67rj,
+          GHSA-76jh-g582-v8x4).
+        SPARC: fix ffi_call with a NULL rvalue for large struct results
+          (GHSA-v569-599f-q4hr).
+        AIX: make struct layout independent of prior ffi_prep_cif calls
+          (GHSA-f45x-cg8q-3q9w).
+        LoongArch: do not write to the result buffer of a void call
+          (#1083).
+
+    3.8.1 November-14-2026
+        Improve ABI conformance and test coverage for complex-number
+          calls, closures, and small aggregates across ARM, x86, PowerPC,
+          MIPS, RISC-V, LoongArch, and SPARC.
+        aarch64/arm: fix big-endian closures receiving garbage sub-word
+          integer and float arguments, and big-endian sub-word and float
+          return values (#1012, closes #1011, #675).  Correct the stack
+          offset of a by-value composite larger than 16 bytes and the
+          AAPCS64 HFA/HVA detection (GHSA-h52h-3759-xqm4,
+          GHSA-vg77-j273-647r).
+        x86-64: return a single-long-double struct in %st0 like a bare
+          long double (#1058); copy the upper half of 16-byte vector
+          arguments in reusable call plans; and reject vector types whose
+          ABI is undefined, where GCC and Clang disagree, instead of
+          marshalling them the wrong way (GHSA-5pc3-hr6f-q3mm).
+        powerpc64: fix _Complex long double when the ABI's long double is
+          64 bits (e.g. -mlong-double-64 or musl).
+        s390x: pass 128-bit integer closure arguments by reference, like
+          complex types, instead of leaving the value pointer
+          uninitialized (GHSA-wf8m-qr3x-cch4).
+        RISC-V: ignore the caller's return buffer for void calls.
+        MIPS: emit CFI in the N32/N64 assembly so unwinding works through
+          libffi frames (#1063).
+        wasm: correct heap accesses at or above 2 GiB (#1062), make
+          closures work with stack switching, and declare the stack-helper
+          dependencies in EM_JS_DEPS for newer Emscripten (#1019).
+        Closures and trampolines: fail allocation gracefully when the
+          page-size lookup fails (#1015) and bound the executable-mmap
+          retry loop (#1055).  Fix a Darwin trampoline-table use-after-free
+          (GHSA-23hx-9rxv-9qfp), a Linux static-trampoline path mix-up that
+          could map the wrong file as code (GHSA-fq46-69xf-x5gf), and a
+          raw-API closure that passed the wrong handler data under static
+          trampolines (GHSA-w6j9-w53f-2857).
+        Keep the bundled dlmalloc symbols static so they cannot clash with
+          an application's allocator, and emit subsections_via_symbols on
+          Apple platforms for linker dead-stripping (#1017).
+        Build and packaging: honor an explicit --enable-docs, respect every
+          --libdir spelling, and keep CCASFLAGS in sync with CFLAGS (#1060).
 
     3.8.0 August-8-2026
         Add FFI_TYPE_VECTOR (SIMD) type support with libffi-computed

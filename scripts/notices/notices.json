@@ -715,9 +715,6 @@
       "texts": [
         {
           "file": "deps/nodejs/deps/llhttp/LICENSE"
-        },
-        {
-          "file": "deps/nodejs/deps/llhttp/LICENSE-MIT"
         }
       ],
       "in": [
