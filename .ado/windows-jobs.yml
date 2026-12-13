@@ -330,15 +330,7 @@ extends:
               deferCetTests: ${{ and(parameters.AgentPool.X64Cet, true) }}
               fakeBuild: ${{ parameters.fakeBuild }}
 
-            # Sign before publishing the per-RID artifact so the NuGet and
-            # symbol server use the same signed v8jsi2.dll. Only Release cells stage it.
-          - ${{ if and(eq(parameters.sign, true), eq(parameters.fakeBuild, false), eq(matrix.BuildConfiguration, 'Release')) }}:
-            - template: /.ado/templates/esrp-codesign-binaries.yml@self
-              parameters:
-                folderPath: $(Build.StagingDirectory)\out-new\pkg-staging
-                pattern: |
-                  **\v8jsi2.dll
-
+            # CET staging compares the packaged snapshot tool with the unsigned build output.
           - ${{ if and(parameters.AgentPool.X64Cet, eq(matrix.BuildPlatform, 'x64'), eq(parameters.fakeBuild, false)) }}:
             - pwsh: |
                 $tool = @{}
@@ -349,6 +341,15 @@ extends:
                     -Destination "$(Agent.TempDirectory)/cet-tests" -Configuration ${{ matrix.BuildConfiguration }} `
                     -Archive "$(Build.StagingDirectory)/cet-tests/cet-tests.tar" @tool
               displayName: Stage x64 CET runtime payload
+
+            # Sign v8jsi2.dll and mkv8snapshot.exe before publishing the per-RID artifact.
+          - ${{ if and(eq(parameters.sign, true), eq(parameters.fakeBuild, false), eq(matrix.BuildConfiguration, 'Release')) }}:
+            - template: /.ado/templates/esrp-codesign-binaries.yml@self
+              parameters:
+                folderPath: $(Build.StagingDirectory)\out-new\pkg-staging
+                pattern: |
+                  **\v8jsi2.dll
+                  **\mkv8snapshot.exe
 
       # x64 build agents lack user-mode CET. When they have it, remove:
       # - the deferCetTests input of windows-build-new.yml and both V8JSI_CET_TESTS_DEFERRED env entries;
