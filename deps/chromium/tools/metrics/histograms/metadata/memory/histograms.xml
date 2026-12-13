@@ -705,6 +705,10 @@ chromium-metrics-reviews@google.com.
   <variant name=".Malloc.ExtremeLUD.SmallObjects.SizeInBytes"
       summary="Size of quarantined allocations in the ELUD quarantine at dump
                time."/>
+  <variant name=".Malloc.MaxBRPRefCount"
+      summary="Highest power-of-two reference count (&gt;= 2^12) observed in
+               InSlotMetadata since process start, recorded when
+               USE_BACKUP_REF_PTR build flag is enabled."/>
   <variant name=".Malloc.SchedulerLoopQuarantine.CumulativeSizeInBytes"
       summary="Total size of quarantined allocations in Scheduler-Loop
                Quarantine since process start, including already
@@ -987,7 +991,7 @@ chromium-metrics-reviews@google.com.
 </variants>
 
 <histogram name="HeapProfiling.InProcess.Enabled{Process}"
-    enum="BooleanEnabled" expires_after="2027-02-07">
+    enum="BooleanEnabled" expires_after="2027-04-11">
   <owner>joenotcharles@google.com</owner>
   <owner>chrome-memory@google.com</owner>
   <summary>
@@ -998,7 +1002,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="HeapProfiling.InProcess.SamplesPerSnapshot{Process}"
-    units="samples" expires_after="2027-02-14">
+    units="samples" expires_after="2027-04-18">
   <owner>joenotcharles@google.com</owner>
   <owner>chrome-memory@google.com</owner>
   <summary>
@@ -1009,7 +1013,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="HeapProfiling.InProcess.SamplingIntervalVariance{Process}"
-    units="%" expires_after="2027-02-14">
+    units="%" expires_after="2027-04-18">
   <owner>joenotcharles@google.com</owner>
   <owner>chrome-memory@google.com</owner>
   <summary>
@@ -1024,7 +1028,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="HeapProfiling.InProcess.TotalSampledMemory{Process}"
-    units="MB" expires_after="2027-02-07">
+    units="MB" expires_after="2027-04-11">
   <owner>joenotcharles@google.com</owner>
   <owner>etienneb@chromium.org</owner>
   <owner>chrome-memory@google.com</owner>
@@ -1401,7 +1405,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Memory.Dump.Type.{DetailLevel}" enum="MemoryDumpType"
-    expires_after="2027-02-28">
+    expires_after="2027-05-02">
   <owner>joenotcharles@google.com</owner>
   <owner>chrome-catan@google.com</owner>
   <summary>
@@ -1412,7 +1416,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Memory.DumpProvider.Count.{DetailLevel}.{Name}"
-    units="objects" expires_after="2027-02-07">
+    units="objects" expires_after="2027-04-11">
   <owner>joenotcharles@google.com</owner>
   <owner>chrome-catan@google.com</owner>
   <summary>
@@ -1424,7 +1428,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Memory.DumpProvider.FinalStatus.{DetailLevel}.{Name}"
-    enum="MemoryDumpProviderStatus" expires_after="2027-02-07">
+    enum="MemoryDumpProviderStatus" expires_after="2027-04-11">
   <owner>joenotcharles@google.com</owner>
   <owner>chrome-catan@google.com</owner>
   <summary>
@@ -1454,7 +1458,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Memory.DumpProvider.MemoryDumpTime.{DetailLevel}.{Name}"
-    units="microseconds" expires_after="2027-02-07">
+    units="microseconds" expires_after="2027-04-11">
   <owner>joenotcharles@google.com</owner>
   <owner>chrome-catan@google.com</owner>
   <summary>
@@ -1470,7 +1474,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Memory.DumpProvider.PostTaskTime.{DetailLevel}.{Name}"
-    units="ms" expires_after="2027-02-07">
+    units="ms" expires_after="2027-04-11">
   <owner>joenotcharles@google.com</owner>
   <owner>chrome-catan@google.com</owner>
   <summary>
@@ -1488,7 +1492,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Memory.DumpProvider.TotalTime.{DetailLevel}.{Name}" units="ms"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>joenotcharles@google.com</owner>
   <owner>chrome-catan@google.com</owner>
   <summary>
@@ -1520,7 +1524,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Memory.Experimental.AvailableMemoryPercent" units="%"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>anthonyvd@chromium.org</owner>
   <owner>catan-team@chromium.org</owner>
   <summary>
@@ -1551,7 +1555,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Memory.Experimental.Browser2.Small{ProcessMemoryAllocatorSmall2}"
-    units="KB" expires_after="2027-02-07">
+    units="KB" expires_after="2027-04-11">
   <owner>erikchen@chromium.org</owner>
   <owner>ssid@chromium.org</owner>
   <owner>lizeb@chromium.org</owner>
@@ -1582,7 +1586,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Memory.Experimental.Browser2{ProcessMemoryAllocator2}"
-    units="MB" expires_after="2027-02-07">
+    units="MB" expires_after="2027-04-11">
   <owner>erikchen@chromium.org</owner>
   <owner>ssid@chromium.org</owner>
   <owner>lizeb@chromium.org</owner>
@@ -1645,7 +1649,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Memory.Experimental.Extension2{ProcessMemoryAllocator2}"
-    units="MB" expires_after="2027-02-07">
+    units="MB" expires_after="2027-04-11">
   <owner>erikchen@chromium.org</owner>
   <owner>ssid@chromium.org</owner>
   <owner>lizeb@chromium.org</owner>
@@ -1660,7 +1664,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Memory.Experimental.Gpu2.Custom{ProcessMemoryAllocatorCustom2}"
-    units="bytes" expires_after="2027-02-07">
+    units="bytes" expires_after="2027-04-11">
   <owner>sashamcintosh@chromium.org</owner>
   <owner>chromeos-gfx@chromium.org</owner>
   <owner>erikchen@chromium.org</owner>
@@ -1677,7 +1681,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Memory.Experimental.Gpu2.Small{ProcessMemoryAllocatorSmall2}"
-    units="KB" expires_after="2027-02-14">
+    units="KB" expires_after="2027-04-18">
   <owner>erikchen@chromium.org</owner>
   <owner>ssid@chromium.org</owner>
   <owner>lizeb@chromium.org</owner>
@@ -1709,7 +1713,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Memory.Experimental.Gpu2{ProcessMemoryAllocator2}" units="MB"
-    expires_after="2027-02-14">
+    expires_after="2027-04-18">
   <owner>erikchen@chromium.org</owner>
   <owner>ssid@chromium.org</owner>
   <owner>lizeb@chromium.org</owner>
@@ -1723,21 +1727,166 @@ chromium-metrics-reviews@google.com.
   </summary>
 </histogram>
 
+<histogram name="Memory.Experimental.MacCompressorPercentOfTotal" units="%"
+    expires_after="2027-10-01">
+  <owner>andresrperez@chromium.org</owner>
+  <owner>catan-team@chromium.org</owner>
+  <summary>
+    The share of total physical memory occupied by the macOS memory compressor
+    (compressor_page_count / total).
+
+    Recorded every 2 minutes on macOS.
+  </summary>
+</histogram>
+
+<histogram name="Memory.Experimental.MacCompressorPercentOfUnwired" units="%"
+    expires_after="2027-10-01">
+  <owner>andresrperez@chromium.org</owner>
+  <owner>catan-team@chromium.org</owner>
+  <summary>
+    The share of unwired physical memory occupied by the macOS memory compressor
+    (compressor_page_count / (total - wire_count)).
+
+    Recorded every 2 minutes on macOS.
+  </summary>
+</histogram>
+
 <histogram name="Memory.Experimental.MacFileBackedMemoryMB2" units="MB"
-    expires_after="2025-03-09">
+    expires_after="2027-10-01">
   <owner>anthonyvd@chromium.org</owner>
+  <owner>andresrperez@chromium.org</owner>
   <owner>catan-team@chromium.org</owner>
   <summary>
     The amount of memory reported as &quot;file-backed&quot; or associated to
     &quot;external_pages&quot; by vm_stat.
 
     Recorded every 2 minutes on MacOS.
+
+    Note: This histogram was expired from 2025-03-09 to 2026-10-08.
   </summary>
+</histogram>
+
+<histogram name="Memory.Experimental.MacSwap{MacSwapKind}MB" units="MB"
+    expires_after="2027-10-01">
+  <owner>andresrperez@chromium.org</owner>
+  <owner>catan-team@chromium.org</owner>
+  <summary>
+    The {MacSwapKind} disk swap space, as reported by the vm.swapusage sysctl.
+
+    Recorded every 2 minutes on macOS. Not recorded if the sysctl fails.
+  </summary>
+  <token key="MacSwapKind">
+    <variant name="Total"
+        summary="total provisioned (xsu_total). macOS grows and shrinks this
+                 on demand, so it is not a fixed capacity"/>
+    <variant name="Used" summary="currently used (xsu_used)"/>
+  </token>
+</histogram>
+
+<histogram name="Memory.Experimental.Mac{MacMemoryActivity}RateKBPerSecond"
+    units="KiB/s" expires_after="2027-10-01">
+  <owner>andresrperez@chromium.org</owner>
+  <owner>catan-team@chromium.org</owner>
+  <summary>
+    The rate of {MacMemoryActivity} on the system, computed from cumulative page
+    counts in host_statistics64() over each 2 minute awake interval. Page counts
+    are scaled to bytes using PAGE_SIZE in base::GetSystemMemoryInfo(), which is
+    16 KiB on Apple Silicon and 4 KiB on Intel (note that x86_64 builds running
+    under Rosetta 2 report a 4 KiB page size).
+
+    Recorded every 2 minutes on macOS starting on the second timer tick (4
+    minutes after browser startup), once an initial baseline snapshot has been
+    captured. Values at or above 10,000,000 KiB/s (~9.5 GiB/s) fall in the
+    overflow bucket.
+  </summary>
+  <token key="MacMemoryActivity">
+    <variant name="Compression"
+        summary="anonymous memory compressed into the kernel compressor
+                 (compressions)"/>
+    <variant name="Decompression"
+        summary="compressed memory unpacked back into RAM on fault
+                 (decompressions)"/>
+    <variant name="PageIn"
+        summary="memory paged in from backing store (pageins)"/>
+    <variant name="PageOut"
+        summary="dirty memory written out to backing store (pageouts)"/>
+    <variant name="Purge"
+        summary="volatile purgeable memory discarded by the kernel without
+                 disk I/O (purges)"/>
+    <variant name="Reactivation"
+        summary="inactive pages rescued back to the active queue before
+                 reclamation (reactivations)"/>
+    <variant name="SwapIn"
+        summary="compressor segments read back from disk swap files (swapins)"/>
+    <variant name="SwapOut"
+        summary="compressor segments flushed out to disk swap files
+                 (swapouts)"/>
+  </token>
+</histogram>
+
+<histogram name="Memory.Experimental.Mac{MacMemoryKind}MemoryMB" units="MB"
+    expires_after="2027-10-01">
+  <owner>andresrperez@chromium.org</owner>
+  <owner>catan-team@chromium.org</owner>
+  <summary>
+    The amount of {MacMemoryKind} on the system, as reported by
+    host_statistics64().
+
+    Recorded every 2 minutes on macOS. Values above 64 GB fall in the overflow
+    bucket; use the matching Percent histogram to compare machines with
+    different amounts of RAM.
+  </summary>
+  <token key="MacMemoryKind">
+    <variant name="Compressor"
+        summary="physical memory occupied by the compressed pager
+                 (compressor_page_count)"/>
+    <variant name="CompressorSwapped"
+        summary="compressor-held memory currently stored in swap rather than
+                 in RAM (swapped_count)"/>
+    <variant name="CompressorUncompressed"
+        summary="memory held by the compressor measured before compression
+                 (total_uncompressed_pages_in_compressor); this may include
+                 pages whose compressed form has since been swapped out"/>
+    <variant name="Free"
+        summary="strictly unallocated memory, excluding speculative pages
+                 (free_count - speculative_count)"/>
+    <variant name="Purgeable"
+        summary="purgeable memory, which the kernel may reclaim without
+                 writing it out (purgeable_count)"/>
+    <variant name="Speculative"
+        summary="speculatively read-ahead file data that no process has used
+                 yet (speculative_count)"/>
+    <variant name="Unwired"
+        summary="memory not wired by the kernel (total - wire_count), which
+                 is the pool the compressor and all user memory compete for"/>
+    <variant name="Wired"
+        summary="memory wired down by the kernel, which can neither be paged
+                 out nor compressed (wire_count)"/>
+  </token>
+</histogram>
+
+<histogram name="Memory.Experimental.Mac{MacMemoryKind}MemoryPercent" units="%"
+    expires_after="2027-10-01">
+  <owner>andresrperez@chromium.org</owner>
+  <owner>catan-team@chromium.org</owner>
+  <summary>
+    The share of total physical memory that is {MacMemoryKind}, as reported by
+    host_statistics64().
+
+    Recorded every 2 minutes on macOS.
+  </summary>
+  <token key="MacMemoryKind">
+    <variant name="FileBacked" summary="file-backed (external_page_count)"/>
+    <variant name="Free"
+        summary="strictly unallocated, excluding speculative pages
+                 (free_count - speculative_count)"/>
+    <variant name="Wired" summary="wired down by the kernel (wire_count)"/>
+  </token>
 </histogram>
 
 <histogram
     name="Memory.Experimental.NetworkService2.Custom{ProcessMemoryAllocatorCustom2}"
-    units="bytes" expires_after="2027-02-07">
+    units="bytes" expires_after="2027-04-11">
   <owner>sashamcintosh@chromium.org</owner>
   <owner>chromeos-gfx@chromium.org</owner>
   <owner>erikchen@chromium.org</owner>
@@ -1757,7 +1906,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Memory.Experimental.NetworkService2.Small{ProcessMemoryAllocatorSmall2}"
-    units="KiB" expires_after="2026-07-19">
+    units="KiB" expires_after="2027-04-11">
   <owner>mmenke@chromium.org</owner>
   <owner>morlovich@chromium.org</owner>
   <owner>erikchen@chromium.org</owner>
@@ -1796,7 +1945,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Memory.Experimental.NetworkService2{ProcessMemoryAllocator2}"
-    units="MiB" expires_after="2027-02-07">
+    units="MiB" expires_after="2027-04-11">
   <owner>mmenke@chromium.org</owner>
   <owner>morlovich@chromium.org</owner>
   <owner>erikchen@chromium.org</owner>
@@ -1908,7 +2057,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Memory.Experimental.Renderer2.Small{ProcessMemoryAllocatorSmall2}"
-    units="KB" expires_after="2027-02-07">
+    units="KB" expires_after="2027-04-11">
   <owner>erikchen@chromium.org</owner>
   <owner>ssid@chromium.org</owner>
   <owner>lizeb@chromium.org</owner>
@@ -1923,7 +2072,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Memory.Experimental.Renderer2.Tiny{ProcessMemoryAllocatorTiny2}"
-    units="bytes" expires_after="2027-02-07">
+    units="bytes" expires_after="2027-04-11">
   <owner>sashamcintosh@chromium.org</owner>
   <owner>chromeos-gfx@chromium.org</owner>
   <owner>erikchen@chromium.org</owner>
@@ -1939,7 +2088,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Memory.Experimental.Renderer2{ProcessMemoryAllocator2}"
-    units="MB" expires_after="2027-02-14">
+    units="MB" expires_after="2027-04-18">
   <owner>erikchen@chromium.org</owner>
   <owner>ssid@chromium.org</owner>
   <owner>lizeb@chromium.org</owner>
@@ -2141,7 +2290,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Memory.GPU.PeakMemoryAllocationSource2.{Usage}.{Source}"
-    units="MB" expires_after="2027-02-07">
+    units="MB" expires_after="2027-04-11">
   <owner>jonross@chromium.org</owner>
   <owner>chrome-gpu-metric-alerts@chromium.org</owner>
   <summary>
@@ -2162,7 +2311,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Memory.GPU.PeakMemoryUsage2.{Usage}" units="MB"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>jonross@chromium.org</owner>
   <owner>chrome-gpu-metric-alerts@chromium.org</owner>
   <summary>
@@ -2231,7 +2380,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Memory.Gpu.SharedMemoryFootprint" units="MB"
-    expires_after="2027-02-28">
+    expires_after="2027-05-02">
   <owner>erikchen@chromium.org</owner>
   <owner>ssid@chromium.org</owner>
   <summary>
@@ -2298,7 +2447,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Memory.MemoryDumpOutcome" enum="RequestOutcome"
-    expires_after="2027-02-28">
+    expires_after="2027-05-02">
   <owner>fdoray@chromium.org</owner>
   <owner>catan-team@chromium.org</owner>
   <summary>
@@ -2442,7 +2591,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Memory.OOMKills.Daily" units="kills"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>vovoy@google.com</owner>
   <owner>src/chromeos/ash/components/memory/OWNERS</owner>
   <summary>
@@ -2769,8 +2918,54 @@ chromium-metrics-reviews@google.com.
   </summary>
 </histogram>
 
+<histogram name="Memory.PressureLevel2.OS" enum="MemoryPressureLevel"
+    expires_after="2027-09-01">
+  <owner>andresrperez@chromium.org</owner>
+  <owner>catan-team@chromium.org</owner>
+  <summary>
+    The time spent in each memory pressure state according to the native Apple
+    kernel dispatch source, in seconds. Recorded on all Apple platforms when the
+    OS memory pressure state changes, at shutdown, or when it hasn't been
+    recorded in the last 5 minutes. Because this tracks the kernel memory
+    pressure signal in isolation, the Disk bucket is never recorded.
+
+    On macOS, this is recorded in all experiment arms, including those where a
+    Chrome-computed threshold evaluator has replaced the OS signal as the voting
+    evaluator.
+
+    As with Memory.PressureLevel2, the values from this histogram shouldn't be
+    used directly; users should look at the percentage of samples in each
+    bucket.
+  </summary>
+</histogram>
+
+<histogram name="Memory.PressureVoter.{Level}" enum="MemoryPressureVoter"
+    expires_after="2027-03-01">
+  <owner>andresrperez@chromium.org</owner>
+  <owner>catan-team@chromium.org</owner>
+  <summary>
+    Time attributed to each voter while Chrome was at {Level} memory pressure.
+    One sample is one second spent at {Level} with that voter voting at {Level}.
+
+    Recorded on macOS only. Emitted whenever a voter's vote changes, whenever
+    the aggregated pressure level changes, and by a periodic 5-minute timer.
+
+    Voters are co-attributed, not split: if N voters are simultaneously at
+    {Level} for T seconds, each receives the full T seconds. The total across
+    all buckets therefore exceeds the wall-clock time spent at {Level}, and the
+    buckets must be read as per-voter shares of that time rather than as
+    percentages of a whole.
+
+    Voters created without an explicit type are recorded as Unknown/Other.
+  </summary>
+  <token key="Level">
+    <variant name="Critical"/>
+    <variant name="Moderate"/>
+  </token>
+</histogram>
+
 <histogram name="Memory.PressureWindowDuration2.{Type}" units="ms"
-    expires_after="2027-02-07">
+    expires_after="2027-04-18">
   <owner>fdoray@chromium.org</owner>
   <owner>andresrperez@chromium.org</owner>
   <owner>catan-team@chromium.org</owner>
@@ -2804,7 +2999,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Memory.Renderer.EvictedLockedResources.{Source}" units="KB"
-    expires_after="2027-03-01">
+    expires_after="2027-05-02">
   <owner>jonross@chromium.org</owner>
   <owner>chrome-gpu-memory@google.com</owner>
   <summary>
@@ -2839,7 +3034,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Memory.Renderer.MappingsCount" units="count"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>lizeb@chromium.org</owner>
   <owner>chrome-memory@google.com</owner>
   <summary>
@@ -2970,7 +3165,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Memory.RendererProcessCount2" units="processes"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>creis@chromium.org</owner>
   <owner>nasko@chromium.org</owner>
   <summary>
@@ -3009,7 +3204,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Memory.RenderProcessHost.Count2.InitializedAndNotDead"
-    units="processes" expires_after="2027-02-28">
+    units="processes" expires_after="2027-05-02">
   <owner>alexmos@chromium.org</owner>
   <owner>creis@chromium.org</owner>
   <owner>lukasza@chromium.org</owner>
@@ -3124,11 +3319,100 @@ chromium-metrics-reviews@google.com.
   </summary>
 </histogram>
 
-<histogram name="Memory.System.MemUsedMB" units="MB" expires_after="2027-02-07">
+<histogram name="Memory.System.MemUsedMB" units="MB" expires_after="2027-04-11">
   <owner>hidehiko@chromium.org</owner>
   <summary>
     System-wide estimate of memory used in ChromeOS, calculated as the
     difference between the amount of total and available memory.
+  </summary>
+</histogram>
+
+<histogram name="Memory.SystemMemoryLists.IntervalsBelow{Threshold}"
+    units="intervals" expires_after="2027-04-11">
+  <owner>fdoray@chromium.org</owner>
+  <owner>catan-team@chromium.org</owner>
+  <summary>
+    Recorded on Windows only. The number of system memory list samples over the
+    course of 30s in which total Available physical memory (the sum of the Zero,
+    Free, and Standby lists) was strictly below {Threshold}. Based on samples
+    collected every 100ms, and emitted every 30s in the browser process after
+    main message loop start.
+  </summary>
+  <token key="Threshold">
+    <variant name="5Pct" summary="5% of total OS-visible physical memory"/>
+    <variant name="10Pct" summary="10% of total OS-visible physical memory"/>
+    <variant name="15Pct" summary="15% of total OS-visible physical memory"/>
+    <variant name="150MB" summary="150 MiB"/>
+    <variant name="250MB" summary="250 MiB"/>
+    <variant name="350MB" summary="350 MiB"/>
+  </token>
+</histogram>
+
+<histogram name="Memory.SystemMemoryLists.MaxAvailableMemoryAfterMinMB"
+    units="MB" expires_after="2027-04-11">
+  <owner>fdoray@chromium.org</owner>
+  <owner>catan-team@chromium.org</owner>
+  <summary>
+    Recorded on Windows only. The maximum Available physical memory (Zero, Free,
+    and Standby lists) observed at or after the sample that recorded the minimum
+    Available physical memory within a 30s recording window. Note that if a
+    rebound is still in progress when the 30s window closes, this only captures
+    the level reached by the end of the window. Based on system memory list
+    samples collected every 100ms, and emitted every 30s in the browser process
+    after main message loop start.
+  </summary>
+</histogram>
+
+<histogram name="Memory.SystemMemoryLists.MaxAvailableMemoryAfterMinPercent"
+    units="%" expires_after="2027-04-11">
+  <owner>fdoray@chromium.org</owner>
+  <owner>catan-team@chromium.org</owner>
+  <summary>
+    Recorded on Windows only. The maximum Available physical memory (Zero, Free,
+    and Standby lists) as a percentage of total OS-visible physical memory
+    observed at or after the sample that recorded the minimum Available physical
+    memory within a 30s recording window. Note that if a rebound is still in
+    progress when the 30s window closes, this only captures the level reached by
+    the end of the window. Based on system memory list samples collected every
+    100ms, and emitted every 30s in the browser process after main message loop
+    start.
+  </summary>
+</histogram>
+
+<histogram name="Memory.SystemMemoryLists.MaxModifiedPageCount" units="pages"
+    expires_after="2027-04-11">
+  <owner>fdoray@chromium.org</owner>
+  <owner>catan-team@chromium.org</owner>
+  <summary>
+    Recorded on Windows only. The maximum number of pages observed in the
+    Modified page list over a 30s recording window. Based on system memory list
+    samples collected every 100ms, and emitted every 30s in the browser process
+    after main message loop start.
+  </summary>
+</histogram>
+
+<histogram name="Memory.SystemMemoryLists.MinAvailableMemoryMB" units="MB"
+    expires_after="2027-04-11">
+  <owner>fdoray@chromium.org</owner>
+  <owner>catan-team@chromium.org</owner>
+  <summary>
+    Recorded on Windows only. The minimum Available physical memory (Zero, Free,
+    and Standby lists) observed over a 30s recording window. Based on system
+    memory list samples collected every 100ms, and emitted every 30s in the
+    browser process after main message loop start.
+  </summary>
+</histogram>
+
+<histogram name="Memory.SystemMemoryLists.MinAvailableMemoryPercent" units="%"
+    expires_after="2027-04-11">
+  <owner>fdoray@chromium.org</owner>
+  <owner>catan-team@chromium.org</owner>
+  <summary>
+    Recorded on Windows only. The minimum Available physical memory (Zero, Free,
+    and Standby lists) as a percentage of total OS-visible physical memory
+    observed over a 30s recording window. Based on system memory list samples
+    collected every 100ms, and emitted every 30s in the browser process after
+    main message loop start.
   </summary>
 </histogram>
 
@@ -3182,7 +3466,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Memory.SystemMemoryLists.{Level}IntervalsPerThirtySeconds.{PageList}"
-    units="intervals" expires_after="2027-02-07">
+    units="intervals" expires_after="2027-04-11">
   <owner>spvm@google.com</owner>
   <owner>etienneb@google.com</owner>
   <summary>
@@ -3208,7 +3492,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Memory.SystemMemoryLists.{PageCount}Count" units="pages"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>spvm@google.com</owner>
   <owner>etienneb@google.com</owner>
   <summary>
@@ -3301,7 +3585,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Memory.Total.PrivateMemoryFootprintVisibleOrHigherPriorityRenderers"
-    units="MB" expires_after="2027-02-07">
+    units="MB" expires_after="2027-04-11">
   <owner>ckitagawa@chromium.org</owner>
   <owner>yfriedman@chromium.org</owner>
   <summary>
@@ -3327,7 +3611,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Memory.Total.RendererBlinkGC" units="MB"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>fdoray@chromium.org</owner>
   <owner>lizeb@chromium.org</owner>
   <summary>
@@ -3364,7 +3648,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Memory.Total.RendererPrivateMemoryFootprint" units="MB"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>tommckee@chromium.org</owner>
   <improvement direction="LOWER_IS_BETTER"/>
   <summary>
@@ -3383,7 +3667,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Memory.Total.RendererPrivateMemoryFootprintExcludingWaived"
-    units="MB" expires_after="2027-02-07">
+    units="MB" expires_after="2027-04-11">
   <owner>ckitagawa@chromium.org</owner>
   <owner>yfriedman@chromium.org</owner>
   <improvement direction="LOWER_IS_BETTER"/>
@@ -3398,7 +3682,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Memory.Total.RendererPrivateMemoryFootprintVisibleOrHigherPriority"
-    units="MB" expires_after="2027-02-07">
+    units="MB" expires_after="2027-04-11">
   <owner>ckitagawa@chromium.org</owner>
   <owner>yfriedman@chromium.org</owner>
   <improvement direction="LOWER_IS_BETTER"/>
@@ -3453,7 +3737,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Memory.Total.SharedMemoryFootprint" units="MB"
-    expires_after="2027-02-28">
+    expires_after="2027-05-02">
   <owner>erikchen@chromium.org</owner>
   <owner>ssid@chromium.org</owner>
   <summary>

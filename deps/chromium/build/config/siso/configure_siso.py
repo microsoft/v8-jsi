@@ -31,10 +31,6 @@ _KNOWN_GOOGLE_PROJECTS = (
     'rbe-webrtc-untrusted',
 )
 
-_GOOGLE_CROS_STAR = os.path.join(
-    THIS_DIR, "backend_config", "google_cros_chroot.star"
-)
-
 
 def ReadConfig():
     entries = {}
@@ -116,7 +112,9 @@ def main():
         if project in _KNOWN_GOOGLE_PROJECTS:
             reapi_backend_config_path = _GOOGLE_STAR
         elif project.startswith('chromeos-') and project.endswith('-bot'):
-            reapi_backend_config_path = _GOOGLE_CROS_STAR
+            # ChromeOS RBE. google.star adjusts the platform properties
+            # based on the reapi_instance.
+            reapi_backend_config_path = _GOOGLE_STAR
 
     if reapi_backend_config_path:
         if not os.path.isabs(reapi_backend_config_path):
@@ -125,7 +123,10 @@ def main():
             )
         if os.path.exists(_BACKEND_STAR):
             os.remove(_BACKEND_STAR)
-        shutil.copy2(reapi_backend_config_path, _BACKEND_STAR)
+        # Copy only the contents. shutil.copy2 would also copy xattrs, and
+        # setting some of them (e.g. tags added by security agents) can fail
+        # with EACCES, which Python 3.11 doesn't ignore.
+        shutil.copyfile(reapi_backend_config_path, _BACKEND_STAR)
 
     if not os.path.exists(_BACKEND_STAR):
         print(

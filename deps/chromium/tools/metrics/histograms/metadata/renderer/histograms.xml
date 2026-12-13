@@ -212,7 +212,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Renderer.Font.PrimaryFont.DomContentLoaded" units="ms"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>kojii@chromium.org</owner>
   <owner>tkent@chromium.org</owner>
   <owner>layout-dev@chromium.org</owner>
@@ -236,7 +236,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Renderer.Font.PrimaryFont.FCP" units="ms"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>kojii@chromium.org</owner>
   <owner>tkent@chromium.org</owner>
   <owner>layout-dev@chromium.org</owner>
@@ -260,7 +260,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Renderer.Font.SystemFallback.DomContentLoaded" units="ms"
-    expires_after="2026-11-29">
+    expires_after="2027-11-29">
   <owner>kojii@chromium.org</owner>
   <owner>tkent@chromium.org</owner>
   <owner>layout-dev@chromium.org</owner>
@@ -308,7 +308,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Renderer.Images.HasOverfetchedPixels" enum="Boolean"
-    expires_after="2027-03-03">
+    expires_after="2027-05-02">
   <owner>mmocny@chromium.org</owner>
   <owner>speed-metrics-dev@chromium.org</owner>
   <summary>
@@ -342,7 +342,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Renderer.Images.OverfetchedPixels" units="px^2"
-    expires_after="2027-03-03">
+    expires_after="2027-05-02">
   <owner>mmocny@chromium.org</owner>
   <owner>speed-metrics-dev@chromium.org</owner>
   <summary>
@@ -420,6 +420,35 @@ chromium-metrics-reviews@google.com.
   </summary>
 </histogram>
 
+<histogram
+    name="Renderer.PaintTiming.ContentfulPaintCount{FrameType}.{Lifecycle}"
+    units="count" expires_after="2027-08-31">
+  <owner>mmocny@chromium.org</owner>
+  <owner>shaseley@chromium.org</owner>
+  <owner>speed-metrics-dev@chromium.org</owner>
+  <summary>
+    Records the number of unique paints in {FrameType} that produced any new
+    image or text paint timing records {Lifecycle}. This includes initial paints
+    of visible images or text, elements that are removed and re-added to the
+    DOM, and text repaints after user interaction (tracked for soft
+    navigations). Recorded once per committed HTML/XHTML document (excluding
+    initial empty documents).
+  </summary>
+  <token key="FrameType">
+    <variant name="" summary="an outermost main frame"/>
+    <variant name=".Subframe" summary="a subframe (including fenced frames)"/>
+  </token>
+  <token key="Lifecycle">
+    <variant name="BeforeInputOrScroll"
+        summary="before the first user input or scroll (or until the page is
+                 first hidden or the document context is destroyed if no
+                 input or scroll occurred)"/>
+    <variant name="UntilPageHiddenOrContextDestroyed"
+        summary="until the page is first hidden or the document execution
+                 context is destroyed"/>
+  </token>
+</histogram>
+
 <histogram name="Renderer.PaintTiming.PresentationCallbackIdDelta"
     units="count" expires_after="2027-08-31">
   <owner>shaseley@chromium.org</owner>
@@ -487,7 +516,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Renderer.ProcessLifetime3{RendererHostedContentType}"
-    units="ms" expires_after="2027-02-07">
+    units="ms" expires_after="2027-04-11">
   <owner>fdoray@chromium.org</owner>
   <owner>olivierli@chromium.org</owner>
   <owner>catan-team@chromium.org</owner>
@@ -509,7 +538,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Renderer.Unresponsive.Reason{WidgetVisibility}"
-    enum="RendererIsUnresponsiveReason" expires_after="2027-02-07">
+    enum="RendererIsUnresponsiveReason" expires_after="2027-04-11">
   <owner>pmonette@chromium.org</owner>
   <owner>catan-team@chromium.org</owner>
   <summary>
@@ -588,7 +617,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="RendererScheduler.QueueingDuration.{Priority}Priority"
-    units="microseconds" expires_after="2027-02-07">
+    units="microseconds" expires_after="2027-04-11">
   <owner>szager@chromium.org</owner>
   <owner>paint-dev@chromium.org</owner>
   <summary>
@@ -616,7 +645,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="RendererScheduler.RendererMain.TaskOffCpuDuration" units="ms"
-    expires_after="2027-01-17">
+    expires_after="2027-04-11">
   <owner>anandrv@google.com</owner>
   <owner>clank-performance-team@google.com</owner>
   <summary>

@@ -569,7 +569,7 @@
       ],
       "texts": [
         {
-          "file": "deps/chromium/base/third_party/double_conversion/LICENSE"
+          "file": "deps/chromium/base/third_party/double_conversion/src/LICENSE"
         }
       ],
       "in": [
@@ -586,22 +586,6 @@
       "texts": [
         {
           "file": "deps/chromium/third_party/zlib/LICENSE"
-        }
-      ],
-      "in": [
-        "sbox.exe"
-      ]
-    },
-    {
-      "id": "simdutf-chromium",
-      "name": "simdutf (Chromium copy)",
-      "license": "MIT",
-      "paths": [
-        "deps/chromium/third_party/simdutf/"
-      ],
-      "texts": [
-        {
-          "file": "deps/chromium/third_party/simdutf/LICENSE"
         }
       ],
       "in": [

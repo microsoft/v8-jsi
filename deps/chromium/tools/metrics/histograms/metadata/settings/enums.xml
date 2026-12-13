@@ -84,6 +84,7 @@ chromium-metrics-reviews@google.com.
   <int value="-94642184" label="BlockedCredentialFragmentView"/>
   <int value="-67456740" label="MainSettings"/>
   <int value="-45144853" label="DownloadSettings"/>
+  <int value="-31712463" label="OnStartupSettingsFragment"/>
   <int value="-27162861" label="(Obsolete) FledgeFragment"/>
   <int value="2516405" label="TranslateTargetLanguagePickerFragment"/>
   <int value="6178351" label="ContentLanguagePickerFragment"/>
@@ -103,7 +104,7 @@ chromium-metrics-reviews@google.com.
   <int value="453432714" label="AboutChromeSettings"/>
   <int value="455040669" label="EmptyFragment"/>
   <int value="460038414" label="PreloadPagesSettingsFragment"/>
-  <int value="461783669" label="SafetyHubNotificationsFragment"/>
+  <int value="461783669" label="(Obsolete) SafetyHubNotificationsFragment"/>
   <int value="493474121" label="StandardProtectionSettingsFragment"/>
   <int value="513483078" label="DoNotTrackSettings"/>
   <int value="590543987" label="StorageAccessSubpageSettings"/>
@@ -222,24 +223,6 @@ chromium-metrics-reviews@google.com.
   <int value="1" label="Standard preloading"/>
   <int value="2" label="Extended preloading"/>
 </enum>
-
-<!-- LINT.IfChange(SafetyCheckNotificationsModuleInteractions) -->
-
-<enum name="SafetyCheckNotificationsModuleInteractions">
-  <int value="0" label="Block"/>
-  <int value="1" label="Block all"/>
-  <int value="2" label="Ignore"/>
-  <int value="3" label="Minimize"/>
-  <int value="4" label="Reset"/>
-  <int value="5" label="Undo block"/>
-  <int value="6" label="Undo ignore"/>
-  <int value="7" label="Undo reset"/>
-  <int value="8" label="Open review UI"/>
-  <int value="9" label="Undo block all"/>
-  <int value="10" label="Go to settings"/>
-</enum>
-
-<!-- LINT.ThenChange(//chrome/browser/resources/settings/metrics_browser_proxy.ts:SafetyCheckNotificationsModuleInteractions) -->
 
 <enum name="SafetyCheckPasswordsStatus">
   <int value="0" label="CHECKING"/>
@@ -406,21 +389,10 @@ chromium-metrics-reviews@google.com.
 
 <!-- LINT.ThenChange(//chrome/browser/resources/settings/metrics_browser_proxy.ts:AiPageComposeInteractions) -->
 
-<!-- LINT.IfChange(SettingsAiPageHistorySearchInteractions) -->
-
-<enum name="SettingsAiPageHistorySearchInteractions">
-  <int value="0" label="History Search enabled"/>
-  <int value="1" label="History Search disabled"/>
-  <int value="2" label="Feature link clicked"/>
-  <int value="3" label="Learn more link clicked"/>
-</enum>
-
-<!-- LINT.ThenChange(//chrome/browser/resources/settings/metrics_browser_proxy.ts:AiPageHistorySearchInteractions) -->
-
 <!-- LINT.IfChange(SettingsAiPageInteractions) -->
 
 <enum name="SettingsAiPageInteractions">
-  <int value="0" label="History Search row click"/>
+  <int value="0" label="History Search row click (Deprecated 10/2026)"/>
   <int value="1" label="Compare row click"/>
   <int value="2" label="Compose row click"/>
   <int value="3" label="Tab organization row click (Deprecated 03/2026)"/>
@@ -670,6 +642,13 @@ chromium-metrics-reviews@google.com.
   <int value="36" label="kScheduleToFlushToDisk"/>
   <int value="37" label="kInitialInstallList"/>
   <int value="38" label="kInitialInstallProviderName"/>
+  <int value="39" label="kFileSystemAccessExtendedPermission"/>
+  <int value="40" label="kFileSystemAccessChooserData"/>
+  <int value="41" label="kDefaultFileSystemAccessExtendedPermission"/>
+  <int value="42" label="kFileSystemReadGuard"/>
+  <int value="43" label="kFileSystemWriteGuard"/>
+  <int value="44" label="kDefaultFileSystemReadGuard"/>
+  <int value="45" label="kDefaultFileSystemWriteGuard"/>
 </enum>
 
 </enums>

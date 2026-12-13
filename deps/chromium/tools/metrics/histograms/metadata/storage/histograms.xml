@@ -79,15 +79,6 @@ chromium-metrics-reviews@google.com.
   <variant name="VersionChange"/>
 </variants>
 
-<variants name="InterestGroupStorageProtoType">
-  <variant name="AdProtos" summary="AdProtos"/>
-  <variant name="BiddingAndAuctionServerKeyProtos"
-      summary="BiddingAndAuctionServerKeyProtos"/>
-  <variant name="KAnonKeyProtos" summary="KAnonKeyProtos"/>
-  <variant name="ListOfOrigins" summary="ListOfOrigins"/>
-  <variant name="ListOfTimestamps" summary="ListOfTimestamps"/>
-</variants>
-
 <variants name="LevelDBEnvTypes">
   <variant name="IDB." summary="Restricted to IndexedDB LevelDB environments"/>
   <variant name="ServiceWorker."
@@ -156,30 +147,6 @@ chromium-metrics-reviews@google.com.
   </summary>
 </histogram>
 
-<histogram name="API.TopLevelStorageAccess.RequestOutcome"
-    enum="TopLevelStorageAccessRequestOutcome" expires_after="2027-01-17">
-  <owner>cfredric@chromium.org</owner>
-  <owner>mreichhoff@chromium.org</owner>
-  <summary>
-    Records the outcome of a particular Top-Level Storage Access API permission
-    request.
-
-    Recorded at the time of the request, for every request.
-  </summary>
-</histogram>
-
-<histogram name="API.TopLevelStorageAccess.RequestStorageAccessFor2"
-    enum="RequestStorageResult" expires_after="2027-02-14">
-  <owner>cfredric@chromium.org</owner>
-  <owner>mreichhoff@chromium.org</owner>
-  <summary>
-    Records invocations of document.requestStorageAccessFor and reasons the
-    request was approved or rejected. Recorded for every call to the function,
-    regardless of outcome. Note that API.StorageAccess.RequestStorageAccess is
-    similar, but for the other variant of this API.
-  </summary>
-</histogram>
-
 <histogram name="Clipboard.Read" enum="ClipboardFormatRead"
     expires_after="2026-12-27">
   <owner>huangdarwin@chromium.org</owner>
@@ -208,7 +175,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Clipboard.Write" enum="ClipboardFormatWrite"
-    expires_after="2027-02-28">
+    expires_after="2027-05-02">
   <owner>huangdarwin@chromium.org</owner>
   <owner>src/ui/base/clipboard/OWNERS</owner>
   <summary>
@@ -555,7 +522,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="IndexedDB.NumConnections.OnCreateAbove10k" units="connections"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>fdoray@chromium.org</owner>
   <owner>catan-team@chromium.org</owner>
   <summary>
@@ -567,7 +534,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="IndexedDB.NumPendingConnections.OnCreateAbove10k"
-    units="connections" expires_after="2027-02-07">
+    units="connections" expires_after="2027-04-11">
   <owner>fdoray@chromium.org</owner>
   <owner>catan-team@chromium.org</owner>
   <summary>
@@ -593,7 +560,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="IndexedDB.NumTransactionsInIDBDatabaseOnTransactionCreated.10kTransactions"
-    units="transactions" expires_after="2027-02-07">
+    units="transactions" expires_after="2027-04-11">
   <owner>fdoray@chromium.org</owner>
   <owner>catan-team@chromium.org</owner>
   <summary>
@@ -635,6 +602,34 @@ chromium-metrics-reviews@google.com.
 
     Logged once for each blob that's in a row (IndexedDBValue) that is read from
     the DB.
+  </summary>
+</histogram>
+
+<histogram name="IndexedDB.SQLite.ConnectionDestructionGracePeriodWasUseful"
+    enum="Boolean" expires_after="2027-05-04">
+  <owner>leimy@chromium.org</owner>
+  <owner>evanstade@microsoft.com</owner>
+  <owner>chrome-owp-storage@google.com</owner>
+  <summary>
+    Records whether the destruction grace period for a DatabaseConnection
+    successfully enabled reuse of that DatabaseConnection at a later point in
+    time.
+
+    This is logged at the end of the grace period, unless the DatabaseConnection
+    was forcefully destroyed before that time elapsed.
+  </summary>
+</histogram>
+
+<histogram name="IndexedDB.SQLite.ConnectionReopenedAfterDestruction"
+    units="ms" expires_after="2027-05-04">
+  <owner>leimy@chromium.org</owner>
+  <owner>evanstade@microsoft.com</owner>
+  <owner>chrome-owp-storage@google.com</owner>
+  <summary>
+    The gap between when a DatabaseConnection self destructed (at the end of its
+    grace period), to the next time a new DatabaseConnection is created for the
+    same database. Nothing is logged if such a database is never reopened, or is
+    reopened after the entire backing store was recreated.
   </summary>
 </histogram>
 
@@ -819,7 +814,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="IndexedDB.TransactionTimeout.{TransactionCount}IsAborted"
-    enum="IDBTransactionMode" expires_after="2027-02-07">
+    enum="IDBTransactionMode" expires_after="2027-04-11">
   <owner>fdoray@chromium.org</owner>
   <owner>catan-team@chromium.org</owner>
   <summary>
@@ -927,7 +922,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="LevelDBEnv.SyncResult" enum="PlatformFileError"
-    expires_after="2027-02-28">
+    expires_after="2027-05-02">
   <owner>estade@chromium.org</owner>
   <owner>chrome-owp-storage@google.com</owner>
   <summary>
@@ -1200,25 +1195,6 @@ chromium-metrics-reviews@google.com.
   </summary>
 </histogram>
 
-<histogram name="Storage.Blob.SideDataAccessType" enum="BlobSideDataAccessType"
-    expires_after="2027-04-05">
-  <owner>leimy@chromium.org</owner>
-  <owner>evanstade@microsoft.com</owner>
-  <owner>chrome-owp-storage@google.com</owner>
-  <summary>
-    Records metrics related to Blob side data (Cache API code cache).
-
-    Records when
-
-    (0) a Blob URL is served for a Blob that does not have side data.
-
-    (1) a Blob URL is served for a Blob that has side data.
-
-    (2) a service worker uses Cache API to serve a script resource request
-    (script src=&quot;/app.js&quot;) and accesses side data.
-  </summary>
-</histogram>
-
 <histogram name="Storage.Buckets.BucketCount" units="buckets"
     expires_after="2026-07-01">
   <owner>estade@chromium.org</owner>
@@ -1317,7 +1293,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Storage.DeclarativePerformanceObserver.ExpiredReportsCount"
-    units="reports" expires_after="2026-12-19">
+    units="reports" expires_after="2027-04-25">
   <owner>sisidovski@chromium.org</owner>
   <owner>chrome-loading@google.com</owner>
   <summary>
@@ -1362,7 +1338,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram name="Storage.DeclarativePerformanceObserver.StoreReportResult"
     enum="DeclarativePerformanceObserverStoreReportResult"
-    expires_after="2026-12-19">
+    expires_after="2027-04-18">
   <owner>sisidovski@chromium.org</owner>
   <owner>chrome-loading@google.com</owner>
   <summary>
@@ -1422,7 +1398,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Storage.FileSystemAccess.AttemptToObserveSymlinkOrJunction"
-    enum="Boolean" expires_after="2026-08-31">
+    enum="Boolean" expires_after="2027-07-11">
   <owner>mych@chromium.org</owner>
   <owner>src/content/browser/file_system_access/OWNERS</owner>
   <summary>
@@ -1430,6 +1406,9 @@ chromium-metrics-reviews@google.com.
     the File System Observer API. Recorded on every observe() call after
     validating the handle and ensuring that read permissions on the handle are
     granted. Only recorded when observing a handle in the LocalFileSystem.
+
+    Warning: this histogram was expired from 2026-08-31 to 2026-11-09; data may
+    be missing.
   </summary>
 </histogram>
 
@@ -1445,50 +1424,49 @@ chromium-metrics-reviews@google.com.
   </summary>
 </histogram>
 
-<histogram name="Storage.FileSystemAccess.FilePathWatcherCallbackError"
-    enum="FileSystemAccessWatchWithChangeInfoResult" expires_after="2026-08-31">
-  <owner>mych@chromium.org</owner>
-  <owner>src/content/browser/file_system_access/OWNERS</owner>
-  <summary>
-    Records if content::FilePathWatcher sends an error to its callback and how
-    it failed. Recorded on every error sent to the callback.
-  </summary>
-</histogram>
-
 <histogram name="Storage.FileSystemAccess.InotifyWatchCount" units="count"
-    expires_after="2026-08-31">
+    expires_after="2027-07-11">
   <owner>mych@chromium.org</owner>
   <owner>src/content/browser/file_system_access/OWNERS</owner>
   <summary>
     Records the high water mark of inotify watches used in a FilePathWatcher on
     Linux. Recorded when the FilePathWatcher is destroyed.
+
+    Warning: this histogram was expired from 2026-08-31 to 2026-11-09; data may
+    be missing.
   </summary>
 </histogram>
 
 <histogram name="Storage.FileSystemAccess.ObservationCallbackRate"
-    units="count" expires_after="2026-08-31">
+    units="count" expires_after="2027-07-11">
   <owner>mych@chromium.org</owner>
   <owner>src/content/browser/file_system_access/OWNERS</owner>
   <summary>
     Records the number of times an observer's callback is triggered per
     observation in a one second window. Recorded one second after a callback has
     been triggered when there is no ongoing window.
+
+    Warning: this histogram was expired from 2026-08-31 to 2026-11-09; data may
+    be missing.
   </summary>
 </histogram>
 
 <histogram name="Storage.FileSystemAccess.ObserverUsage" units="count"
-    expires_after="2026-08-31">
+    expires_after="2027-07-11">
   <owner>mych@chromium.org</owner>
   <owner>src/content/browser/file_system_access/OWNERS</owner>
   <summary>
     Records the high water mark of OS-specific observer resource usage for a
     given StorageKey. Recorded when FileSystemAccessObserverQuotaManager is
     destroyed.
+
+    Warning: this histogram was expired from 2026-08-31 to 2026-11-09; data may
+    be missing.
   </summary>
 </histogram>
 
 <histogram name="Storage.FileSystemAccess.ObserverUsageQuotaExceeded"
-    enum="Boolean" expires_after="2026-11-15">
+    enum="Boolean" expires_after="2027-07-11">
   <owner>mych@chromium.org</owner>
   <owner>src/content/browser/file_system_access/OWNERS</owner>
   <summary>
@@ -1498,56 +1476,71 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Storage.FileSystemAccess.ObserverUsageRate" units="%"
-    expires_after="2026-08-31">
+    expires_after="2027-07-11">
   <owner>mych@chromium.org</owner>
   <owner>src/content/browser/file_system_access/OWNERS</owner>
   <summary>
     Records the percentage ratio of high water mark of OS-specific observer
     resource usage over the total available quota for a given StorageKey.
     Recorded when FileSystemAccessObserverQuotaManager is destroyed.
+
+    Warning: this histogram was expired from 2026-08-31 to 2026-11-09; data may
+    be missing.
   </summary>
 </histogram>
 
 <histogram name="Storage.FileSystemAccess.RestorePermissionPromptOutcome"
     enum="FileSystemAccessRestorePermissionPromptOutcome"
-    expires_after="2026-08-31">
+    expires_after="2027-07-11">
   <owner>mych@chromium.org</owner>
   <owner>src/content/browser/file_system_access/OWNERS</owner>
   <summary>
     The result of a user interaction with the File System Access Persistent
     Permissions restore prompt UI.
+
+    Warning: this histogram was expired from 2026-08-31 to 2026-11-09; data may
+    be missing.
   </summary>
 </histogram>
 
 <histogram name="Storage.FileSystemAccess.ToggleExtendedPermissionOutcome"
-    enum="Boolean" expires_after="2026-08-31">
+    enum="Boolean" expires_after="2027-07-11">
   <owner>mych@chromium.org</owner>
   <owner>src/content/browser/file_system_access/OWNERS</owner>
   <summary>
     The result of a user interaction with the File System Access Persistent
     Permissions Page Info UI checkbox toggle option to enable or disable
     Extended Permissions for a given origin.
+
+    Warning: this histogram was expired from 2026-08-31 to 2026-11-09; data may
+    be missing.
   </summary>
 </histogram>
 
 <histogram name="Storage.FileSystemAccess.WatchWithChangeInfoResult"
-    enum="FileSystemAccessWatchWithChangeInfoResult" expires_after="2026-08-31">
+    enum="FileSystemAccessWatchWithChangeInfoResult" expires_after="2027-07-11">
   <owner>mych@chromium.org</owner>
   <owner>src/content/browser/file_system_access/OWNERS</owner>
   <summary>
     Records if content::FilePathWatcher::WatchWitchChangeInfo succeeds and if it
     doesn't, how it fails. Recorded for every call.
+
+    Warning: this histogram was expired from 2026-08-31 to 2026-11-09; data may
+    be missing.
   </summary>
 </histogram>
 
 <histogram
     name="Storage.FileSystemAccess.{OpType}PermissionRequestOutcome.{EntryType}"
-    enum="FileSystemAccessPermissionRequestOutcome" expires_after="2026-08-31">
+    enum="FileSystemAccessPermissionRequestOutcome" expires_after="2027-07-11">
   <owner>mych@chromium.org</owner>
   <owner>src/content/browser/file_system_access/OWNERS</owner>
   <summary>
     The result of an attempt to request permission to a file or directory via
     the File System Access API.
+
+    Warning: this histogram was expired from 2026-08-31 to 2026-11-09; data may
+    be missing.
   </summary>
   <token key="OpType">
     <variant name="Read" summary="Read permission requested"/>
@@ -1559,307 +1552,30 @@ chromium-metrics-reviews@google.com.
   </token>
 </histogram>
 
-<histogram name="Storage.InterestGroup.AdComponentRenderURLSize" units="bytes"
-    expires_after="2025-07-13">
-  <owner>caraitto@chromium.org</owner>
-  <owner>pauljensen@chromium.org</owner>
+<histogram name="Storage.InMemoryFileRegistry.FindResult"
+    enum="InMemoryFileRegistryFindResult" expires_after="2027-09-30">
+  <owner>yuhengh@chromium.org</owner>
+  <owner>chrome-synapse-team@google.com</owner>
   <summary>
-    Records the size of each ad component renderURL in bytes. Recorded for each
-    ad component, each time an interest group is successfully joined.
+    Records the outcome of looking up a file in storage::InMemoryFileRegistry,
+    which holds files in browser process memory so that they can be handed to a
+    page without being written to disk. Lookups fail for files that were evicted
+    under memory pressure. Recorded each time a file is looked up, e.g. when the
+    page reads it.
   </summary>
 </histogram>
 
-<histogram name="Storage.InterestGroup.AdProtoCompressionRatio" units="%"
-    expires_after="2026-03-22">
-  <owner>caraitto@chromium.org</owner>
-  <owner>pauljensen@chromium.org</owner>
+<histogram name="Storage.InMemoryFileRegistry.RegisterResult"
+    enum="InMemoryFileRegistryRegisterResult" expires_after="2027-09-30">
+  <owner>yuhengh@chromium.org</owner>
+  <owner>chrome-synapse-team@google.com</owner>
   <summary>
-    Records the percentage ratio of compressed size divided by uncompressed size
-    of the AdsProto, times 100. Recorded each time the AdProto is compressed,
-    including both during interest group insertion, and database migration from
-    older uncompressed versions, unless uncompressed size is 0. Includes both
-    ads and ad components.
-  </summary>
-</histogram>
-
-<histogram name="Storage.InterestGroup.AdProtoCompressionTime" units="ms"
-    expires_after="2026-02-01">
-  <owner>caraitto@chromium.org</owner>
-  <owner>pauljensen@chromium.org</owner>
-  <summary>
-    Records the time taken to compress the ad proto. Recorded each time the
-    AdProto is compressed, including both during interest group insertion, and
-    database migration from older uncompressed versions. Includes both ads and
-    ad components.
-  </summary>
-</histogram>
-
-<histogram name="Storage.InterestGroup.AdProtoDecompressionOutcome"
-    enum="AdProtoDecompressionOutcome" expires_after="2025-07-13">
-  <owner>caraitto@chromium.org</owner>
-  <owner>pauljensen@chromium.org</owner>
-  <summary>
-    Records the outcome of interest group AdProto decompression, recorded on
-    each decompression attempt. Includes both ads and ad components.
-  </summary>
-</histogram>
-
-<histogram name="Storage.InterestGroup.AdProtoDecompressionTime" units="ms"
-    expires_after="2025-09-28">
-  <owner>caraitto@chromium.org</owner>
-  <owner>pauljensen@chromium.org</owner>
-  <summary>
-    Records the outcome of interest group AdProto decompression, recorded on
-    each successful decompression attempt. Includes both ads and ad components.
-  </summary>
-</histogram>
-
-<histogram name="Storage.InterestGroup.AdProtoDeserializationTime" units="ms"
-    expires_after="2025-10-12">
-  <owner>caraitto@chromium.org</owner>
-  <owner>pauljensen@chromium.org</owner>
-  <summary>
-    Records the time taken to deserialize the ad proto. Recorded each time the
-    AdProto is deserialized. Includes both ads and ad components.
-  </summary>
-</histogram>
-
-<histogram name="Storage.InterestGroup.AdProtoSerializationTime" units="ms"
-    expires_after="2026-02-05">
-  <owner>caraitto@chromium.org</owner>
-  <owner>pauljensen@chromium.org</owner>
-  <summary>
-    Records the time taken to serialize the ad proto. Recorded each time the
-    AdProto is serialized, including both during interest group insertion, and
-    database migration. Includes both ads and ad components.
-  </summary>
-</histogram>
-
-<histogram name="Storage.InterestGroup.AdProtoSizeCompressed" units="bytes"
-    expires_after="2026-03-22">
-  <owner>caraitto@chromium.org</owner>
-  <owner>pauljensen@chromium.org</owner>
-  <summary>
-    Records the size of the compressed AdProto, recorded each time the AdProto
-    is compressed, including both during interest group insertion, and database
-    migration from older uncompressed versions, even if the uncompressed size is
-    0. Includes both ads and ad components.
-  </summary>
-</histogram>
-
-<histogram name="Storage.InterestGroup.AdProtoSizeUncompressed" units="bytes"
-    expires_after="2025-09-14">
-  <owner>caraitto@chromium.org</owner>
-  <owner>pauljensen@chromium.org</owner>
-  <summary>
-    Records the size of the uncompressed AdProto, recorded each time the AdProto
-    is compressed, including both during interest group insertion, and database
-    migration from older uncompressed versions, even if the uncompressed size is
-    0. Includes both ads and ad components.
-  </summary>
-</histogram>
-
-<histogram name="Storage.InterestGroup.AdRenderURLSize" units="bytes"
-    expires_after="2025-11-16">
-  <owner>caraitto@chromium.org</owner>
-  <owner>pauljensen@chromium.org</owner>
-  <summary>
-    Records the size of each ad renderURL in bytes. Recorded for each ad, each
-    time an interest group is successfully joined.
-  </summary>
-</histogram>
-
-<histogram name="Storage.InterestGroup.DBErrors" units="count"
-    expires_after="2025-06-08">
-  <owner>behamilton@google.com</owner>
-  <owner>pauljensen@chromium.org</owner>
-  <summary>
-    Records the number of database errors that occur when accessing interest
-    group storage.
-  </summary>
-</histogram>
-
-<histogram name="Storage.InterestGroup.DBMaintenanceTime" units="microseconds"
-    expires_after="2025-09-14">
-  <owner>behamilton@google.com</owner>
-  <owner>pauljensen@chromium.org</owner>
-  <summary>
-    Records the time spent performing database maintenance on the interest group
-    storage. Recorded when maintenance is run (approximately once an hour).
-
-    Note that clients without high-resolution clocks will report 0 for very
-    short times.
-  </summary>
-</histogram>
-
-<histogram name="Storage.InterestGroup.DBSize" units="KB"
-    expires_after="2027-04-04">
-  <owner>behamilton@google.com</owner>
-  <owner>pauljensen@chromium.org</owner>
-  <summary>
-    Records the size of the InterestGroup database. Collected prior to database
-    maintenance.
-  </summary>
-</histogram>
-
-<histogram
-    name="Storage.InterestGroup.HeaderObserver.CreatedOpaqueOriginForPrefsCheck"
-    enum="Boolean" expires_after="2025-08-10">
-  <owner>caraitto@chromium.org</owner>
-  <owner>pauljensen@chromium.org</owner>
-  <owner>privacy-sandbox-dev@chromium.org</owner>
-  <summary>
-    Tracks whether or not it was necessary to create a new opaque origin to use
-    as the top-frame origin for the call to
-    `ContentBrowserClient::IsInterestGroupAPIAllowed()` when storing headers
-    received from the network service. Recorded every time this check was made.
-    NOTE: This histogram doesn't apply to normal joins, updates, auctions, etc.
-    -- it just applies to checks applied after receiving headers from the
-    network service.
-  </summary>
-</histogram>
-
-<histogram name="Storage.InterestGroup.InitializationResult"
-    enum="InterestGroupStorageInitializationResult" expires_after="2025-07-13">
-  <owner>caraitto@chromium.org</owner>
-  <owner>pauljensen@chromium.org</owner>
-  <summary>
-    Records the result of database initialization, every time initialization is
-    attempted.
-  </summary>
-</histogram>
-
-<histogram name="Storage.InterestGroup.JSONDeserializationResult"
-    enum="InterestGroupStorageJSONDeserializationResult"
-    expires_after="2026-01-18">
-  <owner>caraitto@chromium.org</owner>
-  <owner>pauljensen@chromium.org</owner>
-  <summary>
-    Records the result of JSON deserialization, every time it is attempted.
-  </summary>
-</histogram>
-
-<histogram name="Storage.InterestGroup.JSONSerializationResult"
-    enum="InterestGroupStorageJSONSerializationResult"
-    expires_after="2025-07-13">
-  <owner>caraitto@chromium.org</owner>
-  <owner>pauljensen@chromium.org</owner>
-  <summary>
-    Records the result of JSON serialization, every time it is attempted.
-  </summary>
-</histogram>
-
-<histogram name="Storage.InterestGroup.KAnonymityKeysCacheHitRate" units="%"
-    expires_after="2026-05-10">
-  <owner>orrb@chromium.org</owner>
-  <owner>privacy-sandbox-dev@chromium.org</owner>
-  <summary>
-    The fraction of keys that need to be fetched for a particular interest group
-    that are available from the on-device cache of keys retained from prior
-    requests to the k-anonymity server. As with other percent metrics, this is
-    recorded as an integer of 0-100. Recorded immediately after the cache is
-    checked for k-anonymity keys prior to attempting a fetch from the
-    k-anonymity server, and only when the cache is checked, i.e. not when the
-    `kFledgeCacheKAnonHashedKeys` feature is disabled.
-
-    See https://github.com/WICG/turtledove/blob/main/FLEDGE.md for the latest
-    version of the FLEDGE explainer.
-  </summary>
-</histogram>
-
-<histogram name="Storage.InterestGroup.PerInterestGroup.NumAdComponents"
-    units="ad components" expires_after="2026-01-18">
-  <owner>caraitto@chromium.org</owner>
-  <owner>pauljensen@chromium.org</owner>
-  <summary>
-    Records the number of ads components per interest group. Recorded each time
-    an interest group is successfully joined when a (potentially-empty) ad
-    components array was passed to joinAdInterestGroup().
-  </summary>
-</histogram>
-
-<histogram name="Storage.InterestGroup.PerInterestGroup.NumAds" units="ads"
-    expires_after="2026-05-24">
-  <owner>caraitto@chromium.org</owner>
-  <owner>pauljensen@chromium.org</owner>
-  <summary>
-    Records the number of ads per interest group. Recorded each time an interest
-    group is successfully joined when a (potentially-empty) ads array was passed
-    to joinAdInterestGroup().
-  </summary>
-</histogram>
-
-<histogram name="Storage.InterestGroup.PerSiteCount" units="groups"
-    expires_after="2026-11-29">
-  <owner>behamilton@google.com</owner>
-  <owner>pauljensen@chromium.org</owner>
-  <summary>
-    Records the number of interest groups loaded for a single group owner when
-    running an ad auction. Recorded for each owner involved in a running ad
-    auction.
-  </summary>
-</histogram>
-
-<histogram name="Storage.InterestGroup.PrevWinsNumEntries" units="entries"
-    expires_after="2025-12-07">
-  <owner>caraitto@chromium.org</owner>
-  <owner>pauljensen@chromium.org</owner>
-  <owner>privacy-sandbox-dev@chromium.org</owner>
-  <summary>
-    Records an estimate of the number of prevWins entries per interest group,
-    reported each time it is loaded from the database, both for on-device and
-    B&amp;A auctions.
-  </summary>
-</histogram>
-
-<histogram name="Storage.InterestGroup.ProtoDeserializationResult.{Type}"
-    enum="InterestGroupStorageProtoDeserializationResult"
-    expires_after="2026-01-18">
-  <owner>caraitto@chromium.org</owner>
-  <owner>pauljensen@chromium.org</owner>
-  <summary>
-    Records the result of {Type} Proto deserialization, every time it is
-    attempted.
-  </summary>
-  <token key="Type" variants="InterestGroupStorageProtoType"/>
-</histogram>
-
-<histogram name="Storage.InterestGroup.ProtoSerializationResult.{Type}"
-    enum="InterestGroupStorageProtoSerializationResult"
-    expires_after="2026-01-18">
-  <owner>caraitto@chromium.org</owner>
-  <owner>pauljensen@chromium.org</owner>
-  <summary>
-    Records the result of {Type} Proto serialization, every time it is
-    attempted.
-  </summary>
-  <token key="Type" variants="InterestGroupStorageProtoType"/>
-</histogram>
-
-<histogram name="Storage.InterestGroup.Upgrade{Outcome}{Version}Version"
-    units="version" expires_after="2025-07-13">
-  <owner>caraitto@chromium.org</owner>
-  <owner>pauljensen@chromium.org</owner>
-  <summary>
-    Records the {Version} version number of database upgrades that {Outcome},
-    recorded each time the database upgrade has a &quot;{Outcome}&quot; outcome.
-  </summary>
-  <token key="Outcome">
-    <variant name="Failed" summary="fail"/>
-    <variant name="Succeeded" summary="succeed"/>
-  </token>
-  <token key="Version">
-    <variant name="End" summary="ending"/>
-    <variant name="Start" summary="starting"/>
-  </token>
-</histogram>
-
-<histogram name="Storage.InterestGroup.VacuumResult"
-    enum="InterestGroupStorageVacuumResult" expires_after="2025-07-13">
-  <owner>caraitto@chromium.org</owner>
-  <owner>pauljensen@chromium.org</owner>
-  <summary>
-    Records the result of the vacuum operation, every time it is attempted.
+    Records the outcome of registering a file with
+    storage::InMemoryFileRegistry, which holds files in browser process memory
+    so that they can be handed to a page without being written to disk.
+    Registration fails if holding the file would exceed the registry's memory
+    limit, which shrinks under memory pressure. Recorded each time a file is
+    registered.
   </summary>
 </histogram>
 
@@ -1991,7 +1707,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Storage.{DomStorageType}.Duration.{Operation}.{DomStorageBackingStoreLifetime}"
-    units="ms" expires_after="2027-02-28">
+    units="ms" expires_after="2027-05-02">
   <owner>leimy@chromium.org</owner>
   <owner>fergal@chromium.org</owner>
   <owner>rahsin@microsoft.com</owner>
@@ -2086,7 +1802,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="Storage.{DomStorageType}.ShutdownDroppedChanges"
-    enum="Boolean" expires_after="2026-11-01">
+    enum="Boolean" expires_after="2027-05-07">
   <owner>leimy@chromium.org</owner>
   <owner>stevebe@microsoft.com</owner>
   <owner>chrome-owp-storage@google.com</owner>
@@ -2128,7 +1844,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="Storage.{DomStorageType}.{Operation}.{DomStorageBackingStoreLifetime}"
-    enum="DomStorageDbStatusType" expires_after="2027-02-10">
+    enum="DomStorageDbStatusType" expires_after="2027-04-11">
   <owner>leimy@chromium.org</owner>
   <owner>fergal@chromium.org</owner>
   <owner>rahsin@microsoft.com</owner>

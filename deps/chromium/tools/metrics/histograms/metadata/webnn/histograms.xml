@@ -38,14 +38,6 @@ chromium-metrics-reviews@google.com.
       summary="time predictionFromFeatures took when calling dispatch()."/>
 </variants>
 
-<variants name="WebNNDMLActions">
-  <variant name="Compilation" summary="time to compile the DirectML graph."/>
-  <variant name="RecordGraphExecutionOnBackgroundThread"
-      summary="time to record graph execution on background thread."/>
-  <variant name="RecordGraphExecutionOnMainThread"
-      summary="time to record graph execution on the main thread."/>
-</variants>
-
 <variants name="WebNNOrtActions">
   <variant name="Compilation" summary="time to compile the graph."/>
   <variant name="CreateEnvironment"
@@ -128,26 +120,6 @@ chromium-metrics-reviews@google.com.
   <summary>Records what device type WebNN is running on.</summary>
 </histogram>
 
-<histogram name="WebNN.DML.TimingMs.{WebNNDMLActions}" units="ms"
-    expires_after="2027-06-27">
-  <owner>reillyg@chromium.org</owner>
-  <owner>src/services/webnn/OWNERS</owner>
-  <summary>
-    The time taken to perform a WebNN DML action. This includes
-    {WebNNDMLActions}
-  </summary>
-  <token key="WebNNDMLActions" variants="WebNNDMLActions"/>
-</histogram>
-
-<histogram name="WebNN.DMLCreateDevice.Error" enum="Hresult"
-    expires_after="2027-06-27">
-  <owner>reillyg@chromium.org</owner>
-  <owner>src/services/webnn/OWNERS</owner>
-  <summary>
-    The HRESULT returned when an attempt to create a dml device fails.
-  </summary>
-</histogram>
-
 <histogram name="WebNN.MLTensor.TimingMs.Read" units="ms"
     expires_after="2027-06-27">
   <owner>reillyg@chromium.org</owner>
@@ -164,6 +136,19 @@ chromium-metrics-reviews@google.com.
     operator has been used. The enum value GraphBuilt is always logged once per
     MLGraph, so to see the prevalence of a given operator, you need to divide
     its count by GraphBuilt count.
+  </summary>
+</histogram>
+
+<histogram name="WebNN.ORT.EpContextModelResult"
+    enum="WebNNOrtEpContextModelResult" expires_after="2027-06-27">
+  <owner>reillyg@chromium.org</owner>
+  <owner>src/services/webnn/OWNERS</owner>
+  <summary>
+    Records the result of validating a compiled model received from the Compiler
+    process for an execution provider that compiles into an EPContext model
+    (defense-in-depth at the Compiler-to-GPU trust boundary). Emitted once per
+    validated model, whether it is accepted or rejected. A model is accepted
+    only if it carries exactly one EPContext node and nothing else.
   </summary>
 </histogram>
 
@@ -206,7 +191,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="WebNN.ORT.WinAppRuntimeInstallState"
-    enum="WinAppRuntimeInstallStateUma" expires_after="2027-01-03">
+    enum="WinAppRuntimeInstallStateUma" expires_after="2027-04-25">
   <owner>reillyg@chromium.org</owner>
   <owner>src/services/webnn/OWNERS</owner>
   <summary>

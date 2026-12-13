@@ -136,6 +136,7 @@ chromium-metrics-reviews@google.com.
   <int value="10" label="IMAGE_EMBEDDING_MATCH"/>
   <int value="11" label="USER_REPORT"/>
   <int value="12" label="UNFAMILIAR_LOGIN_PAGE"/>
+  <int value="13" label="POLICY_ENGINE"/>
 </enum>
 
 <!-- LINT.ThenChange(//components/safe_browsing/core/common/proto/csd.proto:ClientSideDetectionType) -->
@@ -288,7 +289,7 @@ chromium-metrics-reviews@google.com.
   <int value="4" label="Referring app found, referring WebAPK found"/>
 </enum>
 
-<!-- LINT.ThenChange(//components/safe_browsing/core/browser/referring_app_info.h:GetReferringAppInfoResult) -->
+<!-- LINT.ThenChange(//components/safe_browsing/core/browser/referring_app_info/referring_app_info.h:GetReferringAppInfoResult) -->
 
 <enum name="SBClientDetectionClassifyThresholdsResult">
   <int value="0" label="Success"/>
@@ -451,6 +452,55 @@ chromium-metrics-reviews@google.com.
 
 <!-- LINT.ThenChange(//components/safe_browsing/content/renderer/phishing_classifier/phishing_image_embedder_delegate.h:CancelImageEmbeddingReason) -->
 
+<!-- LINT.IfChange(SBClientPhishingClassificationVisibility) -->
+
+<enum name="SBClientPhishingClassificationVisibility">
+  <int value="0" label="Hidden"/>
+  <int value="1" label="Occluded"/>
+  <int value="2" label="Visible"/>
+</enum>
+
+<!-- LINT.ThenChange(//components/safe_browsing/content/browser/client_side_detection_host.h:ClassificationVisibility) -->
+
+<!-- LINT.IfChange(SBClientPhishingDelayedForceRequestPingEvent) -->
+
+<enum name="SBClientPhishingDelayedForceRequestPingEvent">
+  <int value="0" label="Scheduled"/>
+  <int value="1" label="Started"/>
+  <int value="2" label="Cancelled"/>
+  <int value="3" label="Sent"/>
+  <int value="4" label="Skipped (URL changed since the first ping)"/>
+</enum>
+
+<!-- LINT.ThenChange(//components/safe_browsing/core/common/client_side_detection_enums.h:DelayedForceRequestPingEvent) -->
+
+<!-- LINT.IfChange(SBClientPhishingForceRequestPingOrder) -->
+
+<enum name="SBClientPhishingForceRequestPingOrder">
+  <int value="0" label="First ping (immediate)"/>
+  <int value="1" label="Second ping (delayed)"/>
+</enum>
+
+<!-- LINT.ThenChange(//components/safe_browsing/core/common/client_side_detection_enums.h:ForceRequestPingOrder) -->
+
+<!-- LINT.IfChange(SBClientPhishingMultimodalScreenshotCaptureStatus) -->
+
+<enum name="SBClientPhishingMultimodalScreenshotCaptureStatus">
+  <int value="0" label="Success"/>
+  <int value="1" label="Tab not visible or URL changed"/>
+  <int value="2" label="RenderWidgetHostView unavailable"/>
+  <int value="3" label="CopyFromSurface failed"/>
+  <int value="4" label="Empty bitmap"/>
+  <int value="5" label="Encoding failed"/>
+  <int value="6" label="WebState unavailable (iOS)"/>
+  <int value="7" label="PageContext extraction failed (iOS)"/>
+  <int value="8" label="Snapshot missing from PageContext (iOS)"/>
+  <int value="9" label="Base64 decode failed (iOS)"/>
+  <int value="10" label="CopyFromSurface timed out"/>
+</enum>
+
+<!-- LINT.ThenChange(//components/safe_browsing/core/common/client_side_detection_enums.h:MultimodalScreenshotCaptureStatus) -->
+
 <enum name="SBClientPhishingScorerCreationStatus">
   <int value="0" label="SUCCESS"/>
   <int value="1" label="MODEL_OPEN_FAIL"/>
@@ -469,7 +519,7 @@ chromium-metrics-reviews@google.com.
   <int value="3" label="Scorer is missing after snapshot"/>
 </enum>
 
-<!-- LINT.ThenChange(//ios/chrome/browser/safe_browsing/model/client_side_detection/client_side_detection_host_ios.h:VisualClassificationEarlyReturnReason) -->
+<!-- LINT.ThenChange(//components/safe_browsing/core/browser/client_side_detection_host_base.h:VisualClassificationEarlyReturnReason) -->
 
 <!-- LINT.IfChange(SBClientPhishingVisualExtractionFrameState) -->
 

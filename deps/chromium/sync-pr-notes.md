@@ -1,24 +1,24 @@
 ## Upstream Sync: chromium
 
-Syncing [chromium](https://chromium.googlesource.com/chromium/src) from `a1956b5d` to `9a31f0ac` (tag: `157.0.8103.39`).
+Syncing [chromium](https://chromium.googlesource.com/chromium/src) from `9a31f0ac` to `feb46ee8` (tag: `159.0.8154.59`).
 
 ### Upstream Changes
 
-[`a1956b5d..9a31f0ac`](https://chromium.googlesource.com/chromium/src/+log/a1956b5dc600da374ac77dae6723e664488f09c2..9a31f0acec1854d44e49a73fbf8017598151a583)
+[`9a31f0ac..feb46ee8`](https://chromium.googlesource.com/chromium/src/+log/9a31f0acec1854d44e49a73fbf8017598151a583..feb46ee808abee961e9321277b70b55697d3f8ad)
 
 ### Submodules (9)
 
 | Path | Pin | Source | Files |
 |------|-----|--------|-------|
-| `third_party/boringssl/src` | [`65818adf1641` → `5b83e5d1abf0`](https://boringssl.googlesource.com/boringssl/+log/65818adf16411ca394625f5747a1af28faf95d2c..5b83e5d1abf0ae0033ae52ab579d906b67633b2c) | https://boringssl.googlesource.com/boringssl | 569 modified, 81 added, 3 deleted |
-| `third_party/compiler-rt/src` | [`0408cce08083` → `745ff42c0ef3`](https://chromium.googlesource.com/external/github.com/llvm/llvm-project/compiler-rt/+log/0408cce08083f3d81379ed7d9f5bd26c03e1495b..745ff42c0ef36daa46b309fb0de9b85bea856f54) | https://chromium.googlesource.com/external/github.com/llvm/llvm-project/compiler-rt | 14 modified, 147 added, 0 deleted |
-| `third_party/googletest/src` | `4fe3307fb2d9` (unchanged) | https://chromium.googlesource.com/external/github.com/google/googletest | 0 modified, 0 added, 0 deleted |
-| `third_party/icu` | [`3859e64eed5d` → `2a51536dfb3b`](https://chromium.googlesource.com/chromium/deps/icu/+log/3859e64eed5d34544b27fbcab0ac1685ce83df3c..2a51536dfb3b448bdf3dae70c782ea2879c90904) | https://chromium.googlesource.com/chromium/deps/icu | 0 modified, 1 added, 0 deleted |
-| `third_party/libc++/src` | [`be1c391acca0` → `97b436da4c33`](https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libcxx/+log/be1c391acca009d8d80535ce924e3d285451cdfa..97b436da4c33663581d394f4ee0a5977fc38c2f4) | https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libcxx | 495 modified, 20 added, 8 deleted |
-| `third_party/llvm-libc/src` | [`deb95b5e48e8` → `97e60a1e7f71`](https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libc/+log/deb95b5e48e875920a2eaae799c8dbcd76a6a4db..97e60a1e7f7180965cc84e22ddde9f1d4ffd640f) | https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libc | 47 modified, 1205 added, 0 deleted |
-| `third_party/nasm` | [`358842b6b7dd` → `525a09a813be`](https://chromium.googlesource.com/chromium/deps/nasm/+log/358842b6b7dd69b2ed635bef17f941e030a05e5f..525a09a813be0f75b646ee93fc2a31c27b87d722) | https://chromium.googlesource.com/chromium/deps/nasm | 6 modified, 0 added, 2 deleted |
-| `third_party/perfetto` | [`97c58a94bb64` → `b480aedf9171`](https://chromium.googlesource.com/external/github.com/google/perfetto/+log/97c58a94bb6495c4e202467fb1c55eaa22b5670f..b480aedf9171d15257a110f893bcaa940f94b907) | https://chromium.googlesource.com/external/github.com/google/perfetto | 569 modified, 1419 added, 55 deleted |
-| `third_party/re2/src` | [`972a15cedd00` → `2da0056814cf`](https://chromium.googlesource.com/external/github.com/google/re2/+log/972a15cedd008d846f1a39b2e88ce48d7f166cbd..2da0056814cf180480a19f5cf811e7e1c054bf6d) | https://chromium.googlesource.com/external/github.com/google/re2 | 2 modified, 0 added, 0 deleted |
+| `third_party/boringssl/src` | [`5b83e5d1abf0` → `7968531b8f88`](https://boringssl.googlesource.com/boringssl/+log/5b83e5d1abf0ae0033ae52ab579d906b67633b2c..7968531b8f882e3ab4c38fac8d8674231f40442e) | https://boringssl.googlesource.com/boringssl | 212 modified, 9 added, 7 deleted |
+| `third_party/compiler-rt/src` | [`745ff42c0ef3` → `b4a6f558b5de`](https://chromium.googlesource.com/external/github.com/llvm/llvm-project/compiler-rt/+log/745ff42c0ef36daa46b309fb0de9b85bea856f54..b4a6f558b5de38b73a51119d162178fe5ad98180) | https://chromium.googlesource.com/external/github.com/llvm/llvm-project/compiler-rt | 8 modified, 32 added, 0 deleted |
+| `third_party/googletest/src` | [`4fe3307fb2d9` → `6450691fd7d0`](https://chromium.googlesource.com/external/github.com/google/googletest/+log/4fe3307fb2d9f86d19777c7eb0e4809e9694dde7..6450691fd7d07ef932582206fbafb1a513927e08) | https://chromium.googlesource.com/external/github.com/google/googletest | 4 modified, 0 added, 0 deleted |
+| `third_party/icu` | [`2a51536dfb3b` → `d3c612f44146`](https://chromium.googlesource.com/chromium/deps/icu/+log/2a51536dfb3b448bdf3dae70c782ea2879c90904..d3c612f4414600bd06a68db89944df130b5bc248) | https://chromium.googlesource.com/chromium/deps/icu | 0 modified, 6 added, 0 deleted |
+| `third_party/libc++/src` | [`97b436da4c33` → `def01bd012f5`](https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libcxx/+log/97b436da4c33663581d394f4ee0a5977fc38c2f4..def01bd012f56d2fd8f5e2dc75dc28a846ab9cdb) | https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libcxx | 228 modified, 41 added, 4 deleted |
+| `third_party/llvm-libc/src` | [`97e60a1e7f71` → `885e2a900ba0`](https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libc/+log/97e60a1e7f7180965cc84e22ddde9f1d4ffd640f..885e2a900ba002ef0ba7b4757da90b0f3aa309e8) | https://chromium.googlesource.com/external/github.com/llvm/llvm-project/libc | 32 modified, 404 added, 0 deleted |
+| `third_party/nasm` | `525a09a813be` (unchanged) | https://chromium.googlesource.com/chromium/deps/nasm | 0 modified, 0 added, 0 deleted |
+| `third_party/perfetto` | [`b480aedf9171` → `b6533c5df142`](https://chromium.googlesource.com/external/github.com/google/perfetto/+log/b480aedf9171d15257a110f893bcaa940f94b907..b6533c5df1422eae58d2d3212510d47483d2631c) | https://chromium.googlesource.com/external/github.com/google/perfetto | 343 modified, 251 added, 11 deleted |
+| `third_party/re2/src` | `2da0056814cf` (unchanged) | https://chromium.googlesource.com/external/github.com/google/re2 | 0 modified, 0 added, 0 deleted |
 
 ### Gitlinks not followed
 
@@ -30,13 +30,14 @@ Syncing [chromium](https://chromium.googlesource.com/chromium/src) from `a1956b5
 
 ### Conflict Resolution
 
-- 9292 file(s) had merge conflicts
-- 9292 resolved
+- 3355 file(s) had merge conflicts
+- 3355 resolved
 
 ### Files Changed
 
-- 4492 modified, 3458 added, 217 deleted
-- 57747 locally removed file(s) kept out (9305 changed or removed upstream)
+- 1922 modified, 899 added, 79 deleted
+- 60802 locally removed file(s) kept out (3712 changed or removed upstream)
+- Newly followed, imported in full: `tools/.style.yapf`, `tools/ipc_messages_log.py`
 
 ---
 *Generated by [fork-sync](https://github.com/microsoft/rnx-kit/tree/main/incubator/fork-sync)*

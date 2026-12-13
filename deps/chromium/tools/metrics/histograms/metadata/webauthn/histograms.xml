@@ -39,8 +39,117 @@ chromium-metrics-reviews@google.com.
       summary="recovery_key_store/wrap_pin_and_secret"/>
 </variants>
 
+<histogram name="WebAuthentication.Ambient.BubbleCredentialCount"
+    units="credentials" expires_after="2027-05-01">
+  <owner>kenrb@chromium.org</owner>
+  <owner>chrome-webauthn@google.com</owner>
+  <summary>
+    Records the number of passkey and password credentials available in the
+    request when the Ambient sign-in bubble is shown.
+  </summary>
+</histogram>
+
+<histogram name="WebAuthentication.Ambient.BubbleResolution.{BubbleTrigger}"
+    enum="AmbientBubbleResolution" expires_after="2027-05-01">
+  <owner>kenrb@chromium.org</owner>
+  <owner>chrome-webauthn@google.com</owner>
+  <summary>
+    Records how the Ambient sign-in request was resolved when the bubble was
+    shown ({BubbleTrigger}): whether the user selected a credential, explicitly
+    dismissed the bubble, or ignored it.
+  </summary>
+  <token key="BubbleTrigger">
+    <variant name="InitiallyShown" summary="bubble was initially shown"/>
+    <variant name="OpenedFromChip"
+        summary="chip was initially shown and the user clicked it to open the
+                 bubble"/>
+  </token>
+</histogram>
+
+<histogram name="WebAuthentication.Ambient.ChipOnlyOutcome"
+    enum="AmbientChipOnlyOutcome" expires_after="2027-05-01">
+  <owner>kenrb@chromium.org</owner>
+  <owner>chrome-webauthn@google.com</owner>
+  <summary>
+    Records whether the user clicked the omnibox chip to activate the bubble or
+    ignored it when Ambient sign-in UI was initially shown in chip-only mode.
+  </summary>
+</histogram>
+
+<histogram name="WebAuthentication.Ambient.CredentialSelectionMethod"
+    enum="AmbientCredentialSelectionMethod" expires_after="2027-05-01">
+  <owner>kenrb@chromium.org</owner>
+  <owner>chrome-webauthn@google.com</owner>
+  <summary>
+    Records how the user selected a passkey or password credential in the
+    Ambient sign-in bubble: by clicking the Sign in button without unfolding the
+    bubble, unfolding the bubble and clicking the default credential, or
+    unfolding the bubble and selecting a non-default credential.
+  </summary>
+</histogram>
+
+<histogram name="WebAuthentication.Ambient.DisplayOutcome"
+    enum="AmbientDisplayOutcome" expires_after="2027-05-01">
+  <owner>kenrb@chromium.org</owner>
+  <owner>chrome-webauthn@google.com</owner>
+  <summary>
+    Records whether the Ambient sign-in UI was shown upon a WebAuthn Ambient
+    request in the browser UI layer, or the reason it was not shown.
+  </summary>
+</histogram>
+
+<histogram name="WebAuthentication.Ambient.InitialUiMode"
+    enum="AmbientInitialUiMode" expires_after="2027-05-01">
+  <owner>kenrb@chromium.org</owner>
+  <owner>chrome-webauthn@google.com</owner>
+  <summary>
+    Records the initial UI mode when Ambient sign-in UI is shown: whether the
+    bubble is shown initially, only the chip is shown because chip-only mode was
+    requested by the site, or only the chip is shown because the dismissal
+    cooldown is active.
+  </summary>
+</histogram>
+
+<histogram name="WebAuthentication.Ambient.RequestedCredentialTypes"
+    enum="AmbientRequestedCredentialTypes" expires_after="2027-05-01">
+  <owner>kenrb@chromium.org</owner>
+  <owner>chrome-webauthn@google.com</owner>
+  <summary>
+    Records whether a WebAuthn Ambient get() request asked for passkeys only,
+    passwords only, or both passkeys and passwords. Emitted in
+    AuthenticatorCommonImpl::GetCredential before browser-side request
+    validation is done.
+  </summary>
+</histogram>
+
+<histogram name="WebAuthentication.Android.CredManApiCall.{Operation}"
+    enum="WebAuthenticationAndroidApiCallEvent" expires_after="2027-11-01">
+  <owner>derinel@google.com</owner>
+  <owner>kenrb@chromium.org</owner>
+  <owner>chrome-webauthn@google.com</owner>
+  <summary>
+    Records the lifecycle (Started and terminal outcome: Succeeded, Cancelled,
+    TimedOut, or Failed) of {Operation} on Android. Comparing Started against
+    the sum of terminal outcomes surfaces silent hangs or wedged calls.
+    CredentialManager calls never record TimedOut. If Chrome cancels the
+    WebAuthn request (including the immediate mediation timeout) while a call is
+    pending, Cancelled is recorded only once the platform reports back, so a
+    call that never completes remains Started only. GetCredential
+    TYPE_NO_CREDENTIAL errors are recorded as Failed. Succeeded means the
+    platform returned a result, even if Chrome later fails to process it.
+  </summary>
+  <token key="Operation">
+    <variant name="CreateCredential"
+        summary="Android CredentialManager.createCredential calls"/>
+    <variant name="GetCredential"
+        summary="Android CredentialManager.getCredential calls"/>
+    <variant name="PrepareGetCredential"
+        summary="Android CredentialManager.prepareGetCredential calls"/>
+  </token>
+</histogram>
+
 <histogram name="WebAuthentication.Android.CredManAvailability" enum="Boolean"
-    expires_after="2026-12-31">
+    expires_after="2027-11-01">
   <owner>derinel@google.com</owner>
   <owner>kenrb@chromium.org</owner>
   <summary>
@@ -60,7 +169,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="WebAuthentication.Android.CredManCreateRequest"
-    enum="CredManCreateRequestEnum" expires_after="2026-12-31">
+    enum="CredManCreateRequestEnum" expires_after="2027-04-11">
   <owner>derinel@google.com</owner>
   <owner>kenrb@chromium.org</owner>
   <summary>
@@ -89,7 +198,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="WebAuthentication.Android.CredManPrepareRequestDuration"
-    units="ms" expires_after="2026-11-15">
+    units="ms" expires_after="2027-11-01">
   <owner>derinel@google.com</owner>
   <owner>kenrb@chromium.org</owner>
   <summary>
@@ -98,8 +207,48 @@ chromium-metrics-reviews@google.com.
   </summary>
 </histogram>
 
+<histogram name="WebAuthentication.Android.GmsCoreApiCall.{Operation}"
+    enum="WebAuthenticationAndroidApiCallEvent" expires_after="2027-11-01">
+  <owner>derinel@google.com</owner>
+  <owner>kenrb@chromium.org</owner>
+  <owner>chrome-webauthn@google.com</owner>
+  <summary>
+    Records the lifecycle (Started and terminal outcome: Succeeded, Cancelled,
+    TimedOut, or Failed) of {Operation} on Android. Comparing Started against
+    the sum of terminal outcomes surfaces silent hangs or wedged calls.
+  </summary>
+  <token key="Operation">
+    <variant name="AppIsUvpaa"
+        summary="GMSCore IFido2AppService UVPAA Binder calls"/>
+    <variant name="AppRegister"
+        summary="GMSCore IFido2AppService register Binder calls"/>
+    <variant name="AppSign"
+        summary="GMSCore IFido2AppService sign Binder calls"/>
+    <variant name="BrowserGetCredentials"
+        summary="GMSCore IFido2PrivilegedService getCredentialList calls"/>
+    <variant name="BrowserHybridSign"
+        summary="GMSCore IFido2PrivilegedService hybrid sign Binder calls"/>
+    <variant name="BrowserIsUvpaa"
+        summary="GMSCore IFido2PrivilegedService UVPAA Binder calls"/>
+    <variant name="BrowserRegister"
+        summary="GMSCore IFido2PrivilegedService register Binder calls"/>
+    <variant name="BrowserSign"
+        summary="GMSCore IFido2PrivilegedService sign Binder calls"/>
+    <variant name="FirstPartyGetLinkInfo"
+        summary="GMSCore IFido2FirstPartyService getLinkInfo Binder calls"/>
+    <variant name="HybridSignPendingIntent"
+        summary="GMSCore FIDO2 hybrid sign PendingIntent UI sessions"/>
+    <variant name="PersistentListPasskeysForRp"
+        summary="GMSCore IFidoPersistentService listPasskeysForRp calls"/>
+    <variant name="RegisterPendingIntent"
+        summary="GMSCore FIDO2 register PendingIntent UI sessions"/>
+    <variant name="SignPendingIntent"
+        summary="GMSCore FIDO2 sign PendingIntent UI sessions"/>
+  </token>
+</histogram>
+
 <histogram name="WebAuthentication.Android.GmsCoreGetCredentialsResult"
-    enum="GmsCoreGetCredentialsResult" expires_after="2027-02-14">
+    enum="GmsCoreGetCredentialsResult" expires_after="2027-04-18">
   <owner>derinel@google.com</owner>
   <owner>chrome-webauthn@google.com</owner>
   <summary>
@@ -120,6 +269,25 @@ chromium-metrics-reviews@google.com.
   </summary>
 </histogram>
 
+<histogram
+    name="WebAuthentication.Android.IdentityCredentialsApiCall.{Operation}"
+    enum="WebAuthenticationAndroidApiCallEvent" expires_after="2027-11-01">
+  <owner>derinel@google.com</owner>
+  <owner>kenrb@chromium.org</owner>
+  <owner>chrome-webauthn@google.com</owner>
+  <summary>
+    Records the lifecycle (Started and terminal outcome: Succeeded, Cancelled,
+    TimedOut, or Failed) of {Operation} on Android. Comparing Started against
+    the sum of terminal outcomes surfaces silent hangs or wedged calls.
+  </summary>
+  <token key="Operation">
+    <variant name="CreateCredential"
+        summary="IdentityCredentialClient.createCredential calls"/>
+    <variant name="SignalCredentialState"
+        summary="IdentityCredentialClient.signalCredentialState calls"/>
+  </token>
+</histogram>
+
 <histogram name="WebAuthentication.Android.NonDiscoverableCredentialsFound"
     enum="Boolean" expires_after="2027-03-21">
   <owner>derinel@google.com</owner>
@@ -132,7 +300,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="WebAuthentication.AutomaticPasskeyUpgrade.Result"
-    enum="PasskeyUpgradeResult" expires_after="2027-02-07">
+    enum="PasskeyUpgradeResult" expires_after="2027-04-11">
   <owner>martinkr@google.com</owner>
   <owner>chrome-webauthn@google.com</owner>
   <summary>
@@ -142,7 +310,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="WebAuthentication.CableV2.TunnelEvent{Server}"
-    enum="WebAuthenticationCableV2TunnelEvent" expires_after="2027-02-14">
+    enum="WebAuthenticationCableV2TunnelEvent" expires_after="2027-04-18">
   <owner>agl@chromium.org</owner>
   <owner>martinkr@google.com</owner>
   <summary>
@@ -276,9 +444,9 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="WebAuthentication.CredentialExchange.PasskeyImportStatus"
-    enum="ImportedPasskeyStatus" expires_after="2026-12-21">
+    enum="ImportedPasskeyStatus" expires_after="2027-09-21">
   <owner>rgod@google.com</owner>
-  <owner>chrome-webauthns@google.com</owner>
+  <owner>chrome-webauthn@google.com</owner>
   <summary>
     Tracks the individual status of a single passkey entry during import.
     Recorded when it has been checked for errors or missing fields.
@@ -295,7 +463,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="WebAuthentication.CredentialFetchDuration.GmsCore.{Source}"
-    units="ms" expires_after="2027-02-14">
+    units="ms" expires_after="2027-04-18">
   <owner>derinel@google.com</owner>
   <owner>chrome-webauthn@google.com</owner>
   <summary>
@@ -317,7 +485,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="WebAuthentication.CredentialFetchDuration.{ApiUsed}"
-    units="ms" expires_after="2027-02-07">
+    units="ms" expires_after="2027-04-11">
   <owner>kenrb@chromium.org</owner>
   <owner>chrome-webauthn@google.com</owner>
   <summary>
@@ -406,6 +574,8 @@ chromium-metrics-reviews@google.com.
     <variant name="ChangePIN" summary="changing the GPM PIN"/>
     <variant name="ConsiderSecurityDomainState"
         summary="processing security domain state updates"/>
+    <variant name="RecoverWithICloudKeychain"
+        summary="recovering the security domain secret from iCloud Keychain"/>
     <variant name="RegisterIfNeeded"
         summary="registering the enclave if needed"/>
     <variant name="SetPIN" summary="setting a GPM PIN"/>
@@ -449,8 +619,21 @@ chromium-metrics-reviews@google.com.
   </summary>
 </histogram>
 
+<histogram name="WebAuthentication.Enclave.ICloudRecoveryAccountStateUsage"
+    enum="ICloudRecoveryAccountStateUsage" expires_after="2027-08-01">
+  <owner>ammarmk@chromium.org</owner>
+  <owner>ylahodiuk@google.com</owner>
+  <summary>
+    Records whether a caller-supplied security domain state was provided to
+    EnclaveManager::RecoverWithICloudKeychain(), and if so whether it was used
+    by the state machine or discarded because the primary account changed before
+    the recovery step ran (requiring a fresh download). Recorded on macOS when
+    the state machine starts the iCloud Keychain recovery step.
+  </summary>
+</histogram>
+
 <histogram name="WebAuthentication.Enclave.OpportunisticStoreKeysOutcome"
-    enum="EnclaveManagerActionOutcome" expires_after="2027-02-07">
+    enum="EnclaveManagerActionOutcome" expires_after="2027-04-11">
   <owner>ylahodiuk@google.com</owner>
   <owner>nsatragno@chromium.org</owner>
   <owner>chrome-webauthn@google.com</owner>
@@ -461,7 +644,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="WebAuthentication.Enclave.PinRenewalActionOutcome"
-    enum="EnclaveManagerActionOutcome" expires_after="2027-02-07">
+    enum="EnclaveManagerActionOutcome" expires_after="2027-04-11">
   <owner>agl@google.com</owner>
   <owner>kenrb@chromium.org</owner>
   <owner>nsatragno@chromium.org</owner>
@@ -500,7 +683,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="WebAuthentication.EnclaveRequestResult.{RequestType}"
-    enum="WebAuthenticationEnclaveRequestResult" expires_after="2027-02-07">
+    enum="WebAuthenticationEnclaveRequestResult" expires_after="2027-04-11">
   <owner>kenrb@chromium.org</owner>
   <owner>chrome-webauthn@google.com</owner>
   <summary>
@@ -650,7 +833,7 @@ chromium-metrics-reviews@google.com.
 <histogram
     name="WebAuthentication.GPM.CachedOpportunisticallyRetrievedKeyEvent"
     enum="WebAuthenticationGPMCachedOpportunisticallyRetrievedKeyEvent"
-    expires_after="2027-02-07">
+    expires_after="2027-04-11">
   <owner>ylahodiuk@google.com</owner>
   <owner>izuzic@google.com</owner>
   <owner>chrome-webauthn@google.com</owner>
@@ -662,7 +845,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="WebAuthentication.GPM.GetAssertion"
-    enum="GPMGetAssertionEvents" expires_after="2027-02-07">
+    enum="GPMGetAssertionEvents" expires_after="2027-04-11">
   <owner>natiahlyi@google.com</owner>
   <owner>chrome-webauthn@google.com</owner>
   <summary>
@@ -689,7 +872,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="WebAuthentication.GPM.MakeCredential"
-    enum="GPMMakeCredentialEvents" expires_after="2027-02-07">
+    enum="GPMMakeCredentialEvents" expires_after="2027-04-11">
   <owner>natiahlyi@google.com</owner>
   <owner>chrome-webauthn@google.com</owner>
   <summary>
@@ -868,7 +1051,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="WebAuthentication.MakeCredential.Result"
-    enum="WebAuthenticationCredentialRequestResult" expires_after="2027-02-07">
+    enum="WebAuthenticationCredentialRequestResult" expires_after="2027-04-11">
   <owner>kenrb@chromium.org</owner>
   <owner>chrome-webauthn@google.com</owner>
   <summary>Records the result of a make credential request.</summary>
@@ -917,7 +1100,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="WebAuthentication.PasskeyCount" units="count"
-    expires_after="2027-02-28">
+    expires_after="2027-05-02">
   <owner>izuzic@google.com</owner>
   <owner>ylahodiuk@google.com</owner>
   <owner>chrome-webauthn@google.com</owner>
@@ -928,7 +1111,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="WebAuthentication.PasskeyReadiness" enum="Boolean"
-    expires_after="2027-02-28">
+    expires_after="2027-05-02">
   <owner>izuzic@google.com</owner>
   <owner>ylahodiuk@google.com</owner>
   <owner>chrome-webauthn@google.com</owner>
@@ -963,7 +1146,7 @@ chromium-metrics-reviews@google.com.
 
 <histogram
     name="WebAuthentication.SignalAllAcceptedCredentialsRemovedGPMPasskey"
-    enum="SignalAllAcceptedCredentialsResult" expires_after="2027-02-07">
+    enum="SignalAllAcceptedCredentialsResult" expires_after="2027-04-11">
   <owner>nsatragno@chromium.org</owner>
   <owner>chrome-webauthn@google.com</owner>
   <summary>
@@ -974,7 +1157,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="WebAuthentication.SignalCurrentUserDetailsUpdatedGPMPasskey"
-    enum="SignalCurrentUserDetailsResult" expires_after="2026-11-29">
+    enum="SignalCurrentUserDetailsResult" expires_after="2027-10-17">
   <owner>nsatragno@chromium.org</owner>
   <owner>chrome-webauthn@google.com</owner>
   <summary>
@@ -985,7 +1168,7 @@ chromium-metrics-reviews@google.com.
 </histogram>
 
 <histogram name="WebAuthentication.SignalUnknownCredentialRemovedGPMPasskey"
-    enum="SignalUnknownCredentialResult" expires_after="2026-11-29">
+    enum="SignalUnknownCredentialResult" expires_after="2027-10-17">
   <owner>nsatragno@chromium.org</owner>
   <owner>chrome-webauthn@google.com</owner>
   <summary>

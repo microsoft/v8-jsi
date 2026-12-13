@@ -390,7 +390,7 @@ test("RID notices are the exact unions of engines sandbox sources and embedded d
     "inspector-protocol", "jsi", "llhttp", "node", "python-timsort", "rapidhash", "simdutf",
     "siphash", "strongtalk", "utf8-decoder", "v8", "v8-fp16-codegen", "zlib-v8"];
   const sandbox = ["abseil-chromium", "boringssl", "chromium", "cityhash", "double-conversion",
-    "fiat", "partition-alloc", "perfetto", "simdutf-chromium", "zlib-chromium"];
+    "fiat", "partition-alloc", "perfetto", "zlib-chromium"];
   const native = ["node-runtime", "ada", "brotli", "cares", "histogram", "icu", "inspector-protocol-node", "libffi",
     "llhttp-node", "merve", "nbytes", "nghttp2", "openssl", "postject", "simdjson", "sqlite", "uv",
     "uvwasi", "zlib-node", "zstd", "lief", "expected", "frozen", "spdlog", "utfcpp", "mbedtls",

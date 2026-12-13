@@ -25,6 +25,7 @@
 #include <atomic>
 #include <optional>
 
+#include "perfetto/base/compiler.h"
 #include "perfetto/base/logging.h"
 #include "perfetto/base/status.h"
 #include "perfetto/ext/base/bits.h"
@@ -49,7 +50,7 @@ namespace perfetto::tracing_v2 {
 // - Each chunk starts with an atomic state word. It records ownership and the
 //   number of published fragments while the chunk belongs to a writer.
 //
-// The ABI assumes little-endian producer and service processes.
+// The ABI assumes producer and service processes with the same byte order.
 
 // Sharing over IPC
 // ----------------
@@ -96,33 +97,51 @@ constexpr uint32_t kChunkAlignmentBytes = 4;
 // Minimum supported chunk count.
 constexpr uint32_t kMinChunksPerRing = 2;
 
+// Chunk area size (excluding the header) used when the SMB size hint is 0.
+constexpr size_t kDefaultChunkBudgetBytes = 128 * 1024;
+
 // Ring buffer header
 // ------------------
 //
+// The diagram shows a little-endian host. On big-endian hosts read_pos and
+// write_pos swap places within rw_positions.
+//
 //   byte offset
-//   0              4              8              12               64
-//   +--------------+--------------+--------------+----------------+
-//   |   read_pos   |  write_pos   | num_writers_ |    reserved    |
-//   |              |              |   waiting    |                |
-//   +--------------+--------------+--------------+----------------+
+//   0              4              8              12             16
+//   +--------------+--------------+--------------+--------------+
+//   |   read_pos   |  write_pos   | num_writers_ |   padding    |
+//   |              |              |   waiting    |              |
+//   +--------------+--------------+--------------+--------------+
 //   |<------- rw_positions ------>|<- atomic32 ->|
 //          atomic<uint64_t>
 //
-// Writers check capacity by loading rw_positions once. In memory:
-// - The first four bytes hold read_pos.
-// - The next four bytes hold write_pos.
+//   16             24             32             40             64
+//   +--------------+--------------+--------------+--------------+
+//   |   dropped_   |    stalls    | stall_time_  |   reserved   |
+//   |   packets    |              |      ms      |              |
+//   +--------------+--------------+--------------+--------------+
+//   |<---------- three atomic<uint64_t> -------->|
+//
+// Writers check capacity by loading rw_positions once. Its low 32 bits hold
+// read_pos and its high 32 bits hold write_pos.
 // Keeping both in one atomic avoids combining counters read at different times.
 //
 // The reader is the only one that moves read_pos. It publishes a new value once
 // per drain pass and then wakes any writer parked on a full ring buffer.
-// read_pos is also the first four bytes of rw_positions, which is the address
-// the futex waits on.
+// The futex waits on the 32-bit half of rw_positions that holds read_pos, at
+// kReadPosByteOffset.
 //
 // num_writers_waiting lets the reader skip a futex wake when nobody is waiting
 // for space. It is only an optimization and never decides whether the ring
 // buffer is full or who owns a chunk.
 //
-// Bytes 12..63 pad the header to one cache line.
+// Bytes 12..15 are padding so the counters below are 8-byte aligned.
+// Writers update them in bytes 16..39 when the ring buffer is full.
+// They are dropped_packets, stalls and stall_time_ms.
+// The service reads them only to report them in TraceStats.
+// No writer or reader decision depends on their values.
+//
+// Bytes 40..63 are reserved and pad the header to one cache line.
 //
 static_assert(sizeof(std::atomic<uint32_t>) == 4 &&
                   alignof(std::atomic<uint32_t>) <= 4,
@@ -136,13 +155,23 @@ static_assert(std::atomic<uint32_t>::is_always_lock_free &&
 struct alignas(64) RingBufferHeader {
   std::atomic<uint64_t> rw_positions;
   std::atomic<uint32_t> num_writers_waiting;
-  uint8_t reserved[52];
+  uint8_t padding[4];
+  std::atomic<uint64_t> dropped_packets;
+  std::atomic<uint64_t> stalls;
+  std::atomic<uint64_t> stall_time_ms;
+  uint8_t reserved[24];
 };
 
 static_assert(offsetof(RingBufferHeader, num_writers_waiting) == 8 &&
-                  offsetof(RingBufferHeader, reserved) == 12 &&
+                  offsetof(RingBufferHeader, dropped_packets) == 16 &&
+                  offsetof(RingBufferHeader, stalls) == 24 &&
+                  offsetof(RingBufferHeader, stall_time_ms) == 32 &&
+                  offsetof(RingBufferHeader, reserved) == 40 &&
                   sizeof(RingBufferHeader) == 64,
               "RingBufferHeader does not match the shared-memory ABI");
+
+// Byte offset of read_pos, the low half of rw_positions, in memory.
+constexpr size_t kReadPosByteOffset = PERFETTO_IS_LITTLE_ENDIAN() ? 0 : 4;
 
 // Logical positions and chunk indexing
 // ------------------------------------
@@ -195,10 +224,13 @@ constexpr bool IsValidChunkSize(uint32_t chunk_size) {
 
 // Validates the layout of an untrusted ring buffer and returns its chunk
 // count, or an error describing why the layout is invalid.
+// The service calls it on the ring buffer that a producer attaches.
 //
 // - Any thread can call it. It reads no shared bytes.
 // - The transport limits the mapping size separately.
 // - The SharedRingBuffer constructor treats validation errors as fatal.
+// - RingBufferSizeForShmSizeHint() works the other way, it picks a size that
+//   passes this check.
 inline base::StatusOr<uint32_t> NumChunksForRingBufferLayout(
     const void* start,
     size_t size,
@@ -230,6 +262,52 @@ inline base::StatusOr<uint32_t> NumChunksForRingBufferLayout(
     return base::ErrStatus("invalid chunk count %zu", count);
   }
   return static_cast<uint32_t>(count);
+}
+
+// Picks the size of a new ring buffer.
+// The producer calls this before it allocates its ring buffer, to turn a byte
+// size hint into a size that NumChunksForRingBufferLayout() accepts.
+//
+// - Returns the size, header included, of the largest valid ring buffer
+//   whose chunks fit in |shmem_size_hint_bytes| bytes.
+// - Uses kDefaultChunkBudgetBytes if |shmem_size_hint_bytes| is zero.
+// - The header comes on top of the hint.
+//   The returned size is capped at |max_shmem_size_bytes|.
+// - Returns an error status if fewer than kMinChunksPerRing chunks fit, or if
+//   |chunk_size| is invalid.
+// - Any thread can call it, because it reads no shared memory.
+inline base::StatusOr<size_t> RingBufferSizeForShmSizeHint(
+    size_t shmem_size_hint_bytes,
+    size_t max_shmem_size_bytes,
+    uint32_t chunk_size) {
+  if (!IsValidChunkSize(chunk_size))
+    return base::ErrStatus("invalid chunk size %u", chunk_size);
+  if (max_shmem_size_bytes < sizeof(RingBufferHeader)) {
+    return base::ErrStatus("maximum size %zu is below the header",
+                           max_shmem_size_bytes);
+  }
+
+  const size_t available_chunk_bytes = std::min(
+      shmem_size_hint_bytes ? shmem_size_hint_bytes : kDefaultChunkBudgetBytes,
+      max_shmem_size_bytes - sizeof(RingBufferHeader));
+  const size_t max_count = available_chunk_bytes / chunk_size;
+
+  // Find the largest power of two that is at most |max_count|: start at
+  // kMaxChunksPerRing, a power of two, and halve it until it fits.
+  // Every value on the way is a power of two and at most the maximum, so only
+  // the minimum chunk count is left to check.
+  static_assert(base::IsPowerOfTwo(kMaxChunksPerRing));
+  size_t count = kMaxChunksPerRing;
+  while (count > max_count)
+    count /= 2;
+
+  if (count < kMinChunksPerRing) {
+    return base::ErrStatus("no ring buffer of %u-byte chunks fits in %zu bytes",
+                           chunk_size, available_chunk_bytes);
+  }
+  const size_t size = sizeof(RingBufferHeader) + count * chunk_size;
+  PERFETTO_CHECK(size <= max_shmem_size_bytes);
+  return size;
 }
 
 constexpr uint64_t PackRwPositions(uint32_t write_pos, uint32_t read_pos) {
@@ -305,6 +383,7 @@ class ChunkIndex {
 // ----------------
 //
 // Each chunk starts with a 32-bit atomic state word (std::atomic<uint32_t>).
+// The diagrams below assume a little-endian host.
 //
 // There are five states:
 // 1. kFree
@@ -403,7 +482,7 @@ enum class ChunkState : uint32_t {
 };
 
 enum class ChunkFormat : uint32_t {
-  // Bytes 4..5 contain a little-endian target BufferID. Payload starts at 6.
+  // Bytes 4..5 contain the target BufferID. Payload starts at 6.
   kTargetBuffer = 0,
 
   // Reserved for a format carrying per-packet routing information.
