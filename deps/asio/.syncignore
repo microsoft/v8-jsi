@@ -1,11 +1,10 @@
 # Sync exclusions for asio.
 #
-# v8-jsi consumes asio as a header-only library via `#include <asio.hpp>` from
-# the inspector code. We keep only headers reachable from <asio.hpp> in the
-# default v8-jsi configuration; anything tied to features we don't enable
-# (SSL, experimental, TS variants, stackful coroutines, Boost.Date_Time timers,
-# Linux io_uring)
-# is excluded so we don't drag it into the fork.
+# The inspector uses asio header-only via <asio.hpp>. Retained headers support
+# default Windows and POSIX backends and stderr handler tracking. Exclusions
+# below cover unused SSL, experimental and TS APIs, stackful coroutines and fiber
+# helpers, Boost.Date_Time timers, io_uring, Perfetto tracking, and the spin reactor,
+# along with unused build files and aggregate forward declarations.
 
 # Local-only metadata (not present in upstream)
 /sync-config.json
@@ -60,3 +59,23 @@
 
 # Aggregate forward declarations are unused by <asio.hpp> and the inspector.
 /include/asio/fwd.hpp
+
+# Stackful-coroutine implementation helpers are used only by spawn.
+/include/asio/detail/asm_fiber.hpp
+/include/asio/detail/boost_fiber.hpp
+/include/asio/detail/default_stack_allocator.hpp
+/include/asio/detail/fiber.hpp
+/include/asio/detail/impl/asm_fiber.ipp
+/include/asio/detail/impl/default_stack_allocator.ipp
+
+# Optional Perfetto handler tracking is not enabled by the inspector.
+/include/asio/detail/perfetto_handler_tracking.hpp
+/include/asio/detail/perfetto_protocol.hpp
+/include/asio/detail/perfetto_writer.hpp
+/include/asio/detail/impl/perfetto_handler_tracking.ipp
+/include/asio/detail/impl/perfetto_writer.ipp
+
+# The optional spin reactor is not enabled by the Windows inspector.
+/include/asio/detail/spin_reactor.hpp
+/include/asio/detail/impl/spin_reactor.hpp
+/include/asio/detail/impl/spin_reactor.ipp
