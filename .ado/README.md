@@ -41,6 +41,14 @@ smoke test under Rosetta 2. The ms PR pipeline runs no macOS jobs.
 No pipeline currently uses the template defaults, which map `MacOSX64` to
 native Intel for that smoke test.
 
+macOS jobs take Xcode, Python, and the arm64 .NET SDK from the image; Node.js
+`configure` runs with the newest `python3.X` on `PATH` that it accepts. They
+install the latest Node.js 24 (`UseNode@1` with `checkLatest`) and the latest
+Microsoft Rust production release (`RustInstaller@1` with `ms-prod`, as the
+Windows LibNode jobs do). `UseDotNet@2` installs only the host architecture, so
+the CI `osx-x64` smoke test installs the latest x64 .NET 10 SDK with Microsoft's
+`dotnet-install.sh` and runs its x64 consumers under Rosetta 2.
+
 [`release-pipeline.yml`](release-pipeline.yml) uses the Office CI `X64Light`
 pool, `ogx-d4ads-v5-oss-pool-trusted`.
 

@@ -263,11 +263,11 @@ node scripts\libnode-build.ts --smoke out\libnode\packages
   (`softwareupdate --install-rosetta --agree-to-license`) and Rust's
   `x86_64-apple-darwin` target (`rustup target add x86_64-apple-darwin`).
 - CI's Windows jobs build with Microsoft Rust, which BinSkim's BA2030 requires
-  for Windows binaries: `RustInstaller@1` installs it from the office
-  `RustTools` feed ahead of the image's public Rust on PATH.
-  All `ms/react-native-windows` PR builds use the image's public Rust.
-  Linux and macOS use public Rust, installed in the build container and the
-  agent's temporary directory, respectively.
+  for Windows binaries: `RustInstaller@1` installs the latest production release
+  (`ms-prod`) from the office `RustTools` feed ahead of the image's public Rust
+  on PATH. All `ms/react-native-windows` PR builds use the image's public Rust.
+  Linux uses public Rust from the build container; macOS jobs also use
+  Microsoft Rust through `RustInstaller@1`.
 - `src/libnode_settings.gypi`, which `common.gypi` includes for shared builds,
   gives Windows the Hybrid CRT and v8jsi's hardening. On Linux it links
   libstdc++, libgcc, and libatomic into libnode.so and hides their symbols
@@ -293,7 +293,8 @@ node scripts\libnode-build.ts --smoke out\libnode\packages
   C++ API tests in `deps/nodejs/test/embedding`. `--smoke` builds the C consumer
   and the .NET app in `tests/libnode/` from a packed package and runs
   `tests/libnode/features.js` with each; the .NET app restores only from the
-  package folder.
+  package folder. On Apple silicon, the x64 smoke test runs under Rosetta 2
+  and needs an x64 `dotnet` first on PATH.
 - `--check` fails on any dependency outside the system libraries: on Windows
   any imported DLL outside `allowedImports`, on Linux any needed library
   outside glibc's (`allowedLinuxLibraries`), a glibc symbol newer than 2.35,
@@ -303,7 +304,8 @@ node scripts\libnode-build.ts --smoke out\libnode\packages
   then pack, which makes the six per-RID packages and the
   `Microsoft.JavaScript.LibNode` meta package, then one smoke job per platform.
   CI uses the shared ACES macOS pool with the ARM64 Tahoe image and smoke-tests
-  osx-x64 under Rosetta 2.
+  osx-x64 under Rosetta 2 with the latest x64 .NET 10 SDK from Microsoft's
+  `dotnet-install.sh`.
   The `ms/react-native-windows` PR pipeline omits macOS and packs only the
   Windows and Linux RIDs.
   CI builds of main sign libnode.dll and the packages. Its key should be

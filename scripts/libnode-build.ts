@@ -11,10 +11,11 @@
 // Apple silicon Mac also builds osx-x64 that way, running the x86_64 build
 // tools and tests under Rosetta 2. --pack then makes the packages from the
 // staged platforms, and --smoke builds a C consumer and a .NET app from a
-// platform package and runs tests/libnode/features.js with each. Windows and
-// macOS build with the tools on the machine; Linux builds in the Ubuntu 22.04
-// build container and smoke tests in the smoke-test container
-// (scripts/libnode-docker.sh).
+// platform package and runs tests/libnode/features.js with each. An Apple
+// silicon Mac can also run the x64 smoke test under Rosetta 2 with an x64
+// dotnet first on PATH. Windows and macOS build with the tools on the machine;
+// Linux builds in the Ubuntu 22.04 build container and smoke tests in the
+// smoke-test container (scripts/libnode-docker.sh).
 //
 //   node scripts/libnode-build.ts [--platform x64|arm64] [--configuration release|debug]
 //        [--no-build] [--test] [--check] [--stage <dir>]
@@ -166,7 +167,9 @@ Package operations:
   --semantic-version <v>     Package version (default: config.json v8jsi_version)
   --smoke <package-dir>      Build a C consumer and a .NET app (tests/libnode) from
                              the --platform package in <package-dir> and run
-                             tests/libnode/features.js with each
+                             tests/libnode/features.js with each.
+                             An Apple silicon Mac can also run the x64 smoke test
+                             under Rosetta 2 with an x64 dotnet first on PATH.
 
   --tools-path <dir>         Tool cache for BinSkim (default: out\\tools)
   --help                     Show this help`);
@@ -198,9 +201,10 @@ function ridFor(platform: string): string {
   return `${hostOs()}-${platform}`;
 }
 
-// An Apple silicon Mac also builds osx-x64: clang compiles for x86_64, and
-// Rosetta 2 runs the build's own x86_64 tools and the tests.
-function buildsUnderRosetta(platform: string): boolean {
+// On Apple silicon, clang targets x86_64 for osx-x64 builds and Rosetta 2 runs
+// the build's x86_64 tools and tests. The x64 smoke test compiles its consumers
+// for x86_64 and Rosetta 2 runs them.
+function usesRosetta(platform: string): boolean {
   return hostOs() === "osx" && platform === "x64" && process.arch === "arm64";
 }
 
@@ -398,7 +402,7 @@ function runPosixBuild(platform: string, configuration: string): void {
   const configureArgs = [
     "--shared",
     "--with-intl=full-icu",
-    ...(buildsUnderRosetta(platform) ? ["--dest-cpu=x64", "--no-cross-compiling"] : []),
+    ...(usesRosetta(platform) ? ["--dest-cpu=x64", "--no-cross-compiling"] : []),
     ...(configuration === "debug" ? ["--debug"] : []),
   ];
   run("sh", ["./configure", ...configureArgs], { cwd: nodejsDir });
@@ -818,13 +822,15 @@ function buildWindowsSmokeConsumer(include: string, libDir: string, workDir: str
 
 // Builds the C and C++ consumer with the system compilers, linked against the
 // package's library and finding it next to the executable at run time.
-function buildPosixSmokeConsumer(include: string, nativeDir: string, workDir: string): string {
+function buildPosixSmokeConsumer(platform: string, include: string, nativeDir: string, workDir: string): string {
   const exe = path.join(workDir, "libnode_smoke");
   const includes = [`-I"${path.join(include, "embedding")}"`, `-I"${path.join(include, "node-api")}"`];
   const warnings = ["-Wall", "-Wextra", "-Werror"];
+  const archFlags = usesRosetta(platform) ? ["-arch", "x86_64"] : [];
   const cObject = path.join(workDir, "smoke.o");
   const cppObject = path.join(workDir, "smoke_cpp.o");
   run("cc", [
+    ...archFlags,
     "-std=c11",
     ...warnings,
     ...includes,
@@ -834,6 +840,7 @@ function buildPosixSmokeConsumer(include: string, nativeDir: string, workDir: st
     `"${cObject}"`,
   ]);
   run("c++", [
+    ...archFlags,
     "-std=c++17",
     ...warnings,
     ...includes,
@@ -844,7 +851,7 @@ function buildPosixSmokeConsumer(include: string, nativeDir: string, workDir: st
   ]);
   // Single quotes keep the shell from expanding $ORIGIN.
   const rpath = hostOs() === "osx" ? "-Wl,-rpath,@loader_path" : "'-Wl,-rpath,$ORIGIN'";
-  run("c++", [`"${cObject}"`, `"${cppObject}"`, "-o", `"${exe}"`, `-L"${nativeDir}"`, "-lnode", rpath]);
+  run("c++", [...archFlags, `"${cObject}"`, `"${cppObject}"`, "-o", `"${exe}"`, `-L"${nativeDir}"`, "-lnode", rpath]);
   return exe;
 }
 
@@ -875,7 +882,7 @@ function runSmoke(platform: string, packageDir: string): void {
   const exe =
     hostOs() === "win"
       ? buildWindowsSmokeConsumer(include, path.join(packageRoot, "build", "native", rid), workDir)
-      : buildPosixSmokeConsumer(include, nativeDir, workDir);
+      : buildPosixSmokeConsumer(platform, include, nativeDir, workDir);
   fs.copyFileSync(path.join(nativeDir, packageLibraryName(rid)), path.join(workDir, packageLibraryName(rid)));
   const featuresArgs = [
     `"${path.join(smokeSourceDir, "features.js")}"`,
@@ -951,7 +958,7 @@ async function main(): Promise<void> {
   const platform = (args.platform ?? process.arch).toLowerCase();
   if (!["x64", "arm64"].includes(platform)) fail(`Invalid --platform ${platform}: use x64 or arm64.`);
   const buildsHere = !args.pack && !args.smoke && (args.build || args.test);
-  if (platform !== process.arch && ((buildsHere && !buildsUnderRosetta(platform)) || args.smoke)) {
+  if (platform !== process.arch && (buildsHere || args.smoke) && !usesRosetta(platform)) {
     fail(`Build and test ${platform} on an ${platform} machine; this one is ${process.arch}.`);
   }
   const configuration = (args.configuration ?? "release").toLowerCase();
