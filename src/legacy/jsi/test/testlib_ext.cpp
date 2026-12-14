@@ -31,6 +31,89 @@ using namespace facebook::jsi;
 
 class JSITestExt : public JSITestBase {};
 
+TEST_P(JSITestExt, IndexedSetterPreservesPrimitiveException) {
+  auto array = eval(R"(
+    Object.defineProperty([], '0', { set() { throw 72; } })
+  )").getObject(rt).getArray(rt);
+  try {
+    array.setValueAtIndex(rt, 0, 7);
+    FAIL() << "Expected the indexed setter to throw";
+  } catch (const JSError& error) {
+    ASSERT_TRUE(error.value().isNumber());
+    EXPECT_EQ(error.value().getNumber(), 72);
+  }
+}
+
+TEST_P(JSITestExt, IndexedSetterPreservesObjectException) {
+  auto thrown = Object(rt);
+  rt.global().setProperty(rt, "thrown", thrown);
+  auto array = eval(R"(
+    Object.defineProperty([], '0', { set() { throw thrown; } })
+  )").getObject(rt).getArray(rt);
+  try {
+    array.setValueAtIndex(rt, 0, 7);
+    FAIL() << "Expected the indexed setter to throw";
+  } catch (const JSError& error) {
+    ASSERT_TRUE(error.value().isObject());
+    EXPECT_TRUE(Object::strictEquals(rt, error.value().getObject(rt), thrown));
+  }
+}
+
+TEST_P(JSITestExt, IndexedSetterExceptionAndRecovery) {
+  auto array = eval(R"(
+    Object.defineProperty([], '0', {
+      configurable: true,
+      set() { throw new Error('indexed setter failed'); }
+    })
+  )").getObject(rt).getArray(rt);
+  try {
+    array.setValueAtIndex(rt, 0, 7);
+    FAIL() << "Expected the indexed setter to throw";
+  } catch (const JSError& error) {
+    EXPECT_NE(error.getMessage().find("indexed setter failed"), std::string::npos);
+  }
+  rt.global().setProperty(rt, "array", array);
+  eval("delete array[0]");
+  array.setValueAtIndex(rt, 0, 42);
+  EXPECT_EQ(array.getValueAtIndex(rt, 0).getNumber(), 42);
+  EXPECT_EQ(eval("6 * 7").getNumber(), 42);
+}
+
+#if JSI_VERSION >= 17
+TEST_P(JSITestExt, PrototypeRejectionAndRecovery) {
+  auto object = eval("Object.preventExtensions({})").getObject(rt);
+  auto prototype = Object(rt);
+  EXPECT_THROW(object.setPrototype(rt, Value(rt, prototype)), JSError);
+  EXPECT_NO_THROW(object.setPrototype(rt, object.getPrototype(rt)));
+
+  auto extensible = Object(rt);
+  extensible.setPrototype(rt, Value(rt, prototype));
+  EXPECT_TRUE(Object::strictEquals(
+      rt, extensible.getPrototype(rt).getObject(rt), prototype));
+  EXPECT_THROW(extensible.setPrototype(rt, Value(rt, extensible)), JSError);
+  auto rejecting = eval(R"(
+    new Proxy({}, { setPrototypeOf() { return false; } })
+  )").getObject(rt);
+  EXPECT_THROW(rejecting.setPrototype(rt, Value::null()), JSError);
+  extensible.setPrototype(rt, Value::null());
+  EXPECT_TRUE(extensible.getPrototype(rt).isNull());
+  EXPECT_EQ(eval("6 * 7").getNumber(), 42);
+}
+
+TEST_P(JSITestExt, PrototypeSetterExceptionAndRecovery) {
+  auto object = eval(R"(
+    new Proxy({}, {
+      setPrototypeOf() { throw new Error('prototype setter failed'); }
+    })
+  )").getObject(rt);
+  EXPECT_THROW(object.setPrototype(rt, Value::null()), JSError);
+  auto recovered = Object(rt);
+  recovered.setPrototype(rt, Value::null());
+  EXPECT_TRUE(recovered.getPrototype(rt).isNull());
+  EXPECT_EQ(eval("6 * 7").getNumber(), 42);
+}
+#endif
+
 // TODO: figure out how to fix it for V8
 #if 0
 TEST_P(JSITestExt, StrictHostFunctionBindTest) {

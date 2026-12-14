@@ -403,7 +403,7 @@ class NodeApiJsiRuntime : public jsi::Runtime {
 
   jsi::Array createArray(size_t length) override;
 #if JSI_VERSION >= 9
-  jsi::ArrayBuffer createArrayBuffer(std::shared_ptr<jsi::MutableBuffer> buffer);
+  jsi::ArrayBuffer createArrayBuffer(std::shared_ptr<jsi::MutableBuffer> buffer) override;
 #endif
   size_t size(const jsi::Array &arr) override;
   size_t size(const jsi::ArrayBuffer &arrBuf) override;
@@ -1474,11 +1474,6 @@ inline uint32_t constexpr maxCharsPerDigitInRadix(int32_t radix) {
   return numCharsPerDigits;
 }
 
-// Return the high 32 bits of a 64 bit value.
-constexpr inline uint32_t Hi_32(uint64_t Value) {
-  return static_cast<uint32_t>(Value >> 32);
-}
-
 // Return the low 32 bits of a 64 bit value.
 constexpr inline uint32_t Lo_32(uint64_t Value) {
   return static_cast<uint32_t>(Value);
@@ -2479,7 +2474,7 @@ napi_value NodeApiJsiRuntime::getBoolean(bool value) const {
 
 // Gets value of the Boolean napi_value.
 bool NodeApiJsiRuntime::getValueBool(napi_value value) const {
-  bool result{nullptr};
+  bool result{false};
   CHECK_NAPI(jsrApi_->napi_get_value_bool(env_, value, &result));
   return result;
 }
@@ -2844,16 +2839,9 @@ void NodeApiJsiRuntime::setProxyTrap(napi_value handler, napi_value propertyName
 napi_value NodeApiJsiRuntime::hostObjectHasTrap(span<napi_value> args) {
   // args[0] - the Proxy target object.
   // args[1] - the name of the property to check.
-  napi_value propertyName = args[1];
-  const auto &hostObject = getJsiHostObject(args[0]);
-  return runInMethodContext("HostObject::has", [&hostObject, &propertyName, this]() {
-    // std::vector<jsi::PropNameID> ownKeys = hostObject->getPropertyNames(*this);
-    // for (jsi::PropNameID &ownKey : ownKeys) {
-    //   if (strictEquals(propertyName, getNodeApiValue(ownKey))) {
+  getJsiHostObject(args[0]);
+  return runInMethodContext("HostObject::has", [this]() {
     return getBoolean(true);
-    //   }
-    // }
-    // return getBoolean(false);
   });
 }
 

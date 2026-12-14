@@ -1376,8 +1376,15 @@ jsi::Value V8Runtime::getValueAtIndex(const jsi::Array &arr, size_t i) {
 
 void V8Runtime::setValueAtIndexImpl(JSI_CONST_10 jsi::Array &arr, size_t i, const jsi::Value &value) {
   IsolateLocker isolate_locker(this);
+  v8::TryCatch try_catch(GetIsolate());
   v8::Local<v8::Array> array = v8::Local<v8::Array>::Cast(objectRef(arr));
-  array->Set(GetContextLocal(), static_cast<uint32_t>(i), valueReference(value));
+  auto result = array->Set(GetContextLocal(), static_cast<uint32_t>(i), valueReference(value));
+  if (!result.FromMaybe(false)) {
+    if (try_catch.HasCaught()) {
+      throw jsi::JSError(*this, createValue(try_catch.Exception()));
+    }
+    throw jsi::JSError(*this, "V8Runtime::setValueAtIndexImpl failed.");
+  }
 }
 
 jsi::Function V8Runtime::createFunctionFromHostFunction(
@@ -1562,7 +1569,10 @@ bool V8Runtime::instanceOf(const jsi::Object &o, const jsi::Function &f) {
 void V8Runtime::setPrototypeOf(const jsi::Object &object, const jsi::Value &prototype) {
   IsolateLocker isolate_locker(this);
   // V8 14.6: prototype accessors use the V2 API.
-  objectRef(object)->SetPrototypeV2(GetContextLocal(), valueReference(prototype));
+  auto result = objectRef(object)->SetPrototypeV2(GetContextLocal(), valueReference(prototype));
+  if (!result.FromMaybe(false)) {
+    throw jsi::JSError(*this, "V8Runtime::setPrototypeOf failed.");
+  }
 }
 
 jsi::Value V8Runtime::getPrototypeOf(const jsi::Object &object) {
@@ -1622,14 +1632,14 @@ facebook::jsi::BigInt V8Runtime::createBigIntFromUint64(uint64_t val) {
 bool V8Runtime::bigintIsInt64(const facebook::jsi::BigInt &val) {
   IsolateLocker isolate_locker(this);
   bool lossless{true};
-  uint64_t value = bigIntRef(val)->Int64Value(&lossless);
+  bigIntRef(val)->Int64Value(&lossless);
   return lossless;
 }
 
 bool V8Runtime::bigintIsUint64(const facebook::jsi::BigInt &val) {
   IsolateLocker isolate_locker(this);
   bool lossless{true};
-  uint64_t value = bigIntRef(val)->Uint64Value(&lossless);
+  bigIntRef(val)->Uint64Value(&lossless);
   return lossless;
 }
 
