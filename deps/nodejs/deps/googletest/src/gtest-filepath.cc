@@ -72,7 +72,7 @@ namespace internal {
 // of them.
 const char kPathSeparator = '\\';
 const char kAlternatePathSeparator = '/';
-const char kAlternatePathSeparatorString[] = "/";
+[[maybe_unused]] const char kAlternatePathSeparatorString[] = "/";
 #ifdef GTEST_OS_WINDOWS_MOBILE
 // Windows CE doesn't have a current directory. You should not use
 // the current directory in tests on Windows CE, but this at least
