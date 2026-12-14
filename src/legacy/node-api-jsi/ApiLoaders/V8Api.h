@@ -42,7 +42,7 @@ class V8Api : public JSRuntimeApi {
   };
 
  public:
-#define V8_FUNC(func) decltype(::func) *const func;
+#define V8_FUNC(func) decltype(::func) *func;
 #include "V8Api.inc"
 
  private:

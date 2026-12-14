@@ -18,11 +18,11 @@ class LibLoader {
   static FuncPtr getFuncPtr(LibHandle libHandle, const char *funcName);
 };
 
-template <typename TApi, typename T, const char *funcName, size_t offset>
+template <typename TApi, typename T, const char *funcName, auto member>
 struct ApiFuncResolver;
 
-template <typename TApi, typename TResult, const char *funcName, size_t offset, typename... TArgs>
-struct ApiFuncResolver<TApi, TResult(NAPI_CDECL *)(TArgs...), funcName, offset> {
+template <typename TApi, typename TResult, const char *funcName, auto member, typename... TArgs>
+struct ApiFuncResolver<TApi, TResult(NAPI_CDECL *)(TArgs...), funcName, member> {
   // Stub is a special function that loads the targeting function on the first call,
   // replaces function pointer field with the loaded function, and executes the function.
   // After this all future calls to the loaded function are going to be directly from
@@ -31,7 +31,7 @@ struct ApiFuncResolver<TApi, TResult(NAPI_CDECL *)(TArgs...), funcName, offset> 
     using TFunc = TResult(NAPI_CDECL *)(TArgs...);
     TApi *current = TApi::current();
     TFunc func = reinterpret_cast<TFunc>(current->getFuncPtr(funcName));
-    *reinterpret_cast<TFunc *>(reinterpret_cast<char *>(current) + offset) = func;
+    current->*member = func;
     return (*func)(args...);
   }
 
@@ -47,7 +47,7 @@ struct ApiFuncResolver<TApi, TResult(NAPI_CDECL *)(TArgs...), funcName, offset> 
     if (func == nullptr) {
       func = defaultFunc;
     }
-    *reinterpret_cast<TFunc *>(reinterpret_cast<char *>(current) + offset) = func;
+    current->*member = func;
     return (*func)(args...);
   }
 
@@ -56,7 +56,7 @@ struct ApiFuncResolver<TApi, TResult(NAPI_CDECL *)(TArgs...), funcName, offset> 
     using TFunc = TResult(NAPI_CDECL *)(TArgs...);
     preloadFunc();
     TApi *current = TApi::current();
-    TFunc func = *reinterpret_cast<TFunc *>(reinterpret_cast<char *>(current) + offset);
+    TFunc func = current->*member;
     return (*func)(args...);
   }
 };
@@ -115,7 +115,7 @@ class NodeApi : public DelayLoadedApi {
   };
 
  public:
-#define NODE_API_FUNC(func) decltype(::func) *const func;
+#define NODE_API_FUNC(func) decltype(::func) *func;
 #include "NodeApi.inc"
 
  private:

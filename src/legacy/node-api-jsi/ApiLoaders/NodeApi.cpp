@@ -33,7 +33,7 @@ thread_local NodeApi *NodeApi::current_{};
 NodeApi::NodeApi(IFuncResolver *funcResolver)
     : DelayLoadedApi(funcResolver)
 #define NODE_API_FUNC(func) \
-  , func(&ApiFuncResolver<NodeApi, decltype(::func) *, NodeApiNames::func, offsetof(NodeApi, func)>::stub)
+  , func(&ApiFuncResolver<NodeApi, decltype(::func) *, NodeApiNames::func, &NodeApi::func>::stub)
 #include "NodeApi.inc"
 {
 }
