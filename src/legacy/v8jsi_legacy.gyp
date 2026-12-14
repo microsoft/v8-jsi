@@ -61,7 +61,7 @@
       'include_dirs': ['<@(legacy_include_dirs)'],
       # JSError crosses the consumer boundary with std::exception's enabled layout.
       'defines!': ['_HAS_EXCEPTIONS=0'],
-      'defines': ['BUILDING_V8JSI_SHARED', 'V8JSI_ENABLE_INSPECTOR', 'V8JSI_ENABLE_NODE_API'],
+      'defines': ['BUILDING_V8JSI_SHARED', 'V8JSI_ENABLE_INSPECTOR', 'V8JSI_ENABLE_NODE_API', '_WIN32_WINNT=0x0601'],
       'sources': ['<@(legacy_runtime_sources)', '<(SHARED_INTERMEDIATE_DIR)/v8jsi_legacy/version.rc'],
       'conditions': [['v8_enable_cet_shadow_stack==1', {'defines': ['V8JSI_CET_STARTUP_CHECK']}]],
       'msvs_settings': {
@@ -102,7 +102,7 @@
                        'deps/googletest/googletest.gyp:gtest'],
       'include_dirs': ['<@(legacy_include_dirs)'],
       'defines!': ['_HAS_EXCEPTIONS=0'],
-      'defines': ['V8JSI_ENABLE_INSPECTOR', 'V8JSI_ENABLE_NODE_API', 'V8JSI_LEGACY_STATIC_TESTS', 'JSI_TESTING_ONLY'],
+      'defines': ['V8JSI_ENABLE_INSPECTOR', 'V8JSI_ENABLE_NODE_API', 'V8JSI_LEGACY_STATIC_TESTS', 'JSI_TESTING_ONLY', '_WIN32_WINNT=0x0601'],
       'sources': ['<@(legacy_runtime_sources)', '<(v8jsi_root)/src/legacy/inspector_tests.cpp'],
       'msvs_settings': {'VCCLCompilerTool': {'ExceptionHandling': 1, 'RuntimeTypeInfo': 'false'},
                        'VCLinkerTool': {'AdditionalDependencies': ['dbghelp.lib', 'bcrypt.lib', 'shlwapi.lib', 'winmm.lib', 'ws2_32.lib', 'iphlpapi.lib']}},
@@ -114,7 +114,7 @@
                        'deps/googletest/googletest.gyp:gtest'],
       'include_dirs': ['<@(legacy_include_dirs)'],
       'defines!': ['_HAS_EXCEPTIONS=0'],
-      'defines': ['V8JSI_ENABLE_INSPECTOR', 'V8JSI_ENABLE_NODE_API', 'V8JSI_TEST_WEBASSEMBLY', 'V8JSI_CET_STARTUP_CHECK'],
+      'defines': ['V8JSI_ENABLE_INSPECTOR', 'V8JSI_ENABLE_NODE_API', 'V8JSI_TEST_WEBASSEMBLY', 'V8JSI_CET_STARTUP_CHECK', '_WIN32_WINNT=0x0601'],
       'sources': ['<@(legacy_runtime_sources)', '<(v8jsi_root)/src/legacy/cet_tests.cpp'],
       'msvs_settings': {'VCCLCompilerTool': {'ExceptionHandling': 1, 'RuntimeTypeInfo': 'false'},
                        'VCLinkerTool': {'AdditionalDependencies': ['dbghelp.lib', 'bcrypt.lib', 'shlwapi.lib', 'winmm.lib', 'ws2_32.lib', 'iphlpapi.lib']}},
@@ -137,7 +137,7 @@
         'dependencies': ['tools/v8_gypfiles/v8.gyp:v8_snapshot', 'tools/v8_gypfiles/v8.gyp:v8_libplatform'],
         'include_dirs': ['<@(legacy_include_dirs)'],
         'defines!': ['_HAS_EXCEPTIONS=0'],
-        'defines': ['V8JSI_ENABLE_INSPECTOR', 'V8JSI_ENABLE_NODE_API', 'V8JSI_CET_STARTUP_CHECK'],
+        'defines': ['V8JSI_ENABLE_INSPECTOR', 'V8JSI_ENABLE_NODE_API', 'V8JSI_CET_STARTUP_CHECK', '_WIN32_WINNT=0x0601'],
         'sources': ['<@(legacy_runtime_sources)', '<(v8jsi_root)/tests/legacy-acceptance/startup-policy.cpp'],
         'msvs_settings': {
           'VCCLCompilerTool': {'ExceptionHandling': 1, 'RuntimeTypeInfo': 'false'},
