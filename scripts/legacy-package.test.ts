@@ -120,21 +120,49 @@ test("packing checks every cell version against the package version before invok
   assert.equal(fs.existsSync(output), false);
 }));
 
-test("packing rejects a stale legal entry in the actual NuGet archive", () => fixture((root, inputs) => {
-  const stage = inputs[cells.indexOf("Release/x64")];
-  const version = JSON.parse(fs.readFileSync(path.join(repoRoot, "config.json"), "utf8")).version;
-  const exports = JSON.parse(fs.readFileSync(path.join(repoRoot, "src/legacy/exports.json"), "utf8"));
-  const dll = resourceDll(root, "pack", version, [...exports.common, ...exports.platforms.x64]);
-  assert.deepEqual(dumpbinExportNames(dll).sort(), [...exports.common, ...exports.platforms.x64].sort());
-  fs.copyFileSync(dll, path.join(stage, "lib/win32/Release/x64/v8jsi.dll"));
+function packageFixture(action: (root: string, stage: string) => void): void {
+  fixture((root, inputs) => {
+    const stage = inputs[cells.indexOf("Release/x64")];
+    const version = JSON.parse(fs.readFileSync(path.join(repoRoot, "config.json"), "utf8")).version;
+    const exports = JSON.parse(fs.readFileSync(path.join(repoRoot, "src/legacy/exports.json"), "utf8"));
+    const dll = resourceDll(root, "pack", version, [...exports.common, ...exports.platforms.x64]);
+    assert.deepEqual(dumpbinExportNames(dll).sort(), [...exports.common, ...exports.platforms.x64].sort());
+    fs.copyFileSync(dll, path.join(stage, "lib/win32/Release/x64/v8jsi.dll"));
+    const sources = JSON.parse(fs.readFileSync(path.join(repoRoot, "src/legacy/sources.json"), "utf8"));
+    for (const file of sources.files) {
+      if (file.packagePath) fs.copyFileSync(path.join(repoRoot, file.path), path.join(stage, file.packagePath));
+    }
+    fs.copyFileSync(path.join(repoRoot, "ReactNative.V8Jsi.Windows.targets"),
+      path.join(stage, "build/native/ReactNative.V8Jsi.Windows.targets"));
+    fs.copyFileSync(path.join(repoRoot, "LICENSE"), path.join(stage, "LICENSE"));
+    fs.copyFileSync(path.join(repoRoot, "scripts/nuget-legacy/NOTICE.txt"), path.join(stage, "NOTICE.txt"));
+    action(root, stage);
+  });
+}
+
+test("packing accepts adapted contract hashes and rejects drift in adapted and unchanged files", () => packageFixture((root, stage) => {
   const sources = JSON.parse(fs.readFileSync(path.join(repoRoot, "src/legacy/sources.json"), "utf8"));
-  for (const file of sources.files) {
-    if (file.packagePath) fs.copyFileSync(path.join(repoRoot, file.path), path.join(stage, file.packagePath));
+  const adapted = sources.files.find((file: { packagePath?: string; outputSha256?: string; sha256: string }) =>
+    file.packagePath && file.outputSha256 && file.outputSha256 !== file.sha256);
+  const unchanged = sources.files.find((file: { packagePath?: string; outputSha256?: string }) =>
+    file.packagePath && !file.outputSha256);
+  assert.ok(adapted);
+  assert.ok(unchanged);
+  packLegacy(stage, path.join(root, "valid"), true);
+  // Both hash forms must reject drift before an archive is created.
+  for (const file of [adapted, unchanged]) {
+    const staged = path.join(stage, file.packagePath);
+    fs.appendFileSync(staged, "\ndrift");
+    const output = path.join(root, "drift");
+    assert.throws(() => packLegacy(stage, output, true),
+      { message: `Staged contract drift: ${file.packagePath}` });
+    assert.equal(fs.existsSync(output), false);
+    fs.copyFileSync(path.join(repoRoot, file.path), staged);
   }
-  fs.copyFileSync(path.join(repoRoot, "ReactNative.V8Jsi.Windows.targets"),
-    path.join(stage, "build/native/ReactNative.V8Jsi.Windows.targets"));
-  fs.copyFileSync(path.join(repoRoot, "LICENSE"), path.join(stage, "LICENSE"));
-  fs.copyFileSync(path.join(repoRoot, "scripts/nuget-legacy/NOTICE.txt"), path.join(stage, "NOTICE.txt"));
+}));
+
+test("packing rejects a stale legal entry in the actual NuGet archive", () => packageFixture((root, stage) => {
+  const version = JSON.parse(fs.readFileSync(path.join(repoRoot, "config.json"), "utf8")).version;
   packLegacy(stage, path.join(root, "valid"), true);
   fs.writeFileSync(path.join(stage, "NOTICE.txt"), "stale notice");
   assert.throws(() => packLegacy(stage, path.join(root, "invalid"), true), /Missing, duplicate, or stale NOTICE\.txt/);
