@@ -76,10 +76,8 @@ const clangComponentId = "Microsoft.VisualStudio.Component.VC.Llvm.Clang";
 // lld-link) build configuration for these binaries. The mitigations that this
 // toolchain CAN satisfy are enabled at the source (build/config/compiler/BUILD.gn
 // + build/toolchain/win/setup_toolchain.py) and are NO LONGER accepted:
-//   BA2024 (Spectre)        - CLEARED: /Qspectre + linking the Spectre-mitigated
+//   BA2024 (Spectre)        - CLEARED: linking the Spectre-mitigated
 //                             MSVC CRT (vcvars -vcvars_spectre_libs=spectre).
-//                             clang-cl, unlike cl/link, does not auto-link the
-//                             Spectre CRT, so both pieces are required.
 //   BA2004 error (MD5 hash) - CLEARED on compiled objects via /ZH:SHA_256.
 // What remains accepted, with why it is not productizable on this toolchain:
 //   BA2004 (warning) - residual SHA/no-hash finding on objects NOT compiled by
@@ -373,6 +371,7 @@ function gnArgsContent(
       "is_debug = false",
       "is_component_build = false",
       "is_clang = true",
+      "v8jsi_use_stock_llvm = true",
       `clang_base_path = "${toGnPath(clangBasePathForGn)}"`,
       `clang_version = "${clangMajor}"`,
       "clang_use_chrome_plugins = false",
