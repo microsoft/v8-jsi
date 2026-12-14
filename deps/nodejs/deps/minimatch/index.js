@@ -1446,13 +1446,15 @@ var optionsKey = (o) => {
   return wpe ? n + 12 : n;
 };
 var copyOptions = (o) => {
-  const copy = {};
+  const copy = /* @__PURE__ */ Object.create(null);
   for (const k in o)
     copy[k] = o[k];
   return copy;
 };
+var noOptions = {};
 var cachedMinimatch = (pattern, options) => {
-  const key = options ? optionsKey(options) : 0;
+  options ||= noOptions;
+  const key = optionsKey(options);
   let mm = cache.get(key)?.get(pattern);
   if (mm)
     return mm;

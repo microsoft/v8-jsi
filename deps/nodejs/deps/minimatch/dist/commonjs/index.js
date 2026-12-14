@@ -143,18 +143,23 @@ const optionsKey = (o) => {
     }
     return wpe ? n + 12 : n;
 };
-// A copy, so a later change to the options can not change it. Unlike
-// a spread, it keeps the inherited keys, which optionsKey() and the
-// Minimatch constructor also read.
+// A copy, so a later change to the options can not change it. It has
+// the inherited keys as its own keys, and no prototype. So Minimatch
+// reads from it only the values that optionsKey() read, and a
+// `__proto__` key is a plain key.
 const copyOptions = (o) => {
-    const copy = {};
+    const copy = Object.create(null);
     // oxlint-disable-next-line guard-for-in
     for (const k in o)
         copy[k] = o[k];
     return copy;
 };
+// Used when there are no options, so that keys inherited from
+// Object.prototype are read the same as Minimatch reads them.
+const noOptions = {};
 const cachedMinimatch = (pattern, options) => {
-    const key = options ? optionsKey(options) : 0;
+    options ||= noOptions;
+    const key = optionsKey(options);
     let mm = cache.get(key)?.get(pattern);
     if (mm)
         return mm;
@@ -180,15 +185,14 @@ const cachedMinimatch = (pattern, options) => {
     cacheTotalWeight += weight;
     return mm;
 };
-/* c8 ignore start */
 const defaultPlatform = (typeof process === 'object' && process ?
     process.env?.__MINIMATCH_TESTING_PLATFORM__ || process.platform
+    // ubq: not measured: tests always run where process exists
     : 'posix');
 const path = {
     win32: { sep: '\\' },
     posix: { sep: '/' },
 };
-/* c8 ignore stop */
 exports.sep = defaultPlatform === 'win32' ? path.win32.sep : path.posix.sep;
 exports.minimatch.sep = exports.sep;
 exports.GLOBSTAR = Symbol('globstar **');
@@ -1646,12 +1650,10 @@ class Minimatch {
             pl = pattern.length; fi < fl && pi < pl; fi++, pi++) {
             let p = pattern[pi];
             let f = file[fi];
-            // should be impossible.
-            /* c8 ignore start */
+            // ubq: not measured: should be impossible
             if (p === false || p === exports.GLOBSTAR) {
                 return false;
             }
-            /* c8 ignore stop */
             // something other than **
             // non-magic patterns just have to match exactly
             // patterns with magic have been turned into Matchers.
@@ -1685,13 +1687,11 @@ class Minimatch {
             // empty segment of a file with a trailing slash.
             // a/* should match a/b/
             return fi === fl - 1 && file[fi] === '';
-            /* c8 ignore start */
         }
         else {
-            // should be unreachable.
+            // ubq: not measured: should be unreachable
             throw new Error('wtf?');
         }
-        /* c8 ignore stop */
     }
     braceExpand() {
         return (0, exports.braceExpand)(this.pattern, this.options);
@@ -1872,12 +1872,10 @@ class Minimatch {
     }
 }
 exports.Minimatch = Minimatch;
-/* c8 ignore start */
 var escape_js_2 = require("./escape.js");
 Object.defineProperty(exports, "escape", { enumerable: true, get: function () { return escape_js_2.escape; } });
 var unescape_js_2 = require("./unescape.js");
 Object.defineProperty(exports, "unescape", { enumerable: true, get: function () { return unescape_js_2.unescape; } });
-/* c8 ignore stop */
 exports.minimatch.Minimatch = Minimatch;
 exports.minimatch.escape = escape_js_1.escape;
 exports.minimatch.unescape = unescape_js_1.unescape;
