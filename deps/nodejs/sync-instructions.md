@@ -18,6 +18,10 @@ Preserve the downstream contracts below while merging upstream's surrounding
 changes. Do not blindly keep an entire conflicting hunk: upstream can replace
 the API, compiler phase, or default that our patch originally extended.
 
+- Keep LTO flags on the compiler, not the Windows linker or librarian, and
+  preserve static V8 linkage settings for host tools. Drop these adjustments
+  when upstream provides equivalent phase and target settings.
+
 ## Contracts to preserve
 
 - **`v8jsi` / `v8jsisb`** (vcbuild.bat keywords) and

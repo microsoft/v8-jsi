@@ -92,9 +92,6 @@
             'VCCLCompilerTool': {
               'AdditionalOptions': ['-fno-lto'],
             },
-            'VCLinkerTool': {
-              'AdditionalOptions': ['-fno-lto'],
-            },
           },
         }],
      ]

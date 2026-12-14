@@ -279,23 +279,11 @@
                   'VCCLCompilerTool': {
                     'AdditionalOptions': ['-flto=full'],
                   },
-                  'VCLibrarianTool': {
-                    'AdditionalOptions': ['-flto=full'],
-                  },
-                  'VCLinkerTool': {
-                    'AdditionalOptions': ['-flto=full'],
-                  },
                 },
               },],
               ['enable_thin_lto=="true"', {
                 'msvs_settings': {
                   'VCCLCompilerTool': {
-                    'AdditionalOptions': ['-flto=thin'],
-                  },
-                  'VCLibrarianTool': {
-                    'AdditionalOptions': ['-flto=thin'],
-                  },
-                  'VCLinkerTool': {
                     'AdditionalOptions': ['-flto=thin'],
                   },
                 },
