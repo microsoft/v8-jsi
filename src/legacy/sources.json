@@ -590,7 +590,7 @@
       "revision": "6c0f70bdfd9",
       "kind": "test",
       "sha256": "250573a440390cef0b5f7b8dfe5891b3a60caacea7a2eb1fbb0add12bea1cd8d",
-      "outputSha256": "45bfeddc9c258d307d35de80a2d04e76729d1a183ceabb86dc3ac0440f8088ca"
+      "outputSha256": "3fa34fe1f5f9d1556a304c58facfce810ead359e7ddb9de260a7fb01bdda3d82"
     },
     {
       "path": "src/legacy/node-api/test/node_api_test_v8.cpp",

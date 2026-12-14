@@ -119,20 +119,27 @@ constexpr uint32_t InvertScratchSpace(uint32_t n) {
   return n < kNewtonInversionThreshold ? 2 * n : InvertNewtonScratchSpace(n);
 }
 
+// v8-jsi: Preserve embedder macros while providing standalone BigInt fallbacks.
+#ifndef CHECK
 #define CHECK(cond)                                   \
   if (!(cond)) {                                      \
     std::cerr << __FILE__ << ":" << __LINE__ << ": "; \
     std::cerr << "Assertion failed: " #cond "\n";     \
     abort();                                          \
   }
+#endif
 
+#ifndef DCHECK
 #ifdef DEBUG
 #define DCHECK(cond) CHECK(cond)
 #else
 #define DCHECK(cond) (void(0))
 #endif
+#endif
 
+#ifndef USE
 #define USE(var) ((void)var)
+#endif
 
 // RAII memory for a Digits array.
 class Storage {
