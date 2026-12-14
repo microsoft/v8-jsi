@@ -86,7 +86,15 @@ sbox_worker g_worker = nullptr;          // the worker run context (opaque)
 const sbox_worker_api* g_api = nullptr;  // worker services (message channel)
 
 HMODULE g_engine = nullptr;                // the loaded engine DLL
+#if defined(__clang__)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wexit-time-destructors"
+#endif
+// Guest source spans warmup and run callbacks owned by the container.
 std::string g_guest_src;                   // guest source, read pre-lockdown
+#if defined(__clang__)
+#pragma clang diagnostic pop
+#endif
 bool g_use_guest_file = false;             // custom guest vs. built-in demo
 
 // Diagnostics sink. As a sandbox payload this process has no console of its own,
@@ -356,8 +364,16 @@ DisposePlatformFn g_dispose_platform = nullptr;
 // The worker profile and its startup snapshots, read pre-lockdown. Each blob is
 // kept for the process lifetime so it outlives every runtime created from it; a
 // runtime borrows it through the config with a NULL deleter.
+#if defined(__clang__)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wexit-time-destructors"
+#endif
+// Container callbacks share this state until explicit shutdown cleanup.
 v8sbhost::V8SbHostWorkerProfile g_profile;
 std::vector<std::string> g_snapshots;
+#if defined(__clang__)
+#pragma clang diagnostic pop
+#endif
 
 // Whether ACG must be in force post-lockdown. Stashed in warmup from the bound
 // worker profile's jitless tier: untrusted (jitless) => ACG enforced; trusted

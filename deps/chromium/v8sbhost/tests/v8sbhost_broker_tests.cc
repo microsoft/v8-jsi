@@ -5334,7 +5334,15 @@ ContractCClient& PublicClient() {
   static ContractCClient client;
   return client;
 }
+#if defined(__clang__)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wexit-time-destructors"
+#endif
+// Callback samples must outlive each session until the timing case aggregates them.
 std::vector<ULONGLONG> g_startup_ms;  // child-process samples for the timing case
+#if defined(__clang__)
+#pragma clang diagnostic pop
+#endif
 struct PublicCapture {
   ContractCClient* client = nullptr;
   v8sbhost_session_s* session = nullptr;

@@ -91,7 +91,15 @@ constexpr int kAcgPostconditionFailure = -4;
 #if defined(SBOX_TRUST_TRANSITION_TESTING)
 std::mutex g_trust_transition_test_mutex;
 SboxTrustTransitionTestControl g_trust_transition_next_control = {};
+#if defined(__clang__)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wexit-time-destructors"
+#endif
+// Captured output remains available to test queries after the child exits.
 std::string g_trust_transition_last_output;
+#if defined(__clang__)
+#pragma clang diagnostic pop
+#endif
 SboxTrustTransitionExitObservation g_trust_transition_exit_observation = {};
 
 bool ValidPolicyExpectation(const SboxTrustTransitionPolicyExpectation& policy) {
