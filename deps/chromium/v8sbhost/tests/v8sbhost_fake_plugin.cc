@@ -1,3 +1,4 @@
+#define SBOX_IMPL
 #if defined(V8SBHOST_ABI4_FIXTURE)
 #include "sbox.h"
 namespace {
@@ -7,7 +8,7 @@ sbox_status SBOX_CDECL Worker(sbox_worker, const sbox_worker_api*) { return sbox
 void SBOX_CDECL Shutdown(sbox_worker) {}
 const sbox_plugin_api kAbi4 = {sizeof(sbox_plugin_api), 4u, Configure, Broker, Worker, Worker, Shutdown};
 }
-extern "C" __declspec(dllexport) sbox_status SBOX_CDECL sbox_plugin_main(
+extern "C" SBOX_API sbox_status SBOX_CDECL sbox_plugin_main(
     uint32_t host_abi_version, const sbox_plugin_api** out_plugin) {
   if (!out_plugin) return sbox_status_invalid_arg;
   *out_plugin = nullptr;
@@ -21,7 +22,7 @@ extern "C" __declspec(dllexport) sbox_status SBOX_CDECL sbox_plugin_main(
 // generic host must reject it before driving any lifecycle. Test-only.
 #include "sbox.h"
 
-extern "C" __declspec(dllexport) sbox_status SBOX_CDECL sbox_plugin_main(
+extern "C" SBOX_API sbox_status SBOX_CDECL sbox_plugin_main(
     uint32_t /*host_abi_version*/,
     const sbox_plugin_api** out_plugin) {
   static const sbox_plugin_api kInvalid = {sizeof(sbox_plugin_api),

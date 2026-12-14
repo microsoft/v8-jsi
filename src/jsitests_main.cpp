@@ -57,7 +57,6 @@ extern "C" JSI_ABI_API void JSI_ABI_CDECL v8_jsi_test_post_foreground_task(
 namespace facebook::jsi {
 
 // Runtime index constants for identifying which runtime is being tested
-constexpr size_t kDirectRuntimeIndex = 0;
 constexpr size_t kAbiRuntimeIndex = 1;
 
 std::vector<facebook::jsi::RuntimeFactory> runtimeGenerators() {
@@ -1551,7 +1550,7 @@ TEST(JsiAbiInspectorTransport, PeerEofRefundsQueuedBuffersBeforeConnectionDestru
     auto budget = transport.server->budget();
     eof.budget = budget;
     std::promise<void> queued;
-    transport.server->post([connection, budget, &eof, &queued, charge] {
+    transport.server->post([connection, budget, &eof, &queued] {
       connection->registerReadCallback([](auto&, bool isEof, void* data) {
         auto& observation = *static_cast<EofObservation*>(data);
         if (isEof) observation.retained.set_value(observation.budget->Stats().retained);

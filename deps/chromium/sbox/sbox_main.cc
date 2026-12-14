@@ -196,7 +196,7 @@ std::wstring Widen(const char* s) {
 // Parse the plugin DLL name. Accepts both "--plugin <name>" (manual CLI) and the
 // "--plugin=<name>" spelling base::CommandLine renders when the broker propagates
 // it to the worker. Returns "" if absent.
-std::wstring ParsePluginName(int argc, char** argv) {
+[[maybe_unused]] std::wstring ParsePluginName(int argc, char** argv) {
   for (int i = 1; i < argc; ++i) {
     if (std::strcmp(argv[i], "--plugin") == 0)
       return (i + 1 < argc) ? Widen(argv[i + 1]) : std::wstring();
@@ -434,7 +434,7 @@ bool PrepareSandbox(const std::wstring& plugin_name,
 // Worker persona: sbox.exe owns the lifecycle and calls into the plugin at the
 // ACG-correct points (warmup PRE-lockdown, run POST-lockdown). This is the
 // control inversion from a payload that owns main().
-int RunWorker(const std::wstring& plugin_name) {
+[[maybe_unused]] int RunWorker(const std::wstring& plugin_name) {
   g_worker_role = true;
   printf("[sbox] role=worker pid=%lu\n", ::GetCurrentProcessId());
   sbox_harden::HardenDllSearch();
@@ -471,7 +471,9 @@ int RunWorker(const std::wstring& plugin_name) {
     return kWarmupFailed;
   }
   // Readiness posts must succeed before advancing the lifecycle.
+#if defined(SBOX_DEV_ALLOW_UNSIGNED)
   unsigned lower_calls = 0;
+#endif
   auto finish = [&](int result) {
     plugin->shutdown(&wk);
     sbox_target_end(target);
@@ -493,7 +495,9 @@ int RunWorker(const std::wstring& plugin_name) {
   if (post_lifecycle(sbox_lifecycle_phase_startup) != 0)
     return finish(kWarmupFailed);
 
+#if defined(SBOX_DEV_ALLOW_UNSIGNED)
   ++lower_calls;
+#endif
   const int lowered = sbox_target_lower_token(target);
   if (lowered != 0) {
     printf("[sbox] worker: sbox_target_lower_token failed (%d)\n", lowered);
@@ -599,7 +603,7 @@ double RoundTrip(SboxSession* session, BrokerMsgCtx* mctx, const Perf& perf,
   return perf.ms(t0, perf.now());
 }
 
-int RunBroker(const std::wstring& plugin_name) {
+[[maybe_unused]] int RunBroker(const std::wstring& plugin_name) {
   printf("[sbox] role=broker pid=%lu\n", ::GetCurrentProcessId());
   sbox_harden::HardenDllSearch();
 
@@ -699,7 +703,7 @@ DWORD WINAPI PipeServerThread(void* arg) {
   return 0;
 }
 
-int RunPipeBench() {
+[[maybe_unused]] int RunPipeBench() {
   printf("[sbox] role=pipe-bench pid=%lu\n", ::GetCurrentProcessId());
   const wchar_t* name = L"\\\\.\\pipe\\sbox_bench";
   HANDLE th = ::CreateThread(nullptr, 0, &PipeServerThread,
@@ -913,9 +917,9 @@ sbox_broker_api MakeBrokerApi() {
   return api;
 }
 
-int RunBrokerPlugin(int argc,
-                    char** argv,
-                    const std::wstring& plugin_name) {
+[[maybe_unused]] int RunBrokerPlugin(int argc,
+                                     char** argv,
+                                     const std::wstring& plugin_name) {
   sbox_broker_mode mode = sbox_broker_mode_shared;
   std::wstring endpoint;
   std::array<uint8_t, 16> nonce = {};
@@ -985,7 +989,7 @@ enum class Role {
 #endif
 };
 
-Role ParseRole(int argc, char** argv) {
+[[maybe_unused]] Role ParseRole(int argc, char** argv) {
   for (int i = 1; i < argc; ++i) {
     if (std::strcmp(argv[i], "--worker") == 0) return Role::kWorker;
     if (std::strcmp(argv[i], "--broker") == 0) return Role::kBroker;
