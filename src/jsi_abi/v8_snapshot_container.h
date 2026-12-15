@@ -48,9 +48,9 @@ inline constexpr uint8_t kMagic[4] = {'V', '8', 'S', 'N'};
 
 // Compile-time V8 build flags. The blob is only loadable by an engine
 // with the same value. These macros reach v8jsi's own sources via common.gypi
-// (see src/v8jsi.gyp) and separate v8jsi2.dll (cage off) from v8jsi2sb.dll (cage +
-// shared-cage + external-code-space on). Computed identically on the write and
-// validate paths, so engines with the same values for these flags agree —
+// (see src/v8jsi.gyp). Both engines use a shared compression cage and external
+// code space on x64/arm64; only v8jsi2sb.dll enables the sandbox. Computed
+// identically on the write and validate paths, so engines with the same flags agree —
 // independent of runtime flags or init state.
 inline uint32_t currentEngineFlags() {
   uint32_t f = 0;
