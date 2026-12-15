@@ -79,6 +79,11 @@ v8::Isolate* createIsolate(const IsolateConfig& config) {
     constraints.ConfigureDefaultsFromHeapSize(
         config.initial_heap_size,
         config.maximum_heap_size);
+#ifdef V8_EXTERNAL_CODE_SPACE
+    // A pointer-compression group shares one code range, sized by its first isolate.
+    // Leave its size to V8 so jitless isolates consistently use the pointer cage.
+    constraints.set_code_range_size_in_bytes(0);
+#endif
     create_params.constraints = constraints;
   }
 

@@ -270,6 +270,52 @@ TEST(JsiAbiConfig, HeapLimitIsClampedToCageWhenCompressed) {
 }
 #endif
 
+#if defined(_M_X64) || defined(_M_ARM64)
+namespace {
+void checkDefaultRuntimeAfterLargeHeapRuntime() {
+  {
+    auto runtime = ::jsi::abi::makeJsiAbiRuntime(
+        &v8_jsi_abi_runtime_create,
+        [](void*, jsi_config cfg) -> jsi_status {
+          return v8_jsi_abi_config_set_maximum_heap_size(cfg, UINT64_C(8) << 30);
+        });
+    auto result = runtime->evaluateJavaScript(
+        std::make_shared<StringBuffer>("40 + 2"), "large-heap.js");
+    ASSERT_TRUE(result.isNumber());
+    EXPECT_EQ(result.getNumber(), 42);
+  }
+
+  auto runtime = ::jsi::abi::makeJsiAbiRuntime(&v8_jsi_abi_runtime_create);
+  auto result = runtime->evaluateJavaScript(
+      std::make_shared<StringBuffer>("6 * 7"), "default-heap.js");
+  ASSERT_TRUE(result.isNumber());
+  EXPECT_EQ(result.getNumber(), 42);
+}
+} // namespace
+
+TEST(JsiAbiConfig, DefaultRuntimeEvaluatesAfterLargeHeapRuntime) {
+  checkDefaultRuntimeAfterLargeHeapRuntime();
+}
+
+// Jitless is process-global and must be set before the first isolate.
+TEST(JsiAbiFlagsDeathTest, JitlessDefaultRuntimeEvaluatesAfterLargeHeapRuntime) {
+  EXPECT_EXIT(
+      {
+        char program[] = "v8jsi";
+        char jitless[] = "--jitless";
+        char* argv[2] = {program};
+        argv[1] = jitless;
+        size_t argc = 2;
+        if (v8_jsi_abi_set_v8_flags(&argc, argv, false) != jsi_status_ok)
+          std::_Exit(1);
+        checkDefaultRuntimeAfterLargeHeapRuntime();
+        std::_Exit(::testing::Test::HasFailure() ? 1 : 0);
+      },
+      ::testing::ExitedWithCode(0),
+      "");
+}
+#endif
+
 // round-trip test: stub PreparedScriptStore wired through V8RuntimeArgs.
 // Confirms the full chain — consumer's PreparedScriptStore → V8ScriptCache
 // adapter → C callbacks → DLL → V8 code cache → C callbacks → adapter →
