@@ -38,7 +38,15 @@ struct RuntimeDataGlobal {
 };
 
 RuntimeDataGlobal& getRuntimeDataGlobal() {
+#if defined(__clang__)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wexit-time-destructors"
+#endif
+  // The registry is shared by all runtimes; each runtime removes its own data.
   static RuntimeDataGlobal runtimeData{};
+#if defined(__clang__)
+#pragma clang diagnostic pop
+#endif
   return runtimeData;
 }
 

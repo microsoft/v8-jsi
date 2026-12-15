@@ -21,7 +21,15 @@
 
 namespace {
 namespace fs = std::filesystem;
+#if defined(__clang__)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wexit-time-destructors"
+#endif
+// The first failure is retained across helpers until the final result is printed.
 std::string failure;
+#if defined(__clang__)
+#pragma clang diagnostic pop
+#endif
 
 bool Fail(const std::string& reason) {
   if (failure.empty()) failure = reason;
