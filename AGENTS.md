@@ -57,7 +57,7 @@ nearly a no-op before testing; never build variants concurrently there.
 Raw `vcbuild.bat` (narrow-build flags spelled out):
 ```powershell
 Set-Location .\deps\nodejs
-.\vcbuild.bat release v8jsi without-intl no-node no-cctest no-embedtest no-openssl-cli no-fuzzers no-nop no-overlapped-checker
+.\vcbuild.bat release v8jsi cfg without-intl no-node no-cctest no-embedtest no-openssl-cli no-fuzzers no-nop no-overlapped-checker
 ```
 
 The `no-*` flags switch MSBuild from the solution-level `Build` meta-target to an
@@ -511,7 +511,8 @@ the v8sbhost.dll and sbox.exe manifests before ninja links. `stela show
 <binary>` prints a binary's API, `stela verify <binary>` checks its exports
 against the manifest, and `stela check <binary> --config stela.config.json`
 diffs it against the current headers. `build.ts --test` runs verify and
-check on the engine DLL, and `sbox-build.ts --check` on v8sbhost.dll and
+check on the engine DLL and checks every linked V8 archive for CFG metadata;
+`sbox-build.ts --check` runs verify and check on v8sbhost.dll and
 sbox.exe (whose `otherExports: false` makes verify the exact export gate; there
 is no separate allowlist). `build.ts --pack` ships each public header's model as
 `build\native\stela\<library>.model.json`, including `v8sbhost` for
