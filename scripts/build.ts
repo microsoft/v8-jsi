@@ -32,7 +32,7 @@ import {
 import { checkSourceLink, pdbOf } from "./source-link-check.ts";
 import { checkPackageBinaries, checkPackedLegal, readPackage } from "./notices.ts";
 import { runSnapshotCetTests } from "./snapshot-cet.ts";
-import { linkedArchiveNames, checkArchiveFileCfg } from "./legacy-checks.ts";
+import { linkedArchiveNames, checkArchiveFileCfg, findCppExports } from "./legacy-checks.ts";
 
 // =============================================================================
 // Constants
@@ -434,6 +434,10 @@ function runTests(platform: string, configuration: string): void {
   const engine = path.join(buildOutputDir(configuration), engineName);
   runStela(["verify", engine]);
   runStela(["check", engine, "--config", stelaConfig]);
+  const cppExports = findCppExports(dumpbinExportNames(engine));
+  if (cppExports.length) {
+    throw new Error(`${engineName} exports ${cppExports.length} C++ symbols:\n${cppExports.slice(0, 20).join("\n")}`);
+  }
 
   const project = fs.readFileSync(path.join(nodejsDir, "v8jsi.vcxproj"), "utf8");
   const libraries = linkedArchiveNames(project, (ref) => fs.readFileSync(path.join(nodejsDir, ref), "utf8"));

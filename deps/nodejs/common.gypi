@@ -1,6 +1,7 @@
 {
   'variables': {
-    # v8-jsi: the legacy static engine must not export V8's C++ API.
+    # v8-jsi: the static engines must not export V8's C++ API.
+    'build_v8jsi%': 0,
     'build_v8jsi_legacy%': 0,
     'configuring_node%': 0,
     'asan%': 0,
@@ -457,7 +458,7 @@
 
     'conditions': [
       # v8-jsi: common Windows defines otherwise re-export static V8 symbols.
-      ['build_v8jsi_legacy==1', {
+      ['build_v8jsi_legacy==1 or build_v8jsi==1', {
         'defines!': ['BUILDING_V8_SHARED=1', 'BUILDING_V8_BASE_SHARED'],
       }],
       [ 'configuring_node', {

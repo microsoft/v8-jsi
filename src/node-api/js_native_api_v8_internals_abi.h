@@ -120,7 +120,7 @@ class PersistentToLocal {
 }  // end of namespace v8impl
 
 // It is called from the napi_create_external_arraybuffer implementation
-NAPI_EXTERN napi_status NAPI_CDECL
+napi_status NAPI_CDECL
 napi_create_external_buffer(napi_env env,
                             size_t length,
                             void* data,

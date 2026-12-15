@@ -514,7 +514,8 @@ the v8sbhost.dll and sbox.exe manifests before ninja links. `stela show
 <binary>` prints a binary's API, `stela verify <binary>` checks its exports
 against the manifest, and `stela check <binary> --config stela.config.json`
 diffs it against the current headers. `build.ts --test` runs verify and
-check on the engine DLL and checks every linked V8 archive for CFG metadata;
+check on the engine DLL, fails if it exports a C++ (decorated) name, and
+checks every linked V8 archive for CFG metadata;
 `sbox-build.ts --check` runs verify and check on v8sbhost.dll and
 sbox.exe (whose `otherExports: false` makes verify the exact export gate; there
 is no separate allowlist). `build.ts --pack` ships each public header's model as

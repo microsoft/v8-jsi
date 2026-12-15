@@ -98,8 +98,18 @@ test("all linked static libraries require CFG regardless of their names", () => 
 });
 
 
-import { checkLegacyExports, checkLegacySources } from "./legacy-checks.ts";
+import { checkLegacyExports, checkLegacySources, findCppExports } from "./legacy-checks.ts";
 import { repoRoot } from "./build-common.ts";
+
+test("C++ export detection distinguishes C APIs and decorated C calling conventions", () => {
+  assert.deepEqual(findCppExports([
+    "napi_call_function", "v8_jsi_abi_runtime_create",
+    "CrashForExceptionInNonABICompliantCodeRange", "_c_function", "_stdcall_function@4",
+  ]), []);
+  assert.deepEqual(findCppExports([]), []);
+  const cpp = "?Enter@Isolate@v8@@QEAAXXZ";
+  assert.deepEqual(findCppExports(["napi_call_function", cpp, "v8_jsi_abi_runtime_create"]), [cpp]);
+});
 
 test("legacy exports require the complete contract, without duplicates or hooks", () => {
   const expected = { common: ["napi_call_function"], platforms: { x64: ["makeV8Runtime"] } };
