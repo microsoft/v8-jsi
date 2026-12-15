@@ -867,6 +867,24 @@ int ProcessGlobalArgs(std::vector<std::string>* args,
 
 static std::atomic_bool init_called{false};
 
+#ifdef V8JSI_CET_STARTUP_CHECK
+// v8-jsi: Resolve the policy queries dynamically for older Windows versions.
+static bool UserShadowStackEnabled() {
+  using QueryCet = BOOL(WINAPI*)(DWORD);
+  using QueryPolicy = BOOL(WINAPI*)(HANDLE, PROCESS_MITIGATION_POLICY, PVOID, SIZE_T);
+  const auto kernel = GetModuleHandleW(L"kernel32.dll");
+  const auto available = reinterpret_cast<QueryCet>(
+      GetProcAddress(kernel, "IsUserCetAvailableInEnvironment"));
+  const auto query = reinterpret_cast<QueryPolicy>(
+      GetProcAddress(kernel, "GetProcessMitigationPolicy"));
+  if (!available || !query || !available(0))  // USER_CET_ENVIRONMENT_WIN32_PROCESS
+    return false;
+  PROCESS_MITIGATION_USER_SHADOW_STACK_POLICY policy{};
+  return query(GetCurrentProcess(), ProcessUserShadowStackPolicy, &policy,
+               sizeof(policy)) && policy.EnableUserShadowStack;
+}
+#endif
+
 // TODO(addaleax): Turn this into a wrapper around InitializeOncePerProcess()
 // (with the corresponding additional flags set), then eventually remove this.
 static ExitCode InitializeNodeWithArgsInternal(
@@ -914,6 +932,12 @@ static ExitCode InitializeNodeWithArgsInternal(
   // Specify this explicitly to avoid being affected by V8 changes to the
   // default value.
   V8::SetFlagsFromString("--rehash-snapshot");
+
+#ifdef V8JSI_CET_STARTUP_CHECK
+  // v8-jsi: Apply the process default before parsing user-supplied V8 flags.
+  if (!UserShadowStackEnabled())
+    V8::SetFlagsFromString("--no-cet-compatible");
+#endif
 
   HandleEnvOptions(per_process::cli_options->per_isolate->per_env);
 

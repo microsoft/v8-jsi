@@ -295,6 +295,8 @@ node scripts\libnode-build.ts --smoke out\libnode\packages
   `tests/libnode/features.js` with each; the .NET app restores only from the
   package folder. On Apple silicon, the x64 smoke test runs under Rosetta 2
   and needs an x64 `dotnet` first on PATH.
+- The optional `LibNodeCet_win_x64` job runs the `--stage-cet` payload with
+  `--test-cet` on the X64Cet pool and gates the pack job.
 - `--check` fails on any dependency outside the system libraries: on Windows
   any imported DLL outside `allowedImports`, on Linux any needed library
   outside glibc's (`allowedLinuxLibraries`), a glibc symbol newer than 2.35,

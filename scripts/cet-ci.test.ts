@@ -57,6 +57,52 @@ test("runtime-only entry rejects missing and failing launchers without build inp
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
+test("LibNode CET entry uses only the archive and rejects a failing direct launcher", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "libnode-cet-entry-"));
+  try {
+    const scripts = path.join(root, "scripts");
+    const archive = path.join(root, "archive");
+    const payload = path.join(root, "payload");
+    mkdirSync(scripts);
+    mkdirSync(archive);
+    mkdirSync(payload);
+    writeFileSync(path.join(scripts, "package.json"), '{"type":"module"}');
+    for (const file of ["libnode-build.ts", "build-common.ts", "source-link-check.ts", "notices.ts"]) {
+      copyFileSync(path.join(repoRoot, "scripts", file), path.join(scripts, file));
+    }
+    writeFileSync(path.join(payload, "expected.json"), '{"version":"26.0.0","roots":1}');
+    copyFileSync(process.execPath, path.join(payload, "cetrun.exe"));
+    const tar = spawnSync("tar", ["-cf", path.join(archive, "libnode-cet.tar"), "-C", payload, "."],
+      { encoding: "utf8", timeout: 20_000 });
+    assert.equal(tar.status, 0, tar.stderr);
+    const result = spawnSync(process.execPath, [path.join(scripts, "libnode-build.ts"),
+      "--test-cet", archive], { cwd: root, encoding: "utf8", timeout: 20_000 });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /CET off node.exe output mismatch/);
+    assert.match(result.stderr, /Cannot find module .*off/);
+    assert.doesNotMatch(result.stdout + result.stderr, /Building libnode|Stela|node_version\.h|BinSkim/);
+    assert.equal(existsSync(path.join(root, "out")), false);
+    writeFileSync(path.join(payload, "off"), `
+      console.log(JSON.stringify(Object.fromEntries(Object.entries(process.env)
+        .filter(([key]) => /^(?:CODEQL_|CETRUN_TEST_|CETRUN_REQUIRE_CET$)/i.test(key)))));
+      process.exit(23);
+    `);
+    const updatedTar = spawnSync("tar", ["-cf", path.join(archive, "libnode-cet.tar"), "-C", payload, "."],
+      { encoding: "utf8", timeout: 20_000 });
+    assert.equal(updatedTar.status, 0, updatedTar.stderr);
+    const filtered = spawnSync(process.execPath, [path.join(scripts, "libnode-build.ts"), "--test-cet", archive],
+      { cwd: root, encoding: "utf8", timeout: 20_000, env: { ...process.env,
+        CODEQL_DIST: "keep-dist", CODEQL_PLATFORM: "keep-platform", CODEQL_TEST_CONTROL: "drop-codeql",
+        CETRUN_TEST_CONTROL: "drop-cetrun" } });
+    assert.notEqual(filtered.status, 0);
+    assert.match(filtered.stderr, /CET off node.exe output mismatch \(exit 23/);
+    assert.match(filtered.stderr, /"CODEQL_DIST":"keep-dist"/);
+    assert.match(filtered.stderr, /"CODEQL_PLATFORM":"keep-platform"/);
+    assert.match(filtered.stderr, /"CETRUN_REQUIRE_CET":"1"/);
+    assert.doesNotMatch(filtered.stderr, /CODEQL_TEST_CONTROL|CETRUN_TEST_CONTROL/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
 test("CET command helper rejects native nonzero exit", () => {
   const result = powershell(`Invoke-CetCommand ${quote(process.execPath)} @('-e', 'process.exit(23)')`);
   assert.notEqual(result.status, 0);

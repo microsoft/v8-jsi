@@ -899,6 +899,10 @@
       'msvs_disabled_warnings!': [4244],
 
       'conditions': [
+        # v8-jsi: node.cc applies the process CET default before option parsing.
+        [ 'v8_enable_cet_shadow_stack==1', {
+          'defines': [ 'V8JSI_CET_STARTUP_CHECK' ],
+        }],
         [ 'openssl_default_cipher_list!=""', {
           'defines': [
             'NODE_OPENSSL_DEFAULT_CIPHER_LIST="<(openssl_default_cipher_list)"'

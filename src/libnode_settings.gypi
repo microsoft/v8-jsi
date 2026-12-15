@@ -13,8 +13,9 @@
 # UCRT for the system UCRT (ucrtbase.dll). libnode.dll then imports only
 # Windows system DLLs and api-ms-win-crt-*, like v8jsi.dll
 # (src/v8jsi_settings.gypi), so apps need no Visual C++ redistributable. This
-# is safe because libnode.dll exposes only C APIs (the embedding API and
-# Node-API): no C++ objects or runtime state cross the DLL boundary. The
+# also supports Node/V8 C++ addons: both runtimes allocate from the process heap
+# and use the compatible MSVC v14x C++ ABI.
+# C++ runtime-local state (such as iostream globals) stays with its owning CRT. The
 # Temporal Rust library refers to the C runtime only by plain symbol names, so
 # this link decides its runtime as well.
 #
@@ -25,8 +26,7 @@
 #     Node.js builds only with clang-cl, which ignores /Qspectre, so the
 #     compiler adds no Spectre barriers to our code; neither does it for
 #     v8jsi.dll or Hermes.
-#   - No /CETCOMPAT: libnode x64 does not enable V8's CET switch, which
-#     supplies the shadow-stack adjustments needed for deopt and unwinding.
+#   - /CETCOMPAT on x64, with V8's CET shadow-stack support.
 #
 # Linux: the Linux counterpart of the Hybrid CRT. The build image
 # (.ado/image/libnode-linux-build.Dockerfile) has a newer libstdc++ than the
@@ -89,9 +89,18 @@
           ['target_arch=="x64"', {
             'msvs_settings': {
               'VCLinkerTool': {
+                'AdditionalOptions': [ '/CETCOMPAT' ],
                 'AdditionalLibraryDirectories': [ '$(VCToolsInstallDir)lib\\spectre\\x64' ],
               },
             },
+            'target_conditions': [
+              ['_target_name=="node_mksnapshot"', {
+                # Keep the built-in code cache's flags independent of host policy.
+                'msvs_settings': {
+                  'VCLinkerTool': { 'AdditionalOptions': [ '/CETCOMPAT:NO' ] },
+                },
+              }],
+            ],
           }],
           ['target_arch=="arm64"', {
             'msvs_settings': {

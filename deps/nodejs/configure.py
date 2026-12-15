@@ -2431,9 +2431,9 @@ def configure_v8(o, configs):
     if o['variables']['target_arch'] == 'arm64':
       # Match the legacy ARM64 STL ABI in engine, host tools, and DLL.
       configs['Debug'].setdefault('defines', []).append('_HAS_ITERATOR_DEBUGGING=0')
-  # v8-jsi: Enable CET shadow stacks only for Windows x64 engine builds.
+  # v8-jsi: Enable CET shadow stacks for Windows x64 engines and libnode.
   o['variables']['v8_enable_cet_shadow_stack'] = 1 if (
-      (options.build_v8jsi or options.build_v8jsisb or options.build_v8jsi_legacy) and flavor == 'win'
+      (options.build_v8jsi or options.build_v8jsisb or options.build_v8jsi_legacy or options.shared) and flavor == 'win'
       and o['variables']['target_arch'] == 'x64') else 0
   o['variables']['v8_enable_temporal_support'] = 0 if options.v8_disable_temporal_support else 1
   o['variables']['v8_trace_maps'] = 1 if options.trace_maps else 0
