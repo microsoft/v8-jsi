@@ -1,0 +1,7 @@
+# Copyright (c) Microsoft Corporation.
+# Licensed under the MIT license.
+
+declare_args() {
+  # Stock LLVM does not provide all of Chromium's compiler options.
+  v8jsi_use_stock_llvm = false
+}

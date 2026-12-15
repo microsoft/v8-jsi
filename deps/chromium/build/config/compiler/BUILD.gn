@@ -11,6 +11,7 @@ import("//build/config/chrome_build.gni")
 import("//build/config/chromeos/args.gni")
 import("//build/config/clang/clang.gni")
 import("//build/config/compiler/compiler.gni")
+import("//build/config/compiler/v8jsi_toolchain.gni")
 import("//build/config/compiler_cpu_abi.gn")
 import("//build/config/coverage/coverage.gni")
 import("//build/config/cronet/config.gni")
@@ -433,23 +434,14 @@ config("compiler") {
     cflags += [ "-fno-math-errno" ]
   }
 
-  # v8-jsi: harden the Windows clang build. These binaries (sbox.exe/v8sbhost.dll)
-  # host or broker untrusted JS, so the toolchain-level mitigations are
-  # warranted. Mirrors the flag set in src/v8jsi_settings.gypi:
-  #   /Qspectre   -- Spectre v1 speculative-load hardening. Must be paired with
-  #                  the Spectre-mitigated CRT lib dir, added in
-  #                  build/toolchain/win/setup_toolchain.py -- clang-cl does not
-  #                  auto-link it the way cl/link does.
-  #   /ZH:SHA_256 -- SHA-256 source hashing in debug info; the default MD5
-  #                  checksum is flagged by binary-analysis tools.
-  # cflags is initialized at the top of this config. (Link-Time Code Generation
-  # is NOT enabled here: it needs MSVC link.exe metadata that lld-link does not
-  # emit; clang ThinLTO is not equivalent. See sbox-build.ts.)
+  # v8-jsi: stock clang-cl ignores /Qspectre; the Spectre-mitigated CRT remains
+  # selected by build/toolchain/win/setup_toolchain.py. Use SHA-256 source
+  # checksums in debug information.
   if (is_win && is_clang) {
-    cflags += [
-      "/Qspectre",
-      "/ZH:SHA_256",
-    ]
+    if (!v8jsi_use_stock_llvm) {
+      cflags += [ "/Qspectre" ]
+    }
+    cflags += [ "/ZH:SHA_256" ]
   }
 
   # In general, Windows is totally different, but all the other builds share
@@ -613,7 +605,7 @@ config("compiler") {
   if (is_clang) {
     # Flags for diagnostics.
     cflags += [ "-fcolor-diagnostics" ]
-    if (!is_wasm) {
+    if (!is_wasm && !v8jsi_use_stock_llvm) {
       if (!is_win) {
         cflags += [ "-fdiagnostics-show-inlining-chain" ]
       } else {
@@ -654,7 +646,7 @@ config("compiler") {
     # The performance improvement does not seem worth the risk. See
     # https://crbug.com/484082200 for background and https://crrev.com/c/7593035
     # for discussion.
-    if (!is_wasm) {
+    if (!is_wasm && !v8jsi_use_stock_llvm) {
       cflags += [ "-fno-lifetime-dse" ]
     }
 
@@ -1658,7 +1650,9 @@ ubsan_hardening("c_array_bounds") {
   # the related warning about "unsafe-buffer-usage-in-static-sized-array",
   # since we know that the array bounds sanitizing will catch any out-of-
   # bounds accesses.
-  cflags = [ "-Wno-unsafe-buffer-usage-in-static-sized-array" ]
+  if (!v8jsi_use_stock_llvm) {
+    cflags = [ "-Wno-unsafe-buffer-usage-in-static-sized-array" ]
+  }
 }
 
 # Enable UBSan subset to ensure we always hit `return` statement in non-void
@@ -2005,7 +1999,7 @@ config("default_warnings") {
       "-Wno-psabi",
     ]
 
-    if (!is_wasm) {
+    if (!is_wasm && !v8jsi_use_stock_llvm) {
       cflags += [
         # TODO(crbug.com/526996813): Figure out what to do about this.
         "-Wno-stringop-overread",
@@ -2042,10 +2036,11 @@ config("default_warnings") {
       cflags += [
         # TODO(crbug.com/432275627): Fix and re-enable.
         "-Wno-uninitialized-const-pointer",
-
-        # TODO(crbug.com/495753203): Fix and re-enable.
-        "-Wno-unused-but-set-global",
       ]
+      if (!v8jsi_use_stock_llvm) {
+        # TODO(crbug.com/495753203): Fix and re-enable.
+        cflags += [ "-Wno-unused-but-set-global" ]
+      }
     }
 
     cflags_cc += [
