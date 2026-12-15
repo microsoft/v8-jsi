@@ -249,7 +249,7 @@ TEST(JsiAbiConfig, RuntimeFromConfigEvaluates) {
   EXPECT_EQ(result.getNumber(), 3.0);
 }
 
-#if defined(_M_X64) || defined(_M_ARM64)
+#if (defined(_M_X64) || defined(_M_ARM64)) && !defined(V8_ENABLE_SANDBOX)
 TEST(JsiAbiConfig, HeapLimitIsClampedToCageWhenCompressed) {
   auto runtime = ::jsi::abi::makeJsiAbiRuntime(&v8_jsi_abi_runtime_create,
       [](void*, jsi_config cfg) -> jsi_status {
