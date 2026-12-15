@@ -79,6 +79,40 @@ TEST_P(JSITestExt, IndexedSetterExceptionAndRecovery) {
   EXPECT_EQ(eval("6 * 7").getNumber(), 42);
 }
 
+TEST_P(JSITestExt, IndexedSetterPreservesExceptionWhenDiagnosticsThrow) {
+  // Both diagnostic properties can fail during access or string conversion.
+  for (const char* source : {
+           "({ get message() { throw 1; }, stack: 'original stack' })",
+           "({ message: 'original message', get stack() { throw 1; } })",
+           "({ message: { toString() { throw 1; } }, stack: 'original stack' })",
+           "({ message: 'original message', stack: { toString() { throw 1; } } })",
+           "({ toString() { throw 1; } })"}) {
+    SCOPED_TRACE(source);
+    auto thrown = eval(source).getObject(rt);
+    rt.global().setProperty(rt, "thrown", thrown);
+    auto array = eval(R"(
+      Object.defineProperty([], '0', {
+        configurable: true,
+        set() { throw thrown; }
+      })
+    )").getObject(rt).getArray(rt);
+    try {
+      array.setValueAtIndex(rt, 0, 7);
+      FAIL() << "Expected the indexed setter to throw";
+    } catch (const JSError& error) {
+      ASSERT_TRUE(error.value().isObject());
+      EXPECT_TRUE(Object::strictEquals(rt, error.value().getObject(rt), thrown));
+      EXPECT_FALSE(error.getMessage().empty());
+      EXPECT_FALSE(error.getStack().empty());
+    }
+    rt.global().setProperty(rt, "array", array);
+    eval("delete array[0]");
+    array.setValueAtIndex(rt, 0, 42);
+    EXPECT_EQ(array.getValueAtIndex(rt, 0).getNumber(), 42);
+    EXPECT_EQ(eval("6 * 7").getNumber(), 42);
+  }
+}
+
 #if JSI_VERSION >= 17
 TEST_P(JSITestExt, PrototypeRejectionAndRecovery) {
   auto object = eval("Object.preventExtensions({})").getObject(rt);

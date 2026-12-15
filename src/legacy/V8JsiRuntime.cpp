@@ -1381,7 +1381,30 @@ void V8Runtime::setValueAtIndexImpl(JSI_CONST_10 jsi::Array &arr, size_t i, cons
   auto result = array->Set(GetContextLocal(), static_cast<uint32_t>(i), valueReference(value));
   if (!result.FromMaybe(false)) {
     if (try_catch.HasCaught()) {
-      throw jsi::JSError(*this, createValue(try_catch.Exception()));
+      auto exception = try_catch.Exception();
+      auto readDiagnostic = [&](const char *property, v8::Local<v8::Value> defaultValue, const char *fallback) {
+        v8::TryCatch diagnostic_catch(GetIsolate());
+        v8::Local<v8::Value> diagnostic = defaultValue;
+        if (exception->IsObject()) {
+          v8::Local<v8::String> key;
+          v8::Local<v8::Value> propertyValue;
+          if (!v8::String::NewFromUtf8(GetIsolate(), property).ToLocal(&key) ||
+              !exception.As<v8::Object>()->Get(GetContextLocal(), key).ToLocal(&propertyValue)) {
+            return std::string(fallback);
+          }
+          if (!propertyValue->IsUndefined()) {
+            diagnostic = propertyValue;
+          }
+        }
+        v8::Local<v8::String> text;
+        if (diagnostic->IsUndefined() || !diagnostic->ToString(GetContextLocal()).ToLocal(&text)) {
+          return std::string(fallback);
+        }
+        return JSStringToSTLString(GetIsolate(), text);
+      };
+      auto message = readDiagnostic("message", exception, "JavaScript exception");
+      auto stack = readDiagnostic("stack", v8::Undefined(GetIsolate()), "no stack");
+      throw jsi::JSError(createValue(exception), std::move(message), std::move(stack));
     }
     throw jsi::JSError(*this, "V8Runtime::setValueAtIndexImpl failed.");
   }
