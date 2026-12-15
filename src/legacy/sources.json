@@ -220,8 +220,10 @@
       "path": "src/legacy/node-api-jsi/NodeApiJsiRuntime.cpp",
       "origin": "src/node-api-jsi/NodeApiJsiRuntime.cpp",
       "revision": "5424838ddaf",
-      "kind": "frozen",
+      "kind": "ported",
       "sha256": "181040d35891ca1ed668edb653f926457a96240a9096b89d2f2c0f758dd8d939",
+      "outputSha256": "6c8ed7e0e0282c8bb1eef026a83948c55f5b6825131d725df5b2e3e9051dc7fd",
+      "adaptations": "Adopt node-api-jsi's CRASH_NOW fatal check.",
       "packagePath": "build/native/include/node-api-jsi/NodeApiJsiRuntime.cpp"
     },
     {
@@ -587,7 +589,8 @@
       "origin": "src/node-api/test/node_api_test.h",
       "revision": "6c0f70bdfd9",
       "kind": "test",
-      "sha256": "250573a440390cef0b5f7b8dfe5891b3a60caacea7a2eb1fbb0add12bea1cd8d"
+      "sha256": "250573a440390cef0b5f7b8dfe5891b3a60caacea7a2eb1fbb0add12bea1cd8d",
+      "outputSha256": "45bfeddc9c258d307d35de80a2d04e76729d1a183ceabb86dc3ac0440f8088ca"
     },
     {
       "path": "src/legacy/node-api/test/node_api_test_v8.cpp",
@@ -602,7 +605,7 @@
       "revision": "b98f3c0ba6d",
       "kind": "test",
       "sha256": "f5a0fea4a5d66397e994c208a7c0913db158a6dd0ac841041c7eaf414b37d683",
-      "outputSha256": "3904e6782cd5839d76207c1e16f87237fcd454d52263f6c0122ff1392c42fa94"
+      "outputSha256": "651b38431b40075b89ac1d051aaf86cb9f6159b61a338a955ca88503e1e0f9ee"
     },
     {
       "path": "src/legacy/cet_tests.cpp",

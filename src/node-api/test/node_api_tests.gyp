@@ -692,6 +692,9 @@
       ],
       'include_dirs': [
         '<(v8jsi_root)/src/node-api/test',
+        '<(v8jsi_root)/src/node-api',
+        '<(v8jsi_root)/src/public',
+        '<(v8jsi_root)/src',
       ],
       'sources': [
         '<(v8jsi_root)/src/node-api/test/child_process.cpp',

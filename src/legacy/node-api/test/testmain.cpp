@@ -7,10 +7,28 @@
 #include <sstream>
 #include <string_view>
 #include "child_process.h"
+#include "node_api_test.h"
 
 namespace fs = std::filesystem;
 
 namespace node_api_tests {
+
+TEST(NodeApiCrashDeathTest, TrueConditionContinuesAndEvaluatesOnce) {
+  int evaluations = 0;
+  CRASH_IF_FALSE(++evaluations == 1);
+  EXPECT_EQ(evaluations, 1);
+}
+
+TEST(NodeApiCrashDeathTest, FalseConditionTerminatesWithSourceDiagnostic) {
+  int evaluations = 0;
+  auto condition = [&]() {
+    if (++evaluations != 1) std::_Exit(0);
+    return false;
+  };
+  const int line = __LINE__ + 1;
+  EXPECT_DEATH(CRASH_IF_FALSE(condition()),
+               "testmain.cpp:" + std::to_string(line) + ": Failed: condition\\(\\)");
+}
 
 // Forward declaration
 int EvaluateJSFile(int argc, char** argv);

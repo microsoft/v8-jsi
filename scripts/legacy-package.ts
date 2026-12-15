@@ -96,7 +96,7 @@ export function packLegacy(stage: string, output: string, diagnostic: boolean): 
   const manifest = JSON.parse(fs.readFileSync(path.join(contractDir, "sources.json"), "utf8"));
   for (const file of manifest.files) {
     if (!file.packagePath) continue;
-    if (normalizedHash(fs.readFileSync(path.join(stage, file.packagePath))) !== file.sha256) {
+    if (normalizedHash(fs.readFileSync(path.join(stage, file.packagePath))) !== (file.outputSha256 ?? file.sha256)) {
       throw new Error(`Staged contract drift: ${file.packagePath}`);
     }
   }

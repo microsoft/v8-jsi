@@ -8,6 +8,7 @@
 #define NODE_API_TEST_H_
 
 #include <algorithm>
+#include <cstdio>
 #include <exception>
 #include <filesystem>
 #include <functional>
@@ -29,7 +30,8 @@ extern "C" {
 #define CRASH_IF_FALSE(condition)                                              \
   do {                                                                         \
     if (!(condition)) {                                                        \
-      *((int*)nullptr) = 1;                                                    \
+      std::fprintf(stderr, "%s:%d: Failed: %s\n", __FILE__, __LINE__, #condition); \
+      std::fflush(stderr);                                                     \
       std::terminate();                                                        \
     }                                                                          \
   } while (false)
