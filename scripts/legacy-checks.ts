@@ -124,6 +124,10 @@ export function linkedArchiveNames(project: string, readProject: (reference: str
 }
 
 export interface LegacyExports { common: string[]; platforms: Record<string, string[]>; }
+export function findCppExports(names: readonly string[]): string[] {
+  return names.filter(name => name.startsWith("?"));
+}
+
 export function checkLegacyExports(names: readonly string[], expected: LegacyExports, platform: string): void {
   const allowed = [...expected.common, ...expected.platforms[platform]].sort();
   if (JSON.stringify([...names].sort()) !== JSON.stringify(allowed)) {
