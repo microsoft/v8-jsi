@@ -295,8 +295,9 @@ node scripts\libnode-build.ts --smoke out\libnode\packages
   `tests/libnode/features.js` with each; the .NET app restores only from the
   package folder. On Apple silicon, the x64 smoke test runs under Rosetta 2
   and needs an x64 `dotnet` first on PATH.
-- The optional `LibNodeCet_win_x64` job runs the `--stage-cet` payload with
-  `--test-cet` on the X64Cet pool and gates the pack job.
+- The optional `LibNodeCet_win_x64` job in `.ado/jobs/libnode.yml` runs
+  libnode-build.ts's `--stage-cet` payload with `--test-cet` on the X64Cet pool
+  and gates the pack job.
 - `--check` fails on any dependency outside the system libraries: on Windows
   any imported DLL outside `allowedImports`, on Linux any needed library
   outside glibc's (`allowedLinuxLibraries`), a glibc symbol newer than 2.35,
@@ -468,7 +469,7 @@ When updating to newer V8 versions, watch for these renames/changes:
 - `V8JSI_ENABLE_NODE_API` — Node-API integration
 - `JSI_TESTING_ONLY` — gates test-only DLL exports (see `v8jsi_test_hooks`)
 - `V8JSI_CET_STARTUP_CHECK` — process-dependent CET startup default; normal
-  Windows x64 engine only, not the sandbox engine
+  Windows x64 engine and libnode's `node.cc` on win-x64, not the sandbox engine
 - `V8JSI_TEST_WEBASSEMBLY` — enables flag tests that require WebAssembly
 
 ## Dependencies & binary size
