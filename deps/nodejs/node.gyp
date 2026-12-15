@@ -740,13 +740,10 @@
             'Ws2_32.lib',
           ],
         }],
-        # Thin LTO for node_main.cc and linker (scoped to node_exe)
+        # Thin LTO for node_main.cc (scoped to node_exe)
         ['node_with_ltcg=="true"', {
           'msvs_settings': {
             'VCCLCompilerTool': {
-              'AdditionalOptions': ['-flto=thin'],
-            },
-            'VCLinkerTool': {
               'AdditionalOptions': ['-flto=thin'],
             },
           },
@@ -1061,9 +1058,6 @@
         ['node_with_ltcg=="true"', {
           'msvs_settings': {
             'VCCLCompilerTool': {
-              'AdditionalOptions': ['-flto=thin'],
-            },
-            'VCLibrarianTool': {
               'AdditionalOptions': ['-flto=thin'],
             },
           },
@@ -1471,9 +1465,6 @@
             'VCCLCompilerTool': {
               'AdditionalOptions': ['-fno-lto'],
             },
-            'VCLinkerTool': {
-              'AdditionalOptions': ['-fno-lto'],
-            },
           },
         }],
       ],
@@ -1562,9 +1553,6 @@
             'VCCLCompilerTool': {
               'AdditionalOptions': ['-fno-lto'],
             },
-            'VCLinkerTool': {
-              'AdditionalOptions': ['-fno-lto'],
-            },
           },
         }],
       ],
@@ -1649,9 +1637,6 @@
             'VCCLCompilerTool': {
               'AdditionalOptions': ['-fno-lto'],
             },
-            'VCLinkerTool': {
-              'AdditionalOptions': ['-fno-lto'],
-            },
           },
         }],
       ]
@@ -1728,7 +1713,11 @@
 
       # node_mksnapshot statically links node_base; it must not use the
       # dllimport path meant for executables that load the libnode DLL.
-      'defines!': [ 'BUILDING_NODE_EXTENSION' ],
+      'defines!': [
+        'BUILDING_NODE_EXTENSION',
+        'USING_V8_SHARED',
+        'USING_V8_PLATFORM_SHARED',
+      ],
 
       'sources': [
         'src/node_snapshot_stub.cc',
@@ -1792,9 +1781,6 @@
         ['node_with_ltcg=="true" or enable_lto=="true" or enable_thin_lto=="true"', {
           'msvs_settings': {
             'VCCLCompilerTool': {
-              'AdditionalOptions': ['-fno-lto'],
-            },
-            'VCLinkerTool': {
               'AdditionalOptions': ['-fno-lto'],
             },
           },
