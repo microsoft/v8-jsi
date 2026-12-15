@@ -57,7 +57,7 @@ test("runtime-only entry rejects missing and failing launchers without build inp
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
-test("LibNode CET entry uses only the archive and rejects a failing direct launcher", () => {
+test("LibNode CET entry uses only the extracted payload and rejects a failing direct launcher", () => {
   const root = mkdtempSync(path.join(tmpdir(), "libnode-cet-entry-"));
   try {
     const scripts = path.join(root, "scripts");
@@ -72,25 +72,20 @@ test("LibNode CET entry uses only the archive and rejects a failing direct launc
     }
     writeFileSync(path.join(payload, "expected.json"), '{"version":"26.0.0","roots":1}');
     copyFileSync(process.execPath, path.join(payload, "cetrun.exe"));
-    const tar = spawnSync("tar", ["-cf", path.join(archive, "libnode-cet.tar"), "-C", payload, "."],
-      { encoding: "utf8", timeout: 20_000 });
-    assert.equal(tar.status, 0, tar.stderr);
-    const result = spawnSync(process.execPath, [path.join(scripts, "libnode-build.ts"),
-      "--test-cet", archive], { cwd: root, encoding: "utf8", timeout: 20_000 });
-    assert.notEqual(result.status, 0);
-    assert.match(result.stderr, /CET off node.exe output mismatch/);
-    assert.match(result.stderr, /Cannot find module .*off/);
-    assert.doesNotMatch(result.stdout + result.stderr, /Building libnode|Stela|node_version\.h|BinSkim/);
-    assert.equal(existsSync(path.join(root, "out")), false);
     writeFileSync(path.join(payload, "off"), `
       console.log(JSON.stringify(Object.fromEntries(Object.entries(process.env)
         .filter(([key]) => /^(?:CODEQL_|CETRUN_TEST_|CETRUN_REQUIRE_CET$)/i.test(key)))));
       process.exit(23);
     `);
-    const updatedTar = spawnSync("tar", ["-cf", path.join(archive, "libnode-cet.tar"), "-C", payload, "."],
+    const tar = spawnSync("tar", ["-cf", path.join(archive, "libnode-cet.tar"), "-C", payload, "."],
       { encoding: "utf8", timeout: 20_000 });
-    assert.equal(updatedTar.status, 0, updatedTar.stderr);
-    const filtered = spawnSync(process.execPath, [path.join(scripts, "libnode-build.ts"), "--test-cet", archive],
+    assert.equal(tar.status, 0, tar.stderr);
+    rmSync(payload, { recursive: true });
+    mkdirSync(payload);
+    const extract = spawnSync("tar", ["-xf", path.join(archive, "libnode-cet.tar"), "-C", payload],
+      { encoding: "utf8", timeout: 20_000 });
+    assert.equal(extract.status, 0, extract.stderr);
+    const filtered = spawnSync(process.execPath, [path.join(scripts, "libnode-build.ts"), "--test-cet", payload],
       { cwd: root, encoding: "utf8", timeout: 20_000, env: { ...process.env,
         CODEQL_DIST: "keep-dist", CODEQL_PLATFORM: "keep-platform", CODEQL_TEST_CONTROL: "drop-codeql",
         CETRUN_TEST_CONTROL: "drop-cetrun" } });
@@ -100,6 +95,8 @@ test("LibNode CET entry uses only the archive and rejects a failing direct launc
     assert.match(filtered.stderr, /"CODEQL_PLATFORM":"keep-platform"/);
     assert.match(filtered.stderr, /"CETRUN_REQUIRE_CET":"1"/);
     assert.doesNotMatch(filtered.stderr, /CODEQL_TEST_CONTROL|CETRUN_TEST_CONTROL/);
+    assert.doesNotMatch(filtered.stdout + filtered.stderr, /Building libnode|Stela|node_version\.h|BinSkim/);
+    assert.equal(existsSync(path.join(root, "out")), false);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 

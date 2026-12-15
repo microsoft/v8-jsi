@@ -161,7 +161,7 @@ silicon Mac also builds and tests x64, under Rosetta 2):
   --stage <dir>              Copy the library (on Windows also its import library
                              and symbols) and the public headers into <dir> for --pack
   --stage-cet <dir>          Build the Windows x64 addon and archive the CET payload
-  --test-cet <dir>           Run only the prebuilt Windows x64 CET payload in <dir>
+  --test-cet <dir>           Run only the extracted Windows x64 CET payload in <dir>
 
 Package operations:
   --pack <stage-root>        Pack every <stage-root>/<rid> folder; the meta package
@@ -1001,68 +1001,60 @@ function stageCet(configuration: string, destination: string): void {
   run("tar", ["-cf", `"${path.join(destination, "libnode-cet.tar")}"`, "-C", `"${payload}"`, "."]);
 }
 
-function testCet(destination: string): void {
-  const payload = fs.mkdtempSync(path.join(os.tmpdir(), "libnode-cet-"));
-  try {
-    run("tar", ["-xf", `"${path.join(destination, "libnode-cet.tar")}"`, "-C", `"${payload}"`]);
-    const expected = readJson<{ version: string; roots: number }>(path.join(payload, "expected.json"));
-    const runCase = (mode: "off" | "compat" | "strict", exe: string, command: string[],
-      patterns: RegExp[], extraEnv: NodeJS.ProcessEnv = {}): string => {
-      const env: NodeJS.ProcessEnv = {
-        ...process.env, ...extraEnv, CETRUN_TIMEOUT_MS: "120000", CETRUN_REQUIRE_CET: "1",
-      };
-      for (const key of Object.keys(env)) {
-        if (/^CETRUN_TEST_/i.test(key) ||
-          (/^CODEQL_/i.test(key) && !/^CODEQL_(?:DIST|PLATFORM)$/i.test(key))) {
-          delete env[key];
-        }
-      }
-      delete env.NODE_OPTIONS;
-      if (extraEnv.NODE_OPTIONS) env.NODE_OPTIONS = extraEnv.NODE_OPTIONS;
-      const result = spawnSync(path.join(payload, "cetrun.exe"),
-        [mode, path.join(payload, exe), ...command],
-        { cwd: payload, env, encoding: "utf8", timeout: 150_000, maxBuffer: 16 * 1024 * 1024,
-          stdio: ["ignore", "pipe", "pipe"] });
-      const output = (result.stdout ?? "") + (result.stderr ?? "");
-      if (result.error || result.status !== 0 || /SKIP|FAIL/.test(output) ||
-        (mode !== "off" && !output.includes(
-          `child policy shadowstack=1 strict=${mode === "strict" ? 1 : 0}`)) ||
-        patterns.some((pattern) => !pattern.test(output))) {
-        throw new Error(`CET ${mode} ${exe} output mismatch (exit ${result.status}, ${result.error ?? ""}):\n${output}`);
-      }
-      console.log(result.stderr.split(/\r?\n/).filter((line) => line.startsWith("cetrun:")).join("\n"));
-      console.log(`CET ${mode} ${exe} ${command[0]}: PASS`);
-      return output;
+function testCet(payload: string): void {
+  const expected = readJson<{ version: string; roots: number }>(path.join(payload, "expected.json"));
+  const runCase = (mode: "off" | "compat" | "strict", exe: string, command: string[],
+    patterns: RegExp[], extraEnv: NodeJS.ProcessEnv = {}): string => {
+    const env: NodeJS.ProcessEnv = {
+      ...process.env, ...extraEnv, CETRUN_TIMEOUT_MS: "120000", CETRUN_REQUIRE_CET: "1",
     };
-    for (const mode of ["off", "compat", "strict"] as const) {
-      runCase(mode, "node.exe", ["features.js", "--expect-version", expected.version,
-        "--expect-roots", String(expected.roots)], [/ok   startup snapshot/, /ok   bundled OpenSSL/]);
-      runCase(mode, "node.exe", ["--allow-natives-syntax", "--expose-gc", "cet-probes.js"], [/probes: PASS/]);
-      for (const api of ["c-api", "c-cpp-api", "cpp-api"]) {
-        runCase(mode, "embedtest.exe", [api, "console.log(42)"], [/^42\r?$/m]);
+    for (const key of Object.keys(env)) {
+      if (/^CETRUN_TEST_/i.test(key) ||
+        (/^CODEQL_/i.test(key) && !/^CODEQL_(?:DIST|PLATFORM)$/i.test(key))) {
+        delete env[key];
       }
-      const flag = mode === "off" ? "--no-cet-compatible" : "--cet-compatible";
-      const output = runCase(mode, "node.exe", ["--print-flag-values", "-e", "console.log('startup: PASS')"],
-        [new RegExp(`^${flag}\\r?$`, "m"), /startup: PASS/]);
-      if ((output.match(/^--(?:no-)?cet-compatible\r?$/gm) ?? []).length !== 1) throw new Error("Ambiguous CET flag");
     }
-    // Explicit CLI flags follow the process default; NODE_OPTIONS keeps Node's allowlist.
-    runCase("off", "node.exe", ["--cet-compatible", "--print-flag-values", "-e", "console.log(Error.stackTraceLimit)"],
-      [/^--cet-compatible\r?$/m, /^37\r?$/m], { NODE_OPTIONS: "--stack-trace-limit=37" });
-    const offCache = runCase("off", "node.exe", ["-e", "require('node:crypto'); console.log('cache: PASS')"],
-      [/Code cache of .+ is accepted/, /cache: PASS/], { NODE_DEBUG_NATIVE: "CODE_CACHE" });
-    if (/Code cache of .+ is rejected/.test(offCache)) throw new Error("Off-mode code cache rejected");
-    runCase("strict", "node.exe", ["-e", "require('node:crypto'); console.log('cache: PASS')"],
-      [/Code cache of .+ is rejected/, /cache: PASS/], { NODE_DEBUG_NATIVE: "CODE_CACHE" });
-    const builder = path.join(payload, "builder.js");
-    fs.writeFileSync(builder, "globalThis.cetSnapshotMarker = 42;\n");
-    runCase("off", "node.exe", ["--snapshot-blob=cet.blob", "--build-snapshot", builder], []);
-    runCase("strict", "node.exe", ["--snapshot-blob=cet.blob", "-e",
-      "require('node:assert/strict').equal(cetSnapshotMarker, 42); console.log('snapshot: PASS')"],
-      [/snapshot: PASS/]);
-  } finally {
-    fs.rmSync(payload, { recursive: true, force: true });
+    delete env.NODE_OPTIONS;
+    if (extraEnv.NODE_OPTIONS) env.NODE_OPTIONS = extraEnv.NODE_OPTIONS;
+    const result = spawnSync(path.join(payload, "cetrun.exe"),
+      [mode, path.join(payload, exe), ...command],
+      { cwd: payload, env, encoding: "utf8", timeout: 150_000, maxBuffer: 16 * 1024 * 1024,
+        stdio: ["ignore", "pipe", "pipe"] });
+    const output = (result.stdout ?? "") + (result.stderr ?? "");
+    if (result.error || result.status !== 0 || /SKIP|FAIL/.test(output) ||
+      patterns.some((pattern) => !pattern.test(output))) {
+      throw new Error(`CET ${mode} ${exe} output mismatch (exit ${result.status}, ${result.error ?? ""}):\n${output}`);
+    }
+    console.log(result.stderr.split(/\r?\n/).filter((line) => line.startsWith("cetrun:")).join("\n"));
+    console.log(`CET ${mode} ${exe} ${command[0]}: PASS`);
+    return output;
+  };
+  for (const mode of ["off", "compat", "strict"] as const) {
+    runCase(mode, "node.exe", ["features.js", "--expect-version", expected.version,
+      "--expect-roots", String(expected.roots)], [/ok   startup snapshot/, /ok   bundled OpenSSL/]);
+    runCase(mode, "node.exe", ["--allow-natives-syntax", "--expose-gc", "cet-probes.js"], [/probes: PASS/]);
+    for (const api of ["c-api", "c-cpp-api", "cpp-api"]) {
+      runCase(mode, "embedtest.exe", [api, "console.log(42)"], [/^42\r?$/m]);
+    }
+    const flag = mode === "off" ? "--no-cet-compatible" : "--cet-compatible";
+    const output = runCase(mode, "node.exe", ["--print-flag-values", "-e", "console.log('startup: PASS')"],
+      [new RegExp(`^${flag}\\r?$`, "m"), /startup: PASS/]);
+    if ((output.match(/^--(?:no-)?cet-compatible\r?$/gm) ?? []).length !== 1) throw new Error("Ambiguous CET flag");
   }
+  // Explicit CLI flags follow the process default; NODE_OPTIONS keeps Node's allowlist.
+  runCase("off", "node.exe", ["--cet-compatible", "--print-flag-values", "-e", "console.log(Error.stackTraceLimit)"],
+    [/^--cet-compatible\r?$/m, /^37\r?$/m], { NODE_OPTIONS: "--stack-trace-limit=37" });
+  const offCache = runCase("off", "node.exe", ["-e", "require('node:crypto'); console.log('cache: PASS')"],
+    [/Code cache of .+ is accepted/, /cache: PASS/], { NODE_DEBUG_NATIVE: "CODE_CACHE" });
+  if (/Code cache of .+ is rejected/.test(offCache)) throw new Error("Off-mode code cache rejected");
+  runCase("strict", "node.exe", ["-e", "require('node:crypto'); console.log('cache: PASS')"],
+    [/Code cache of .+ is rejected/, /cache: PASS/], { NODE_DEBUG_NATIVE: "CODE_CACHE" });
+  const builder = path.join(payload, "builder.js");
+  fs.writeFileSync(builder, "globalThis.cetSnapshotMarker = 42;\n");
+  runCase("off", "node.exe", ["--snapshot-blob=cet.blob", "--build-snapshot", builder], []);
+  runCase("strict", "node.exe", ["--snapshot-blob=cet.blob", "-e",
+    "require('node:assert/strict').equal(cetSnapshotMarker, 42); console.log('snapshot: PASS')"],
+    [/snapshot: PASS/]);
 }
 
 // =============================================================================

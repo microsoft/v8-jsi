@@ -242,12 +242,11 @@ jobs:
         artifactName: libnode-cet-win-x64
         targetPath: $(Pipeline.Workspace)/libnode-cet
     - pwsh: |
-        $payload = "$(Pipeline.Workspace)\libnode-cet"
-        $tooling = "$(Agent.TempDirectory)\libnode-cet-tooling"
-        New-Item -ItemType Directory -Force $tooling | Out-Null
-        tar -xf "$payload\libnode-cet.tar" -C $tooling ./tooling/node.exe
-        if ($LASTEXITCODE -ne 0) { throw "CET tooling extraction failed: $LASTEXITCODE" }
-        & "$tooling\tooling\node.exe" scripts/libnode-build.ts --no-build --test-cet $payload
+        $payload = "$(Agent.TempDirectory)\libnode-cet"
+        New-Item -ItemType Directory -Force $payload | Out-Null
+        tar -xf "$(Pipeline.Workspace)\libnode-cet\libnode-cet.tar" -C $payload
+        if ($LASTEXITCODE -ne 0) { throw "CET payload extraction failed: $LASTEXITCODE" }
+        & "$payload\tooling\node.exe" scripts/libnode-build.ts --no-build --test-cet $payload
         if ($LASTEXITCODE -ne 0) { throw "CET tests failed: $LASTEXITCODE" }
       displayName: Run required LibNode CET tests
       workingDirectory: $(Build.SourcesDirectory)
