@@ -23,7 +23,7 @@
 //   node scripts/libnode-build.ts --smoke <package-dir> [--platform x64|arm64]
 
 import { parseArgs } from "node:util";
-import { execFileSync, execSync, spawn } from "node:child_process";
+import { execFileSync, execSync, spawn, spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -31,6 +31,7 @@ import * as path from "node:path";
 import {
   repoRoot,
   analyzeBinSkim,
+  checkCetHeaders,
   deleteDir,
   dumpbinExportNames,
   ensureBinSkimExe,
@@ -75,9 +76,7 @@ const packageHeaders: Record<string, string[]> = {
 //            Built with public Rust (CI uses Microsoft Rust), the list also
 //            has Rust's precompiled standard library, which the Temporal
 //            library links in.
-//   BA2025 - libnode x64 does not enable V8's CET switch for deopt/unwind
-//            shadow-stack adjustments; libnode remains non-CETCOMPAT.
-const acceptedBinSkimRules = new Set(["BA2014", "BA2025"]);
+const acceptedBinSkimRules = new Set(["BA2014"]);
 
 // The DLLs libnode.dll may import, besides the UCRT API sets: Windows system
 // DLLs only, with no Visual C++ runtime DLLs (the Hybrid CRT). Any other DLL fails
@@ -132,6 +131,8 @@ const options = {
   test: { type: "boolean" as const, default: false },
   check: { type: "boolean" as const, default: false },
   stage: { type: "string" as const },
+  "stage-cet": { type: "string" as const },
+  "test-cet": { type: "string" as const },
   pack: { type: "string" as const },
   output: { type: "string" as const },
   smoke: { type: "string" as const },
@@ -159,6 +160,8 @@ silicon Mac also builds and tests x64, under Rosetta 2):
                              dependencies, install name, minimum macOS, and exports
   --stage <dir>              Copy the library (on Windows also its import library
                              and symbols) and the public headers into <dir> for --pack
+  --stage-cet <dir>          Build the Windows x64 addon and archive the CET payload
+  --test-cet <dir>           Run only the extracted Windows x64 CET payload in <dir>
 
 Package operations:
   --pack <stage-root>        Pack every <stage-root>/<rid> folder; the meta package
@@ -518,6 +521,14 @@ async function runWindowsChecks(
 
   console.log(`\n=== Exports (${rid} ${configuration}) ===\n`);
   if (!checkEmbeddingExports(new Set(dumpbinExportNames(library)))) failed = true;
+
+  if (rid === "win-x64") {
+    const dumpbin = findDumpbin();
+    for (const [file, expected] of [[library, true],
+      [path.join(buildOutputDir(configuration), "node_mksnapshot.exe"), false]] as const) {
+      checkCetHeaders(toolOutput(dumpbin, ["/headers", file]), expected, file, dumpbin);
+    }
+  }
 
   console.log(`\n=== Stela manifest (${rid} ${configuration}) ===\n`);
   runStela(["verify", library]);
@@ -945,6 +956,108 @@ function runSmoke(platform: string, packageDir: string): void {
 }
 
 // =============================================================================
+// CET runtime payload
+// =============================================================================
+
+function requireCetHost(platform: string): void {
+  if (process.platform !== "win32" || process.arch !== "x64" || platform !== "x64") {
+    fail("CET staging and tests require Windows x64.");
+  }
+}
+
+function stageCet(configuration: string, destination: string): void {
+  if (fs.existsSync(destination) && fs.readdirSync(destination).length) {
+    fail("CET staging directory must be empty.");
+  }
+  const payload = path.join(destination, "payload");
+  ensureDir(payload);
+  const out = buildOutputDir(configuration);
+  const source = path.join(smokeSourceDir, "cet");
+  runInVsEnvironment([
+    "cl /nologo /LD /MT /O2 /std:c++20 /Zc:__cplusplus /GR- /EHs-c- /D_HAS_EXCEPTIONS=0",
+    "/DBUILDING_NODE_EXTENSION /DNODE_GYP_MODULE_NAME=cet_addon",
+    "/DUSING_UV_SHARED=1 /DUSING_V8_SHARED=1",
+    ...[nodejsSrcDir, path.join(nodejsDir, "deps/v8/include"), path.join(nodejsDir, "deps/uv/include")]
+      .map((include) => `/I "${include}"`),
+    `"${path.join(source, "addon.cc")}" /Fe"${path.join(payload, "cet_addon.node")}"`,
+    `/link /LIBPATH:"${out}" libnode.lib /CETCOMPAT`,
+  ].join(" "), payload);
+  // Only runtime inputs enter the archive, not the addon's object/import files.
+  for (const file of fs.readdirSync(payload)) {
+    if (file !== "cet_addon.node") fs.unlinkSync(path.join(payload, file));
+  }
+  for (const file of ["libnode.dll", "node.exe", "embedtest.exe", "cetrun.exe"]) {
+    fs.copyFileSync(path.join(out, file), path.join(payload, file));
+  }
+  for (const file of ["features.js", "smoke.c"]) {
+    fs.copyFileSync(path.join(smokeSourceDir, file), path.join(payload, file));
+  }
+  fs.copyFileSync(path.join(source, "cet-probes.js"), path.join(payload, "cet-probes.js"));
+  fs.writeFileSync(path.join(payload, "expected.json"), JSON.stringify({
+    version: nodejsVersion(), roots: rootCertificateCount(),
+  }));
+  ensureDir(path.join(payload, "tooling"));
+  fs.copyFileSync(process.execPath, path.join(payload, "tooling/node.exe"));
+  run("tar", ["-cf", `"${path.join(destination, "libnode-cet.tar")}"`, "-C", `"${payload}"`, "."]);
+}
+
+function testCet(payload: string): void {
+  const expected = readJson<{ version: string; roots: number }>(path.join(payload, "expected.json"));
+  const runCase = (mode: "off" | "compat" | "strict", exe: string, command: string[],
+    patterns: RegExp[], extraEnv: NodeJS.ProcessEnv = {}): string => {
+    const env: NodeJS.ProcessEnv = {
+      ...process.env, ...extraEnv, CETRUN_TIMEOUT_MS: "120000", CETRUN_REQUIRE_CET: "1",
+    };
+    for (const key of Object.keys(env)) {
+      if (/^CETRUN_TEST_/i.test(key) ||
+        (/^CODEQL_/i.test(key) && !/^CODEQL_(?:DIST|PLATFORM)$/i.test(key))) {
+        delete env[key];
+      }
+    }
+    delete env.NODE_OPTIONS;
+    if (extraEnv.NODE_OPTIONS) env.NODE_OPTIONS = extraEnv.NODE_OPTIONS;
+    const result = spawnSync(path.join(payload, "cetrun.exe"),
+      [mode, path.join(payload, exe), ...command],
+      { cwd: payload, env, encoding: "utf8", timeout: 150_000, maxBuffer: 16 * 1024 * 1024,
+        stdio: ["ignore", "pipe", "pipe"] });
+    const output = (result.stdout ?? "") + (result.stderr ?? "");
+    if (result.error || result.status !== 0 || /SKIP|FAIL/.test(output) ||
+      patterns.some((pattern) => !pattern.test(output))) {
+      throw new Error(`CET ${mode} ${exe} output mismatch (exit ${result.status}, ${result.error ?? ""}):\n${output}`);
+    }
+    console.log(result.stderr.split(/\r?\n/).filter((line) => line.startsWith("cetrun:")).join("\n"));
+    console.log(`CET ${mode} ${exe} ${command[0]}: PASS`);
+    return output;
+  };
+  for (const mode of ["off", "compat", "strict"] as const) {
+    runCase(mode, "node.exe", ["features.js", "--expect-version", expected.version,
+      "--expect-roots", String(expected.roots)], [/ok   startup snapshot/, /ok   bundled OpenSSL/]);
+    runCase(mode, "node.exe", ["--allow-natives-syntax", "--expose-gc", "cet-probes.js"], [/probes: PASS/]);
+    for (const api of ["c-api", "c-cpp-api", "cpp-api"]) {
+      runCase(mode, "embedtest.exe", [api, "console.log(42)"], [/^42\r?$/m]);
+    }
+    const flag = mode === "off" ? "--no-cet-compatible" : "--cet-compatible";
+    const output = runCase(mode, "node.exe", ["--print-flag-values", "-e", "console.log('startup: PASS')"],
+      [new RegExp(`^${flag}\\r?$`, "m"), /startup: PASS/]);
+    if ((output.match(/^--(?:no-)?cet-compatible\r?$/gm) ?? []).length !== 1) throw new Error("Ambiguous CET flag");
+  }
+  // Explicit CLI flags follow the process default; NODE_OPTIONS keeps Node's allowlist.
+  runCase("off", "node.exe", ["--cet-compatible", "--print-flag-values", "-e", "console.log(Error.stackTraceLimit)"],
+    [/^--cet-compatible\r?$/m, /^37\r?$/m], { NODE_OPTIONS: "--stack-trace-limit=37" });
+  const offCache = runCase("off", "node.exe", ["-e", "require('node:crypto'); console.log('cache: PASS')"],
+    [/Code cache of .+ is accepted/, /cache: PASS/], { NODE_DEBUG_NATIVE: "CODE_CACHE" });
+  if (/Code cache of .+ is rejected/.test(offCache)) throw new Error("Off-mode code cache rejected");
+  runCase("strict", "node.exe", ["-e", "require('node:crypto'); console.log('cache: PASS')"],
+    [/Code cache of .+ is rejected/, /cache: PASS/], { NODE_DEBUG_NATIVE: "CODE_CACHE" });
+  const builder = path.join(payload, "builder.js");
+  fs.writeFileSync(builder, "globalThis.cetSnapshotMarker = 42;\n");
+  runCase("off", "node.exe", ["--snapshot-blob=cet.blob", "--build-snapshot", builder], []);
+  runCase("strict", "node.exe", ["--snapshot-blob=cet.blob", "-e",
+    "require('node:assert/strict').equal(cetSnapshotMarker, 42); console.log('snapshot: PASS')"],
+    [/snapshot: PASS/]);
+}
+
+// =============================================================================
 // Main
 // =============================================================================
 
@@ -952,6 +1065,12 @@ async function main(): Promise<void> {
   const startTime = Date.now();
   if (args.help) {
     showHelp();
+    return;
+  }
+
+  if (args["test-cet"]) {
+    requireCetHost(args.platform);
+    testCet(path.resolve(args["test-cet"]));
     return;
   }
 
@@ -978,6 +1097,10 @@ async function main(): Promise<void> {
     if (args.test) runTests(configuration);
     if (args.check) await runChecks(platform, configuration, toolsPath);
     if (args.stage) stage(platform, configuration, path.resolve(args.stage));
+    if (args["stage-cet"]) {
+      requireCetHost(platform);
+      stageCet(configuration, path.resolve(args["stage-cet"]));
+    }
   }
 
   const seconds = Math.floor((Date.now() - startTime) / 1000);

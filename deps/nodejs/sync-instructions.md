@@ -88,6 +88,10 @@ the API, compiler phase, or default that our patch originally extended.
   `scripts/check-root-certs.ts` fails CI if an eMudhra root returns or Node's
   `kBlockedSPKIs` list loses an entry. Drop this contract once upstream
   removes the root.
+- **libnode CET (win-x64):** configure.py's CET shadow-stack condition includes
+  shared Windows x64 builds. Keep node.gyp's `V8JSI_CET_STARTUP_CHECK` define
+  and the `v8-jsi:` startup check in `src/node.cc`, which applies the process
+  default before parsing user-supplied V8 flags.
 - **libnode embedding API (version 1):** the local-only files
   `src/node_embedding_api.h`, `src/node_embedding_api.cc`, and
   `src/node_embedding_api_cpp.h`, listed in node.gyp's `node_sources` and

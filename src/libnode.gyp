@@ -13,6 +13,16 @@
     'libnode_root': '../..',
   },
 
+  'conditions': [
+    ['target_arch=="x64"', {
+      'targets': [{
+        'target_name': 'cetrun',
+        'type': 'executable',
+        'sources': [ '<(libnode_root)/src/cetrun.c' ],
+      }],
+    }],
+  ],
+
   'targets': [
     {
       # The embedded Stela manifest (tools/stela/README.md): extracts the

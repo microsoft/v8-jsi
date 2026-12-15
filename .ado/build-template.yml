@@ -356,12 +356,15 @@ extends:
       # - the AgentPool.X64Cet default and its gates;
       # - cet-tests-* artifact outputs, staging/download steps, and the legacy cet-startup.tar step;
       # - all three Windows Server CET jobs (V8JsiCetServer_* and V8JsiCetServerSandbox_*);
+      # - the LibNodeCet_win_x64 job, its pack dependency, and the libnode-cet artifact
+      #   staging/download steps in .ado/jobs/libnode.yml;
+      # - scripts/libnode-build.ts's --stage-cet/--test-cet options/help/dispatch;
       # - .ado/scripts/stage-cet-tests.ps1, .ado/scripts/run-cet-tests.ps1, shouldDeferCetTests and its import/branch;
       # - scripts/build.ts's --test-cet-runtime option/help/dispatch and runCetTests'
       #   requireCet parameter, call arguments, and guard;
       # - scripts/cet-ci.test.ts and its entries in scripts/package.json's "test" script
       #   and this file's tooling-test node --test command;
-      # - the Windows Server CET coverage sentence in AGENTS.md.
+      # - the Windows Server CET coverage sentence and LibNode CET job bullet in AGENTS.md.
       - ${{ each matrix in parameters.BuildMatrix }}:
         - ${{ if and(parameters.AgentPool.X64Cet, eq(matrix.BuildPlatform, 'x64'), eq(parameters.fakeBuild, false)) }}:
           - job: V8JsiCetServer_${{ matrix.Name }}

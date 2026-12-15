@@ -64,6 +64,10 @@ jobs:
       - output: pipelineArtifact
         artifactName: libnode-${{ p.Rid }}
         targetPath: $(Build.StagingDirectory)/libnode/${{ p.Rid }}
+      - ${{ if and(parameters.AgentPool.X64Cet, eq(p.Rid, 'win-x64')) }}:
+        - output: pipelineArtifact
+          artifactName: libnode-cet-win-x64
+          targetPath: $(Build.StagingDirectory)/libnode-cet-artifact
 
     steps:
     - ${{ if eq(p.Os, 'win') }}:
@@ -133,6 +137,16 @@ jobs:
               --stage "$(Build.StagingDirectory)\libnode\${{ p.Rid }}"
         displayName: Stage libnode.dll, its import library, symbols, and headers
         workingDirectory: $(Build.SourcesDirectory)
+
+      - ${{ if and(parameters.AgentPool.X64Cet, eq(p.Rid, 'win-x64')) }}:
+        - pwsh: |
+            node scripts/libnode-build.ts --no-build --platform x64 --configuration release `
+                --stage-cet "$(Agent.TempDirectory)\libnode-cet"
+            if ($LASTEXITCODE -ne 0) { throw "CET staging failed: $LASTEXITCODE" }
+            New-Item -ItemType Directory -Force "$(Build.StagingDirectory)\libnode-cet-artifact" | Out-Null
+            Copy-Item "$(Agent.TempDirectory)\libnode-cet\libnode-cet.tar" "$(Build.StagingDirectory)\libnode-cet-artifact"
+          displayName: Stage LibNode CET runtime payload
+          workingDirectory: $(Build.SourcesDirectory)
 
       - ${{ if eq(parameters.sign, true) }}:
         - template: /.ado/templates/esrp-codesign-binaries.yml@self
@@ -211,12 +225,42 @@ jobs:
         displayName: Stage libnode.dylib and headers
         workingDirectory: $(Build.SourcesDirectory)
 
+- ${{ if parameters.AgentPool.X64Cet }}:
+  - job: LibNodeCet_win_x64
+    displayName: LibNode Windows x64 CET
+    dependsOn: LibNodeBuild_win_x64
+    timeoutInMinutes: 30
+    pool: ${{ parameters.AgentPool.X64Cet }}
+    steps:
+    - checkout: self
+      fetchDepth: 1
+      lfs: false
+      sparseCheckoutDirectories: .ado scripts
+    - task: DownloadPipelineArtifact@2
+      inputs:
+        buildType: current
+        artifactName: libnode-cet-win-x64
+        targetPath: $(Pipeline.Workspace)/libnode-cet
+    - pwsh: |
+        $payload = "$(Agent.TempDirectory)\libnode-cet"
+        New-Item -ItemType Directory -Force $payload | Out-Null
+        tar -xf "$(Pipeline.Workspace)\libnode-cet\libnode-cet.tar" -C $payload
+        if ($LASTEXITCODE -ne 0) { throw "CET payload extraction failed: $LASTEXITCODE" }
+        & "$payload\tooling\node.exe" scripts/libnode-build.ts --no-build --test-cet $payload
+        if ($LASTEXITCODE -ne 0) { throw "CET tests failed: $LASTEXITCODE" }
+      displayName: Run required LibNode CET tests
+      workingDirectory: $(Build.SourcesDirectory)
+      env:
+        CETRUN_REQUIRE_CET: '1'
+
 - job: LibNodePack
   displayName: Pack LibNode
   dependsOn:
   - V8JsiComputeVersion
   - ${{ each p in parameters.platforms }}:
     - LibNodeBuild_${{ replace(p.Rid, '-', '_') }}
+  - ${{ if parameters.AgentPool.X64Cet }}:
+    - LibNodeCet_win_x64
 
   templateContext:
     outputs:
