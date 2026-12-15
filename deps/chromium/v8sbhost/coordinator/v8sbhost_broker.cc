@@ -158,7 +158,7 @@ class BrokerService {
                 v8sbhost::PayloadIdentity payload,
                 std::vector<uint8_t> sid,
                 LUID session)
-      : broker_(broker), api_(api), start_(start),
+      : broker_(broker), api_(api),
         endpoint_name_(std::move(endpoint_name)),
         payload_(std::move(payload)),
         sid_(std::move(sid)),
@@ -470,7 +470,6 @@ class BrokerService {
 
   sbox_broker broker_;
   const sbox_broker_api* api_;
-  const sbox_broker_start* start_;
   std::wstring endpoint_name_;
   v8sbhost::PayloadIdentity payload_;
   std::vector<uint8_t> sid_;

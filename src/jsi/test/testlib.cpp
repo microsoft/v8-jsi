@@ -1919,7 +1919,7 @@ TEST_P(JSITest, CastInterface) {
   EXPECT_EQ(static_cast<void*>(ptr), static_cast<void*>(nullptr));
 }
 
-INSTANTIATE_TEST_CASE_P(
+INSTANTIATE_TEST_SUITE_P(
     Runtimes,
     JSITest,
     ::testing::ValuesIn(runtimeGenerators()));

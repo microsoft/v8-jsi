@@ -665,7 +665,7 @@ bool WorkerRuntimeRejects(std::string* detail) {
     bad = w; bad.snapshot_paths = {path};
     if (!rejects(bad)) return Fail(detail, "snapshot relative path");
   }
-  for (const std::string text : {std::string(1, char(0xFF)), std::string("a\0b", 3), std::string(kMaxStringBytes + 1, 'a')}) {
+  for (const std::string& text : {std::string(1, char(0xFF)), std::string("a\0b", 3), std::string(kMaxStringBytes + 1, 'a')}) {
     bad = w; bad.engine_dll = text;
     if (!malformed(bad)) return Fail(detail, "worker UTF8/NUL/limit");
     bad = w; bad.snapshot_paths = {text};
@@ -2690,9 +2690,9 @@ bool NativeMachineMatchesBuild(std::string* detail) {
   uint16_t native = 0;
   if (!v8sbhost::QueryNativeMachine(&native) || (native != 0x8664 && native != 0xAA64))
     return Fail(detail, "native machine is not x64 or ARM64");
-  if (sizeof(void*) == 4 ? v8sbhost::kModuleMachine != 0x014C
-                         : v8sbhost::kModuleMachine != 0x8664 && v8sbhost::kModuleMachine != 0xAA64)
-    return Fail(detail, "module machine does not match the pointer size");
+  static_assert(sizeof(void*) == 4 ? v8sbhost::kModuleMachine == 0x014C
+                                  : v8sbhost::kModuleMachine == 0x8664 || v8sbhost::kModuleMachine == 0xAA64,
+                "module machine does not match the pointer size");
   std::wstring out;
   if (!v8sbhost::ResolveNativePayloadDirectory(L"C:\\app\\here", v8sbhost::kModuleMachine, native, &out) ||
       (v8sbhost::kModuleMachine == native) != (out == L"C:\\app\\here"))

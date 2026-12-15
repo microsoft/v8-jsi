@@ -624,7 +624,7 @@
       "origin": "src/jsi/test/testlib.cpp",
       "revision": "b98f3c0ba6d",
       "kind": "shared",
-      "sha256": "597f3562d5cdf9cb9779aaa315bf1e262eafdbb704a13316ea09ef4e2777eae4"
+      "sha256": "908954bf55dd2492f22a20cabc64edfde4361ce80305bd20018e9532bb45309a"
     },
     {
       "path": "src/copy_test_js_files.ts",

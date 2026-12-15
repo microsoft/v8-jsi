@@ -889,7 +889,7 @@ bool WorkerV2CanonicalAndBounds(std::string* detail) {
   bytes = large.Encode();
   CHECK(bytes.size() == 4097 && !decode(bytes), "V2 4097 accepted");
 
-  for (const std::string path :
+  for (const std::string& path :
        {std::string(1, char(0x80)), std::string("a\0b", 3)}) {
     auto value = p;
     value.snapshot_paths = {path};
