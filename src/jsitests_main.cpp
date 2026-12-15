@@ -249,6 +249,27 @@ TEST(JsiAbiConfig, RuntimeFromConfigEvaluates) {
   EXPECT_EQ(result.getNumber(), 3.0);
 }
 
+#if (defined(_M_X64) || defined(_M_ARM64)) && !defined(V8_ENABLE_SANDBOX)
+TEST(JsiAbiConfig, HeapLimitIsClampedToCageWhenCompressed) {
+  auto runtime = ::jsi::abi::makeJsiAbiRuntime(&v8_jsi_abi_runtime_create,
+      [](void*, jsi_config cfg) -> jsi_status {
+        return v8_jsi_abi_config_set_maximum_heap_size(cfg, UINT64_C(8) << 30);
+      });
+  napi_env env{};
+  ASSERT_EQ(v8_attach_node_api(::jsi::abi::getAbiRuntime(*runtime), NAPI_VERSION, &env), napi_ok);
+  v8_node_api_env_scope scope{};
+  ASSERT_EQ(v8_node_api_env_scope_open(env, &scope), napi_ok);
+  int64_t heapLimit = 0;
+  EXPECT_EQ(v8_node_api_env_get_heap_info(env, false,
+      [](void* data, const char* key, int64_t value) {
+        if (std::strcmp(key, "heapSizeLimit") == 0) *static_cast<int64_t*>(data) = value;
+      }, &heapLimit), napi_ok);
+  EXPECT_GT(heapLimit, 0);
+  EXPECT_LE(heapLimit, INT64_C(4) << 30);
+  EXPECT_EQ(v8_node_api_env_scope_close(scope, env), napi_ok);
+}
+#endif
+
 // round-trip test: stub PreparedScriptStore wired through V8RuntimeArgs.
 // Confirms the full chain — consumer's PreparedScriptStore → V8ScriptCache
 // adapter → C callbacks → DLL → V8 code cache → C callbacks → adapter →
@@ -2633,6 +2654,63 @@ TEST(NodeApiSmoke, CreateRuntimeAndRunScript) {
 
   ASSERT_EQ(v8_node_api_env_scope_close(envScope, env), napi_ok);
   ASSERT_EQ(v8_node_api_runtime_destroy(runtime), napi_ok);
+}
+
+#ifdef V8_ENABLE_SANDBOX
+TEST(NodeApiSmoke, ExternalArrayBufferIsRefusedWithSandbox) {
+#else
+TEST(NodeApiSmoke, ExternalArrayBufferSharesNativeMemoryWithoutSandbox) {
+#endif
+  struct NativeBuffer {
+    uint8_t bytes[2]{17, 23};
+    int finalized = 0;
+  } native;
+  auto runtime = ::jsi::abi::makeJsiAbiRuntime(&v8_jsi_abi_runtime_create);
+  napi_env env{};
+  ASSERT_EQ(v8_attach_node_api(::jsi::abi::getAbiRuntime(*runtime), NAPI_VERSION, &env), napi_ok);
+  v8_node_api_env_scope scope{};
+  ASSERT_EQ(v8_node_api_env_scope_open(env, &scope), napi_ok);
+  napi_handle_scope handles{};
+  ASSERT_EQ(napi_open_handle_scope(env, &handles), napi_ok);
+  napi_value buffer{};
+  auto status = napi_create_external_arraybuffer(env, native.bytes, sizeof(native.bytes),
+      [](node_api_nogc_env, void* data, void* hint) {
+        auto* native = static_cast<NativeBuffer*>(hint);
+        EXPECT_EQ(data, native->bytes);
+        ++native->finalized;
+      }, &native, &buffer);
+#ifdef V8_ENABLE_SANDBOX
+  EXPECT_EQ(status, napi_no_external_buffers_allowed);
+#else
+  ASSERT_EQ(status, napi_ok);
+  void* data{};
+  size_t size{};
+  ASSERT_EQ(napi_get_arraybuffer_info(env, buffer, &data, &size), napi_ok);
+  EXPECT_EQ(data, native.bytes);
+  EXPECT_EQ(size, sizeof(native.bytes));
+  napi_value global{};
+  ASSERT_EQ(napi_get_global(env, &global), napi_ok);
+  ASSERT_EQ(napi_set_named_property(env, global, "externalBuffer", buffer), napi_ok);
+  native.bytes[0] = 31;
+  napi_value source{}, result{};
+  ASSERT_EQ(napi_create_string_utf8(env,
+      "const view = new Uint8Array(externalBuffer); view[1] = 47; view[0]",
+      NAPI_AUTO_LENGTH, &source), napi_ok);
+  ASSERT_EQ(napi_run_script(env, source, &result), napi_ok);
+  uint32_t observed{};
+  ASSERT_EQ(napi_get_value_uint32(env, result, &observed), napi_ok);
+  EXPECT_EQ(observed, 31u);
+  EXPECT_EQ(native.bytes[1], 47);
+#endif
+  EXPECT_EQ(native.finalized, 0);
+  EXPECT_EQ(napi_close_handle_scope(env, handles), napi_ok);
+  EXPECT_EQ(v8_node_api_env_scope_close(scope, env), napi_ok);
+  runtime.reset();
+#ifdef V8_ENABLE_SANDBOX
+  EXPECT_EQ(native.finalized, 0);
+#else
+  EXPECT_EQ(native.finalized, 1);
+#endif
 }
 
 // dual-API smoke test. The original reason `V8RuntimeEnv : public V8Runtime`

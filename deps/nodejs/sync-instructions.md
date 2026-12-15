@@ -32,6 +32,8 @@ the API, compiler phase, or default that our patch originally extended.
   and WebAssembly off. The x64/ARM64 variants enable the V8 sandbox with a
   pointer-compression shared cage; x86 remains jitless without that 64-bit cage.
   Keep the ordinary v8jsi profile and non-v8jsi upstream defaults unchanged.
+- **v8jsi and legacy v8jsi profiles:** configure.py's v8-jsi block enables
+  pointer compression with a shared cage and disables the sandbox on x64/ARM64.
 - **Build-time snapshot compiler:** mksnapshot still needs the compiler to
   generate embedded builtins when the shipped engine has Turbofan disabled.
   Keep the compiler dependencies and exclusion of both Turbolev frontend

@@ -2377,23 +2377,9 @@ def configure_v8(o, configs):
   o['variables']['v8_enable_external_code_space'] = 1 if options.enable_pointer_compression else 0
   o['variables']['v8_enable_31bit_smis_on_64bit_arch'] = 1 if options.enable_pointer_compression else 0
   o['variables']['v8_enable_extensible_ro_snapshot'] = 0
-  # === v8jsisb.dll: the sandbox build variant (opt-in via --build-v8jsisb). ===
-  # The mainline v8jsi.dll defaults to v8_enable_sandbox=0 and stays
-  # full-JIT with no pointer-compression cage. The sandbox variant turns on the
-  # V8 in-process sandbox, which requires pointer compression + a shared cage +
-  # external code space, and -- to reach the ~17 MB size target and an
-  # interpreter-only attack surface -- build-time jitless/lite mode (no
-  # turbofan/maglev/sparkplug/webassembly).
-  #
-  # Pointer compression is a build-wide property of the produced DLL (4 GB heap
-  # cap + ABI/perf change), which is exactly why this is a SEPARATE artifact
-  # (v8jsisb.dll) rather than a mode of the shared v8jsi.dll: consumers that need
-  # the sandbox link the variant; everyone else keeps the unchanged v8jsi.dll.
-  #
-  # External ArrayBuffer/Buffer backing stores are fatal under the sandbox; the
-  # v8jsi sources rework those sites under #ifdef V8_ENABLE_SANDBOX (Node-API
-  # external-buffer entry points return napi_no_external_buffers_allowed; the JSI
-  # createArrayBuffer paths copy in-cage).
+  # v8-jsi: v8jsi2.dll and legacy v8jsi.dll use a shared compression cage on
+  # x64/arm64 with the V8 sandbox off. v8jsi2sb.dll also enables the sandbox
+  # and build-time jitless/lite mode, so it remains a separate artifact.
   if options.build_v8jsisb:
     # The jitless/lite cuts are arch-independent (size + interpreter-only attack
     # surface) and apply to every v8jsisb.dll RID.
@@ -2421,15 +2407,16 @@ def configure_v8(o, configs):
       o['variables']['v8_enable_31bit_smis_on_64bit_arch'] = 1
       o['variables']['v8_enable_sandbox'] = 1
   # === END v8jsisb.dll sandbox variant ===
-  # v8-jsi: preserve the 0.79.x engine ABI, independently of sandbox defaults.
-  if options.build_v8jsi_legacy:
+  # v8-jsi: keep both JIT engine DLLs on the same heap layout, independently
+  # of sandbox defaults; external backing stores retain full native pointers.
+  if options.build_v8jsi_legacy or (options.build_v8jsi and not options.build_v8jsisb):
     compressed = 1 if o['variables']['target_arch'] in ('x64', 'arm64') else 0
     o['variables']['v8_enable_pointer_compression'] = compressed
     o['variables']['v8_enable_pointer_compression_shared_cage'] = compressed
     o['variables']['v8_enable_external_code_space'] = compressed
     o['variables']['v8_enable_31bit_smis_on_64bit_arch'] = compressed
     o['variables']['v8_enable_sandbox'] = 0
-    if o['variables']['target_arch'] == 'arm64':
+    if options.build_v8jsi_legacy and o['variables']['target_arch'] == 'arm64':
       # Match the legacy ARM64 STL ABI in engine, host tools, and DLL.
       configs['Debug'].setdefault('defines', []).append('_HAS_ITERATOR_DEBUGGING=0')
   # v8-jsi: Enable CET shadow stacks only for Windows x64 engine builds.

@@ -236,6 +236,9 @@ check each extension and module's required Node-API version when porting.
 
 ## Initialization and behavior changes for hosts
 
+- On x64 and ARM64, the engine uses pointer compression with a shared cage, so
+  all runtimes in a process share one heap reservation of about 4 GiB and a larger
+  maximum heap size is clamped.
 - `v8_jsi_abi_config_set_thread_pool_size` takes effect only at the first
   platform initialization. Later runtime configurations cannot resize that
   process-wide pool. There is no new standalone Node-API pool-size setter.
