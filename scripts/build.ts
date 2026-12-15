@@ -32,6 +32,7 @@ import {
 import { checkSourceLink, pdbOf } from "./source-link-check.ts";
 import { checkPackageBinaries, checkPackedLegal, readPackage } from "./notices.ts";
 import { runSnapshotCetTests } from "./snapshot-cet.ts";
+import { linkedArchiveNames, checkArchiveFileCfg } from "./legacy-checks.ts";
 
 // =============================================================================
 // Constants
@@ -351,6 +352,7 @@ async function runBuild(
     configuration,
     platform,
     v8jsiToken,
+    "cfg",
     "without-intl",
     "no-node",
     "no-cctest",
@@ -432,6 +434,16 @@ function runTests(platform: string, configuration: string): void {
   const engine = path.join(buildOutputDir(configuration), engineName);
   runStela(["verify", engine]);
   runStela(["check", engine, "--config", stelaConfig]);
+
+  const project = fs.readFileSync(path.join(nodejsDir, "v8jsi.vcxproj"), "utf8");
+  const libraries = linkedArchiveNames(project, (ref) => fs.readFileSync(path.join(nodejsDir, ref), "utf8"));
+  for (const required of ["v8_snapshot.lib", "v8_libplatform.lib"]) {
+    if (!libraries.includes(required)) throw new Error(`Missing linked archive: ${required}`);
+  }
+  const assembler = new Set(platform === "x64" ? ["push_registers_masm.obj"] : []);
+  for (const lib of new Set(libraries)) {
+    console.log(`CFG ${lib}: ${checkArchiveFileCfg(path.join(buildOutputDir(configuration), "lib", lib), assembler)} objects`);
+  }
 
   // Static too: the engine's and the snapshot tool's PDBs resolve our sources
   // on GitHub through Source Link.
