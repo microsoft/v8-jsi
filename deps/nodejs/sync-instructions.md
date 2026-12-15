@@ -140,10 +140,10 @@ the API, compiler phase, or default that our patch originally extended.
   (`rustc --print native-static-libs`) instead of embedding them in the static
   library, as Rust 1.99 did. Drop this contract once upstream links the library.
 - **OpenSSL version probe:** configure.py's `get_openssl_macros` adds
-  `-DOPENSSL_NO_ASM` when the build uses no-asm OpenSSL (`openssl_no_asm`,
-  which Windows ARM64 builds need). Otherwise, on a native Windows ARM64 host,
-  the asm dispatch headers fall back to the pruned `linux-elf` configuration,
-  the probe fails, and ncrypto is built for a pre-3.0 OpenSSL.
+  `-DOPENSSL_NO_ASM` when the build uses no-asm OpenSSL (`openssl_no_asm`).
+  It also defines it for Windows ARM64 because the asm dispatch headers lack
+  that entry and this tree prunes their `linux-elf` fallback configuration.
+  Otherwise, the probe fails and ncrypto is built for a pre-3.0 OpenSSL.
 - **minimatch security floor:** our `deps/minimatch` 11.0.10 security fix
   release is ahead of upstream v26.x. Keep our copy while upstream is
   below 11.0.10; once upstream is 11.0.10 or later, take its whole directory and

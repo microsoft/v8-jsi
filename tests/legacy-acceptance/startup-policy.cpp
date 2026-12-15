@@ -1,5 +1,8 @@
 // Copyright (c) Microsoft Corporation.
 // Licensed under the MIT license.
+// The policy query needs Windows 8 declarations, independent of Asio's target.
+#undef _WIN32_WINNT
+#define _WIN32_WINNT 0x0602
 #include "V8JsiRuntime_impl.h"
 #include <thread>
 #include <stdexcept>
