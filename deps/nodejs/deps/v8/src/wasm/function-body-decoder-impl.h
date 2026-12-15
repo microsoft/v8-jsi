@@ -508,7 +508,7 @@ bool ValidateValueType(Decoder* decoder, const uint8_t* pc,
 }
 
 // Updates {unfinished_type} in-place using information from {module}.
-static void Populate(HeapType* unfinished_type, const WasmModule* module) {
+static inline void Populate(HeapType* unfinished_type, const WasmModule* module) {
   if (!unfinished_type->has_index()) return;
   DCHECK(module->has_type(unfinished_type->ref_index()));
   const TypeDefinition& type_def = module->type(unfinished_type->ref_index());
@@ -517,7 +517,7 @@ static void Populate(HeapType* unfinished_type, const WasmModule* module) {
 }
 
 // Updates {unfinished_type} in-place using information from {module}.
-static void Populate(ValueType* unfinished_type, const WasmModule* module) {
+static inline void Populate(ValueType* unfinished_type, const WasmModule* module) {
   if (!unfinished_type->has_index()) return;
   DCHECK(module->has_type(unfinished_type->ref_index()));
   const TypeDefinition& type_def = module->type(unfinished_type->ref_index());

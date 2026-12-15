@@ -675,7 +675,7 @@ const uint32_t d3[256] = {
     0x01ffffff, 0x01ffffff, 0x01ffffff, 0x01ffffff, 0x01ffffff, 0x01ffffff,
     0x01ffffff, 0x01ffffff, 0x01ffffff, 0x01ffffff};
 } // namespace base64_default_or_url
-const uint64_t thintable_epi8[256] = {
+simdutf_maybe_unused const uint64_t thintable_epi8[256] = {
     0x0706050403020100, 0x0007060504030201, 0x0007060504030200,
     0x0000070605040302, 0x0007060504030100, 0x0000070605040301,
     0x0000070605040300, 0x0000000706050403, 0x0007060504020100,
@@ -764,7 +764,7 @@ const uint64_t thintable_epi8[256] = {
     0x0000000000000000,
 };
 
-const uint8_t pshufb_combine_table[272] = {
+simdutf_maybe_unused const uint8_t pshufb_combine_table[272] = {
     0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b,
     0x0c, 0x0d, 0x0e, 0x0f, 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x08,
     0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f, 0xff, 0x00, 0x01, 0x02, 0x03,
@@ -779,7 +779,7 @@ const uint8_t pshufb_combine_table[272] = {
     0x0c, 0x0d, 0x0e, 0x0f, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
 };
 
-const unsigned char BitsSetTable256mul2[256] = {
+simdutf_maybe_unused const unsigned char BitsSetTable256mul2[256] = {
     0,  2,  2,  4,  2,  4,  4,  6,  2,  4,  4,  6,  4,  6,  6,  8,  2,  4,  4,
     6,  4,  6,  6,  8,  4,  6,  6,  8,  6,  8,  8,  10, 2,  4,  4,  6,  4,  6,
     6,  8,  4,  6,  6,  8,  6,  8,  8,  10, 4,  6,  6,  8,  6,  8,  8,  10, 6,
@@ -993,7 +993,7 @@ namespace utf8_to_utf16 {
  * performance penalty.
  */
 
-const uint8_t shufutf8[209][16] = {
+simdutf_maybe_unused const uint8_t shufutf8[209][16] = {
     {0, 255, 1, 255, 2, 255, 3, 255, 4, 255, 5, 255, 0, 0, 0, 0},
     {0, 255, 1, 255, 2, 255, 3, 255, 4, 255, 6, 5, 0, 0, 0, 0},
     {0, 255, 1, 255, 2, 255, 3, 255, 5, 4, 6, 255, 0, 0, 0, 0},
@@ -1206,7 +1206,7 @@ const uint8_t shufutf8[209][16] = {
 /* number of two bytes : 64 */
 /* number of two + three bytes : 145 */
 /* number of two + three + four bytes : 209 */
-const uint8_t utf8bigindex[4096][2] = {
+simdutf_maybe_unused const uint8_t utf8bigindex[4096][2] = {
     {209, 12}, {209, 12}, {209, 12}, {209, 12}, {209, 12}, {209, 12}, {209, 12},
     {145, 3},  {209, 12}, {209, 12}, {209, 12}, {146, 4},  {209, 12}, {149, 4},
     {161, 4},  {64, 4},   {209, 12}, {209, 12}, {209, 12}, {147, 5},  {209, 12},
@@ -1811,7 +1811,7 @@ namespace tables {
 namespace utf16_to_utf8 {
 
 // 1 byte for length, 16 bytes for mask
-const uint8_t pack_1_2_utf8_bytes[256][17] = {
+simdutf_maybe_unused const uint8_t pack_1_2_utf8_bytes[256][17] = {
     {16, 1, 0, 3, 2, 5, 4, 7, 6, 9, 8, 11, 10, 13, 12, 15, 14},
     {15, 0, 3, 2, 5, 4, 7, 6, 9, 8, 11, 10, 13, 12, 15, 14, 0x80},
     {15, 1, 0, 3, 2, 5, 4, 7, 6, 8, 11, 10, 13, 12, 15, 14, 0x80},
@@ -2074,7 +2074,7 @@ const uint8_t pack_1_2_utf8_bytes[256][17] = {
      0x80}};
 
 // 1 byte for length, 16 bytes for mask
-const uint8_t pack_1_2_3_utf8_bytes[256][17] = {
+simdutf_maybe_unused const uint8_t pack_1_2_3_utf8_bytes[256][17] = {
     {12, 2, 3, 1, 6, 7, 5, 10, 11, 9, 14, 15, 13, 0x80, 0x80, 0x80, 0x80},
     {9, 6, 7, 5, 10, 11, 9, 14, 15, 13, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80,
      0x80},
@@ -2580,7 +2580,7 @@ namespace {
 namespace tables {
 namespace utf32_to_utf16 {
 
-const uint8_t pack_utf32_to_utf16le[16][16] = {
+simdutf_maybe_unused const uint8_t pack_utf32_to_utf16le[16][16] = {
     {0, 1, 4, 5, 8, 9, 12, 13, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80},
     {0, 1, 2, 3, 4, 5, 8, 9, 12, 13, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80},
     {0, 1, 4, 5, 6, 7, 8, 9, 12, 13, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80},
@@ -2599,7 +2599,7 @@ const uint8_t pack_utf32_to_utf16le[16][16] = {
     {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15},
 };
 
-const uint8_t pack_utf32_to_utf16be[16][16] = {
+simdutf_maybe_unused const uint8_t pack_utf32_to_utf16be[16][16] = {
     {1, 0, 5, 4, 9, 8, 13, 12, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80},
     {1, 0, 3, 2, 5, 4, 9, 8, 13, 12, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80},
     {1, 0, 5, 4, 7, 6, 9, 8, 13, 12, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80},
@@ -13347,8 +13347,9 @@ inline simdutf_warn_unused result validate_with_errors(const char *buf,
 // chunk is detected We assume that the stream starts with a leading byte, and
 // to check that it is the case, we ask that you pass a pointer to the start of
 // the stream (start).
-inline simdutf_warn_unused result rewind_and_validate_with_errors(
-    const char *start, const char *buf, size_t len) noexcept {
+simdutf_maybe_unused inline simdutf_warn_unused result
+rewind_and_validate_with_errors(const char *start, const char *buf,
+                                size_t len) noexcept {
   // First check that we start with a leading byte
   if ((*start & 0b11000000) == 0b10000000) {
     return result(error_code::TOO_LONG, 0);
@@ -13593,7 +13594,7 @@ simdutf_really_inline bool high_surrogate(char16_t c) {
   return (0xd800 <= c && c <= 0xdbff);
 }
 
-simdutf_really_inline bool low_surrogate(char16_t c) {
+simdutf_maybe_unused simdutf_really_inline bool low_surrogate(char16_t c) {
   return (0xdc00 <= c && c <= 0xdfff);
 }
 
@@ -13752,8 +13753,8 @@ namespace scalar {
 namespace {
 namespace latin1 {
 
-simdutf_really_inline size_t utf8_length_from_latin1(const char *buf,
-                                                     size_t len) {
+simdutf_maybe_unused simdutf_really_inline size_t
+utf8_length_from_latin1(const char *buf, size_t len) {
   const uint8_t *c = reinterpret_cast<const uint8_t *>(buf);
   size_t answer = 0;
   for (size_t i = 0; i < len; i++) {
@@ -14443,8 +14444,9 @@ size_t tail_encode_base64_impl(
 
 // Returns the number of bytes written. The destination buffer must be large
 // enough. It will add padding (=) if needed.
-inline size_t tail_encode_base64(char *dst, const char *src, size_t srclen,
-                                 base64_options options) {
+simdutf_maybe_unused inline size_t
+tail_encode_base64(char *dst, const char *src, size_t srclen,
+                   base64_options options) {
   return tail_encode_base64_impl(dst, src, srclen, options);
 }
 
@@ -16152,9 +16154,9 @@ inline result convert_with_errors(const char *buf, size_t len,
  * If the error is believed to have occurred prior to 'buf', the count value
  * contain in the result will be SIZE_T - 1, SIZE_T - 2, or SIZE_T - 3.
  */
-inline result rewind_and_convert_with_errors(size_t prior_bytes,
-                                             const char *buf, size_t len,
-                                             char32_t *utf32_output) {
+simdutf_maybe_unused inline result
+rewind_and_convert_with_errors(size_t prior_bytes, const char *buf, size_t len,
+                               char32_t *utf32_output) {
   size_t extra_len{0};
   // We potentially need to go back in time and find a leading byte.
   size_t how_far_back = 3; // 3 bytes in the past + current position
@@ -16553,9 +16555,9 @@ inline result convert_with_errors(const char *buf, size_t len,
   return result(error_code::SUCCESS, latin_output - start);
 }
 
-inline result rewind_and_convert_with_errors(size_t prior_bytes,
-                                             const char *buf, size_t len,
-                                             char *latin1_output) {
+simdutf_maybe_unused inline result
+rewind_and_convert_with_errors(size_t prior_bytes, const char *buf, size_t len,
+                               char *latin1_output) {
   size_t extra_len{0};
   // We potentially need to go back in time and find a leading byte.
   // In theory '3' would be sufficient, but sometimes the error can go back
@@ -25083,8 +25085,8 @@ simdutf_really_inline size_t count_code_points(const char *in, size_t size) {
 }
 
 #ifdef SIMDUTF_SIMD_HAS_BYTEMASK
-simdutf_really_inline size_t count_code_points_bytemask(const char *in,
-                                                        size_t size) {
+simdutf_maybe_unused simdutf_really_inline size_t
+count_code_points_bytemask(const char *in, size_t size) {
   using vector_i8 = simd8<int8_t>;
   using vector_u8 = simd8<uint8_t>;
   using vector_u64 = simd64<uint64_t>;
@@ -38769,8 +38771,8 @@ simdutf_really_inline size_t count_code_points_bytemask(const char *in,
 }
 #endif // SIMDUTF_SIMD_HAS_BYTEMASK
 
-simdutf_really_inline size_t utf16_length_from_utf8(const char *in,
-                                                    size_t size) {
+simdutf_maybe_unused simdutf_really_inline size_t
+utf16_length_from_utf8(const char *in, size_t size) {
   size_t pos = 0;
   size_t count = 0;
   // This algorithm could no doubt be improved!
@@ -54550,8 +54552,8 @@ simdutf_really_inline size_t count_code_points_bytemask(const char *in,
 }
 #endif // SIMDUTF_SIMD_HAS_BYTEMASK
 
-simdutf_really_inline size_t utf16_length_from_utf8(const char *in,
-                                                    size_t size) {
+simdutf_maybe_unused simdutf_really_inline size_t
+utf16_length_from_utf8(const char *in, size_t size) {
   size_t pos = 0;
   size_t count = 0;
   // This algorithm could no doubt be improved!
