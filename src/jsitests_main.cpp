@@ -1291,7 +1291,7 @@ TEST(JsiAbiInspector, StopWithUnresponsiveIoThreadIsBounded) {
 
 TEST(JsiAbiInspector, QueuedMessagesFlushBeforeClose) {
   asio::io_context context;
-  asio::ip::tcp::acceptor listener(context, {asio::ip::tcp::v4(), 0});
+  asio::ip::tcp::acceptor listener(context, {asio::ip::address_v4::loopback(), 0});
   asio::ip::tcp::socket reader(context);
   reader.connect({asio::ip::address_v4::loopback(), listener.local_endpoint().port()});
   auto budget = std::make_shared<inspector::TransportBudget>();
