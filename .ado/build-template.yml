@@ -554,16 +554,17 @@ extends:
               displayName: Build sbox.exe + v8sbhost.dll (gn/ninja, VS clang)
               workingDirectory: $(Build.SourcesDirectory)
 
-              # The normal engine (trusted tier). Built before v8jsisb because both
-              # share deps\nodejs\out\Release; the broker suites stage it beside the plugin.
-            - pwsh: |
-                node scripts/build.ts --platform ${{ sb.BuildPlatform }} --configuration release --no-test
-                if ($LASTEXITCODE -ne 0) { throw "v8jsi build FAILED (exit $LASTEXITCODE)" }
-                $sandboxOut = "$(Build.SourcesDirectory)\${{ sb.SboxOutDir }}"
-                New-Item -ItemType Directory -Force -Path $sandboxOut | Out-Null
-                Copy-Item "$(Build.SourcesDirectory)\deps\nodejs\out\Release\v8jsi2.dll" $sandboxOut -Force
-              displayName: Build v8jsi2.dll (trusted-tier engine, MSVC)
-              workingDirectory: $(Build.SourcesDirectory)
+              # Only x64/ARM64 broker suites use the normal engine beside the plugin.
+              # Build it before v8jsisb because both share deps\nodejs\out\Release.
+            - ${{ if ne(sb.BuildPlatform, 'x86') }}:
+              - pwsh: |
+                  node scripts/build.ts --platform ${{ sb.BuildPlatform }} --configuration release --no-test
+                  if ($LASTEXITCODE -ne 0) { throw "v8jsi build FAILED (exit $LASTEXITCODE)" }
+                  $sandboxOut = "$(Build.SourcesDirectory)\${{ sb.SboxOutDir }}"
+                  New-Item -ItemType Directory -Force -Path $sandboxOut | Out-Null
+                  Copy-Item "$(Build.SourcesDirectory)\deps\nodejs\out\Release\v8jsi2.dll" $sandboxOut -Force
+                displayName: Build v8jsi2.dll (trusted-tier engine, MSVC)
+                workingDirectory: $(Build.SourcesDirectory)
 
               # The jitless sandbox engine (MSVC/vcbuild). Same output folder as
               # v8jsi: the build leaves stale embedded builtins after a variant
@@ -731,17 +732,11 @@ extends:
               }
               if ($native -and (Test-Path "$eng\v8jsi2sb.dll")) { Copy-Item "$eng\v8jsi2sb.dll" $dst }
               if ($native -and (Test-Path "$eng\v8jsi2sb.dll.pdb")) { Copy-Item "$eng\v8jsi2sb.dll.pdb" $dst }
-              # mkv8snapshot.exe: the offline snapshot builder (vcbuild output,
-              # same dir as the engine — it links no V8). Ships per-RID beside
-              # the engine it LoadLibrary's. PDB renamed to <exe>.pdb for the glob.
-              if (Test-Path "$eng\mkv8snapshot.exe") { Copy-Item "$eng\mkv8snapshot.exe" $dst }
-              if (Test-Path "$eng\mkv8snapshot.exe.pdb") { Copy-Item "$eng\mkv8snapshot.exe.pdb" $dst }
-              elseif (Test-Path "$eng\mkv8snapshot.pdb") { Copy-Item "$eng\mkv8snapshot.pdb" (Join-Path $dst 'mkv8snapshot.exe.pdb') }
             displayName: Stage sandbox binaries (build/native/${{ sb.Rid }})
             workingDirectory: $(Build.SourcesDirectory)
 
               # Sign the SHIPPED sandbox binaries (v8jsi2sb.dll, sbox.exe,
-              # v8sbhost.dll, mkv8snapshot.exe) only on CI builds of main.
+              # v8sbhost.dll) only on CI builds of main.
               # Test executables are never staged or signed.
           - ${{ if and(eq(parameters.sign, true), eq(parameters.fakeBuild, false)) }}:
             - template: /.ado/templates/esrp-codesign-binaries.yml@self
@@ -752,7 +747,6 @@ extends:
                   **\v8jsi2sb.dll
                   **\sbox.exe
                   **\v8sbhost.dll
-                  **\mkv8snapshot.exe
 
       - ${{ each sb in parameters.SandboxMatrix }}:
         - ${{ if and(parameters.AgentPool.X64Cet, eq(sb.BuildPlatform, 'x64'), eq(parameters.fakeBuild, false)) }}:

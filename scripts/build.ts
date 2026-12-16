@@ -205,7 +205,7 @@ function sandboxOutDir(platform: string): string {
 
 // Stage the sandbox binaries for one platform into build/native/<rid>/.
 // Everything is optional: a mainline (non-sandbox) build won't have produced
-// them, and the CI aggregator pre-stages them from the `sandbox-binaries`
+// them, and the CI aggregator pre-stages sandbox-only files from the `sandbox-binaries`
 // artifact. v8jsi2sb.dll comes from the vcbuild out dir (engineOutDir, alongside
 // v8jsi2.dll); sbox.exe (the sandbox container) and v8sbhost.dll (the engine
 // payload a consuming app loads) + v8sbhost.dll.lib from the gn out dir. The gn

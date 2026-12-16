@@ -110,6 +110,32 @@ const releaseJob = (name: string) => release.split(`- job: ${name}\n`)[1]?.split
 const runPowerShell = (script: string, env = {}) => spawnSync("pwsh", ["-NoProfile", "-NonInteractive", "-Command", script],
   { encoding: "utf8", timeout: 30_000, env: { ...process.env, ...env } });
 
+test("snapshot tools ship and sign from the Release build cells only", () => {
+  const sandbox = job("V8JsiBuildSandbox_${{ sb.Name }}");
+  assert.match(sandbox, /displayName: Stage sandbox binaries/);
+  assert.match(sandbox, /displayName: CodeSign Sandbox Binaries/);
+  assert.doesNotMatch(sandbox, /mkv8snapshot/);
+  const build = job("V8JsiBuildNew_${{ matrix.Name }}");
+  const signing = build.indexOf("- template: /.ado/templates/esrp-codesign-binaries.yml@self");
+  assert.ok(build.indexOf("displayName: Stage x64 CET runtime payload") >= 0);
+  assert.ok(signing > build.indexOf("displayName: Stage x64 CET runtime payload"));
+  assert.match(build.slice(signing), /folderPath: \$\(Build\.StagingDirectory\)\\out-new\\pkg-staging\n\s+pattern: \|\n\s+\*\*\\v8jsi2\.dll\n\s+\*\*\\mkv8snapshot\.exe/);
+  assert.match(build.slice(0, signing), /\$tool\.PackagedTool = "\$\(Build\.StagingDirectory\)\/out-new\/pkg-staging\/build\/native\/win-x64\/mkv8snapshot\.exe"/);
+  assert.deepEqual([...releaseJob("publish_symbols_job_new").matchAll(/artifactName: (Desktop_\w+_Release-new)/g)].map(([, name]) => name),
+    ["Desktop_x64_Release-new", "Desktop_x86_Release-new", "Desktop_ARM64_Release-new"]);
+});
+
+test("only x64 and ARM64 Sandbox jobs build and copy the trusted-tier engine", () => {
+  const sandbox = job("V8JsiBuildSandbox_${{ sb.Name }}");
+  const trusted = sandbox.match(/^            - \$\{\{ if ne\(sb\.BuildPlatform, 'x86'\) \}\}:\n((?: {14}.*\n|\n)*)/m)?.[1];
+  assert.ok(trusted, "The trusted-tier build step must exclude x86");
+  assert.match(trusted, /node scripts\/build\.ts --platform \$\{\{ sb\.BuildPlatform \}\} --configuration release --no-test/);
+  assert.match(trusted, /Copy-Item "[^"\n]+\\v8jsi2\.dll" \$sandboxOut -Force/);
+  assert.match(trusted, /displayName: Build v8jsi2\.dll \(trusted-tier engine, MSVC\)/);
+  assert.equal((sandbox.match(/node scripts\/build\.ts --platform .*--configuration release --no-test\n/g) ?? []).length, 1);
+  assert.equal((trusted.match(/^ {14}- /gm) ?? []).length, 1, "The x86 guard must contain only the trusted-tier build/copy step");
+});
+
 test("release gate rejects non-main and unresolved branches", () => {
   const gate = release.match(/- pwsh: \|\n([\s\S]*?)\n          name: gate/)![1];
   // Exercise resolved, non-main, missing, and unresolved resource branches against the real gate script.
