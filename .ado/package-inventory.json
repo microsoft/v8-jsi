@@ -1,0 +1,59 @@
+{
+  "signers": {
+    "authenticode": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US",
+    "nuget": "CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US"
+  },
+  "metadata": {
+    "authors": "Microsoft",
+    "license": "MIT",
+    "licenseType": "expression",
+    "licenseUrl": "https://licenses.nuget.org/MIT",
+    "projectUrl": "https://github.com/microsoft/v8-jsi",
+    "repositoryUrl": "https://github.com/microsoft/v8-jsi",
+    "copyright": "© Microsoft Corporation. All rights reserved.",
+    "requireLicenseAcceptance": "false"
+  },
+  "rootFiles": ["LICENSE", "NOTICE.txt", "README.md"],
+  "packages": [
+    {
+      "id": "Microsoft.JavaScript.V8",
+      "binaries": [],
+      "dependencyGroups": [".NETStandard2.0", "native0.0"],
+      "dependencies": ["Microsoft.JavaScript.V8.win-x64", "Microsoft.JavaScript.V8.win-x86", "Microsoft.JavaScript.V8.win-arm64"]
+    },
+    {
+      "id": "Microsoft.JavaScript.V8.win-x64",
+      "binaries": [
+        "runtimes/win-x64/native/v8jsi2.dll",
+        "runtimes/win-x64/native/v8jsi2sb.dll",
+        "runtimes/win-x64/native/v8sbhost.dll",
+        "runtimes/win-x64/native/sbox.exe",
+        "runtimes/win-x64/native/mkv8snapshot.exe"
+      ],
+      "dependencyGroups": [".NETStandard2.0"],
+      "dependencies": []
+    },
+    {
+      "id": "Microsoft.JavaScript.V8.win-arm64",
+      "binaries": [
+        "runtimes/win-arm64/native/v8jsi2.dll",
+        "runtimes/win-arm64/native/v8jsi2sb.dll",
+        "runtimes/win-arm64/native/v8sbhost.dll",
+        "runtimes/win-arm64/native/sbox.exe",
+        "runtimes/win-arm64/native/mkv8snapshot.exe"
+      ],
+      "dependencyGroups": [".NETStandard2.0"],
+      "dependencies": []
+    },
+    {
+      "id": "Microsoft.JavaScript.V8.win-x86",
+      "binaries": [
+        "runtimes/win-x86/native/v8jsi2.dll",
+        "runtimes/win-x86/native/v8sbhost.dll",
+        "runtimes/win-x86/native/mkv8snapshot.exe"
+      ],
+      "dependencyGroups": [".NETStandard2.0"],
+      "dependencies": []
+    }
+  ]
+}

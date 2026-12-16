@@ -76,6 +76,7 @@ extends:
             $buildNumber = ($buildNumber -replace '["/:<>\\|?@*]', '_').TrimEnd('.')
             Write-Host "##vso[build.updatebuildnumber]$buildNumber"
             Write-Host "##vso[task.setvariable variable=shouldRelease;isOutput=true]$shouldRelease"
+            Write-Host "##vso[task.setvariable variable=version;isOutput=true]$version"
           name: gate
           displayName: Decide whether to release
           env:
@@ -98,13 +99,42 @@ extends:
 
       jobs:
       # =====================================================================
-      # Node.js-source package: Microsoft.JavaScript.V8. Consumes the
-      # published-packages-new artifact (produced by the V8JsiCreateNugetNew CI
-      # aggregator) and pushes Microsoft.JavaScript.V8.* to the
-      # ms/react-native-public and office feeds, plus its symbols to the Symbol
-      # Server.
+      # Node.js-source package: Microsoft.JavaScript.V8. The validation job
+      # uses the published-packages-new and validation-tools artifacts from
+      # V8JsiCreateNugetNew before the packages go to the ms/react-native-public
+      # and office feeds and the symbols go to the Symbol Server.
       # =====================================================================
+      - job: validate_packages_new
+        displayName: Validate NuGet packages (Microsoft.JavaScript.V8)
+        timeoutInMinutes: 30
+        variables:
+          V8JsiPackageVersion: $[ stageDependencies.gate.evaluate.outputs['gate.version'] ]
+
+        templateContext:
+          type: releaseJob
+          isProduction: true
+          inputs:
+          - input: pipelineArtifact
+            pipeline: microsoft.v8-jsi.ci
+            artifactName: validation-tools
+            targetPath: $(Pipeline.Workspace)\validation-tools
+          - input: pipelineArtifact
+            pipeline: microsoft.v8-jsi.ci
+            artifactName: published-packages-new
+            targetPath: $(Pipeline.Workspace)\published-packages-new
+
+        steps:
+        - template: .ado/templates/validate-packages.yml@self
+          parameters:
+            phase: signed
+            scriptSigner: CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US
+            toolsPath: $(Pipeline.Workspace)\validation-tools
+            packagesPath: $(Pipeline.Workspace)\published-packages-new
+            expectedVersion: $(V8JsiPackageVersion)
+            expectedCommit: $(resources.pipeline.microsoft.v8-jsi.ci.sourceCommit)
+
       - job: ms_react_native_nuget_job_new
+        dependsOn: validate_packages_new
         displayName: Publish Nuget (Microsoft.JavaScript.V8) to ms/react-native-public
         condition: succeeded()
         timeoutInMinutes: 30
@@ -129,6 +159,7 @@ extends:
             feedDisplayName: 'ms/react-native-public'
 
       - job: office_nuget_job_new
+        dependsOn: validate_packages_new
         displayName: Publish Nuget (Microsoft.JavaScript.V8) to office
         condition: succeeded()
         timeoutInMinutes: 30
@@ -149,6 +180,7 @@ extends:
             packagesToPush: $(Pipeline.Workspace)/published-packages-new/Microsoft.JavaScript.V8.*.nupkg
 
       - job: publish_symbols_job_new
+        dependsOn: validate_packages_new
         displayName: Publish PDB Symbols (Microsoft.JavaScript.V8) to Symbol Server
         condition: succeeded()
         timeoutInMinutes: 30
