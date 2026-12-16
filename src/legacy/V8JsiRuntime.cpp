@@ -1391,6 +1391,9 @@ void V8Runtime::setValueAtIndexImpl(JSI_CONST_10 jsi::Array &arr, size_t i, cons
   auto result = array->Set(GetContextLocal(), static_cast<uint32_t>(i), valueReference(value));
   if (!result.FromMaybe(false)) {
     if (try_catch.HasCaught()) {
+      if (try_catch.HasTerminated()) {
+        throw jsi::JSError(jsi::Value::undefined(), "JavaScript execution was terminated", "no stack");
+      }
       auto exception = try_catch.Exception();
       auto readDiagnostic = [&](const char *property, v8::Local<v8::Value> defaultValue, const char *fallback) {
         v8::TryCatch diagnostic_catch(GetIsolate());

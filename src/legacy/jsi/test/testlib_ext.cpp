@@ -104,6 +104,9 @@ TEST_P(JSITestExt, IndexedSetterPreservesExceptionWhenDiagnosticsThrow) {
       EXPECT_TRUE(Object::strictEquals(rt, error.value().getObject(rt), thrown));
       EXPECT_FALSE(error.getMessage().empty());
       EXPECT_FALSE(error.getStack().empty());
+      if (std::string(source).find("stack: 'original stack'") != std::string::npos) {
+        EXPECT_EQ(error.getStack(), "original stack");
+      }
     }
     rt.global().setProperty(rt, "array", array);
     eval("delete array[0]");

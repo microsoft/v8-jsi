@@ -1081,6 +1081,35 @@ TEST(LegacyInspector, CetStepOverRecursiveBaselineFrames) {
 #endif
 }
 
+TEST(LegacyIndexedSetter, TerminationIsReportedAndRuntimeRecovers) {
+  DeferredHostQueue queue;
+  auto runtime = queue.runtime();
+  auto &rt = *runtime;
+  rt.global().setProperty(rt, "terminate", Function::createFromHostFunction(rt,
+      PropNameID::forAscii(rt, "terminate"), 0,
+      [](Runtime &runtime, const Value &, const Value *, size_t) {
+        static_cast<v8runtime::V8Runtime&>(runtime).GetIsolate()->TerminateExecution();
+        return Value::undefined();
+      }));
+  auto array = rt.evaluateJavaScript(std::make_shared<StringBuffer>(R"(
+    Object.defineProperty([], '0', {
+      set() {
+        terminate();
+        while (true) {}
+      }
+    })
+  )"), "terminated-setter.js").getObject(rt).getArray(rt);
+  try {
+    array.setValueAtIndex(rt, 0, 7);
+    FAIL() << "Expected the indexed setter to terminate";
+  } catch (const JSError &error) {
+    EXPECT_NE(error.getMessage().find("execution was terminated"), std::string::npos);
+    EXPECT_TRUE(error.value().isUndefined());
+  }
+  EXPECT_EQ(rt.evaluateJavaScript(std::make_shared<StringBuffer>("6 * 7"),
+      "recovered-setter.js").getNumber(), 42);
+}
+
 TEST(LegacyInstrumentationFlags, EtwStackWalkingFlagsAreAccepted) {
   char program[] = "instrumentation";
   char enable[] = "--enable-etw-stack-walking";
