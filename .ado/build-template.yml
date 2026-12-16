@@ -530,7 +530,7 @@ extends:
                   if ($LASTEXITCODE -ne 0) {
                     throw "Third-party notice tests FAILED (exit $LASTEXITCODE)"
                   }
-                  node --test scripts/nasm.test.ts scripts/install-prerequisites.test.ts scripts/cet-headers.test.ts scripts/cet-ci.test.ts scripts/snapshot-cet.test.ts scripts/legacy-checks.test.ts scripts/legacy-test-runner.test.ts scripts/legacy-package.test.ts scripts/legacy-targets.test.ts scripts/legacy-pipeline.test.ts
+                  node --test scripts/nasm.test.ts scripts/install-prerequisites.test.ts scripts/cet-headers.test.ts scripts/cet-ci.test.ts scripts/snapshot-cet.test.ts scripts/legacy-checks.test.ts scripts/legacy-test-runner.test.ts scripts/legacy-package.test.ts scripts/legacy-targets.test.ts scripts/legacy-pipeline.test.ts scripts/validate-packages.test.ts
                   if ($LASTEXITCODE -ne 0) {
                     throw "Prerequisite, CET header, and legacy tooling tests FAILED (exit $LASTEXITCODE)"
                   }
