@@ -145,6 +145,9 @@ test("package validation uses one source-independent step with explicit inputs",
   assert.match(parameters, /^- name: phase\n  type: string\n  values:\n  - unsigned\n  - signed\n(?=- name:|$)/m);
   assert.deepEqual(validationSteps.match(/^- .*/gm), ["- pwsh: |"]);
   assert.ok(validationInline.trimEnd().split("\n").length < 10);
+  const invocation = validationInline.match(/^    & \$scriptPath .+(?:\n      .+)*/m)?.[0];
+  assert.deepEqual(invocation?.match(/(?<=\s)-[\w:-]+(?=\s|$)/g),
+    ["-Inventory", "-PackagesPath", "-Phase", "-ExpectedVersion", "-ExpectedCommit"]);
   assert.doesNotMatch(validationTemplate, continueOnError);
   assert.equal(fields(validationSteps, 2).displayName, "Validate packages (${{ parameters.phase }})");
   assert.deepEqual(fields(section(validationSteps, 2, "env"), 4), {
@@ -257,18 +260,13 @@ test("only V8 feeds and symbols wait for validation of the selected CI artifacts
     packagesPath: artifactPath("published-packages-new"), expectedVersion: version,
     expectedCommit: "$(resources.pipeline.microsoft.v8-jsi.ci.sourceCommit)" });
   assert.doesNotMatch(validation, /checkout:|serviceConnection|connectedService|credentials|endpoint/i);
-  const dependentJobs = [...release.matchAll(/^      - job: (\w+)\n/gm)].map(([, name]) => name)
-    .filter(name => {
-      const body = releaseJob(name).replace(/^[ \t]*#.*\n|[ \t]+#.*$/gm, "");
-      const [, scalar, list, listIndent] = /^ {8}dependsOn:([^\n]*)(\n(?:[ \t]*\n)*( {8,})- [^\n]*(?:\n(?:[ \t]*\n)* {8,}- [^\n]*)*)?/m.exec(body) ?? [];
-      const value = scalar?.trim();
-      // Only direct list items are unconditional; a template expression's children are indented further.
-      const dependencies = value?.startsWith("[") && value.endsWith("]") ? value.slice(1, -1).split(",")
-        : value ? [value] : list ? listItems(list, listIndent.length) : [];
-      return dependencies.some(item => item.trim().replace(/^(['"])(.*)\1$/, "$2") === "validate_packages_new");
-    });
-  assert.deepEqual(dependentJobs.sort(), ["ms_react_native_nuget_job_new", "office_nuget_job_new", "publish_symbols_job_new"]);
-  for (const name of dependentJobs) assert.match(releaseJob(name), /^        condition: succeeded\(\)$/m);
+  const dependentJobs = ["ms_react_native_nuget_job_new", "office_nuget_job_new", "publish_symbols_job_new"];
+  for (const name of dependentJobs) {
+    assert.match(releaseJob(name), /^        dependsOn: validate_packages_new$/m, name);
+    assert.match(releaseJob(name), /^        condition: succeeded\(\)$/m, name);
+  }
+  assert.equal(release.match(/\bvalidate_packages_new\b/g)?.length, 1 + dependentJobs.length,
+    "Only the job definition and the three V8 dependencies may reference validate_packages_new");
 });
 
 test("legacy packages publish only to internal feeds and nuget.org stays LibNode-only", () => {

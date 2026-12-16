@@ -334,6 +334,9 @@ function Invoke-PackageValidation([string] $Inventory, [string] $PackagesPath, [
     }
     foreach ($failure in $failures) { Write-ValidationIssue error $failure }
     foreach ($warning in $warnings) { Write-ValidationIssue warning $warning }
+    if ($code -eq 1) {
+        Write-Host "Inventory file: $($Inventory -replace '[\x00-\x1f]', ' ' -replace '#(?=#)', '# ')"
+    }
     $result = if ($code -eq 0) {
         if ($Phase -eq 'signed') { 'PASS: Hybrid CRT, Authenticode Valid, NuGet signer matches' }
         else { 'PASS: Hybrid CRT' }

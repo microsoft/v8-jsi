@@ -260,6 +260,8 @@ test("package validation applies each check independently and cleans up", async 
         assert.equal(actual.code, code, actual.output);
         assert.match(actual.output, message);
         if (code) assert.match(actual.output, /##vso\[task.logissue type=error\]/);
+        const inventoryLines = actual.output.split("\n").filter((line: string) => line.startsWith("Inventory file:"));
+        assert.deepEqual(inventoryLines, code === 1 ? [`Inventory file: ${path.join(temp, String(i + 1), "inventory.json")}`] : []);
         assert.equal(actual.clean, true);
         assert.equal(actual.restored, true);
       });
