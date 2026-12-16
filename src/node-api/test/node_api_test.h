@@ -19,7 +19,9 @@
 #include <thread>
 #include <vector>
 
+#ifndef NAPI_EXPERIMENTAL
 #define NAPI_EXPERIMENTAL
+#endif
 #include "v8_node_api.h"
 
 extern "C" {
