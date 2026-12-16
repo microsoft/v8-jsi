@@ -286,15 +286,14 @@ function Invoke-PackageValidation([string] $Inventory, [string] $PackagesPath, [
                         }
                     }
                     $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-                    $binaries = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+                    $remaining = [Collections.Generic.HashSet[string]]::new([string[]]$package.binaries, [StringComparer]::Ordinal)
                     foreach ($entry in $zip.Entries) {
                         $path = $entry.FullName
                         if (-not (Test-RelativeEntry $path)) { $issues.Add("Invalid ZIP entry path: $path"); continue }
                         if (-not $seen.Add($path.Replace('\', '/'))) { $issues.Add("Duplicate ZIP entry: $path"); continue }
                         if (-not (Test-Pe $entry)) { continue }
                         $pes++
-                        [void]$binaries.Add($path)
-                        if ($path -cnotin $package.binaries) { $issues.Add("Unexpected PE: $path") }
+                        if (-not $remaining.Remove($path) -and $path -cnotin $package.binaries) { $issues.Add("Unexpected PE: $path") }
                         # Use a generated name so ZIP paths are never used as filesystem paths.
                         $binary = Join-Path $temp.FullName "$pes.dll"
                         [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $binary)
@@ -311,9 +310,7 @@ function Invoke-PackageValidation([string] $Inventory, [string] $PackagesPath, [
                             }
                         }
                     }
-                    foreach ($path in $package.binaries) {
-                        if (-not $binaries.Contains($path)) { $issues.Add("Missing PE: $path") }
-                    }
+                    foreach ($path in $remaining) { $issues.Add("Missing PE: $path") }
                     if ($Phase -eq 'signed') {
                         Test-NugetSignature $zip $selected[0].FullName $dotnet $config $policy.signers.nuget $issues $notes
                     }

@@ -55,11 +55,12 @@ pe.writeUInt32LE(64, 60);
 pe.write("PE\0\0", 64);
 const peBytes = pe.toString("base64");
 const license = Buffer.from("MIT").toString("base64");
+const composed = "CAF\u00c9.txt", decomposed = "CAFE\u0301.txt";
 const base = {
   policy, phase: "unsigned", version, commit, imports: "  Summary\n    ucrtbase.dll",
   meta: nuspec("Meta", groups), runtime: nuspec("Runtime", runtimeGroups),
   extra: "", runtimeName: `Runtime.${version}.nupkg`, duplicate: false,
-  rootName: "LICENSE", rootBytes: license,
+  rootName: "LICENSE", rootBytes: license, extraEntry: "",
   entries: { "bin/payload.dat": peBytes, "bin/second.exe": peBytes, "bin/text.dll": license } as Record<string, string>,
   tool: "", nuget: "", signature: "",
 };
@@ -104,6 +105,12 @@ const rows: Row[] = [
   ["wrong repository commit", metaChange(commit, "b".repeat(40)), 1, /Nuspec repository@commit mismatch/],
   ["missing root file", f => { f.rootName = ""; }, 1, /nonempty root file named LICENSE/],
   ["wrong root file case", f => { f.rootName = "license"; }, 1, /LICENSE \(exact case\)/],
+  ...["LICENSE", "license"].map((name): Row =>
+    [`duplicate root ZIP entry ${name}`, f => { f.extraEntry = name; }, 1, new RegExp(`Duplicate ZIP entry: ${name}`)]),
+  ["duplicate non-root ZIP entry", f => { f.extraEntry = "bin/text.dll"; }, 1, /Duplicate ZIP entry: bin\/text\.dll/],
+  ["canonically equivalent root name passes", f => { f.policy.rootFiles = [composed]; f.rootName = decomposed; }, 0, /PASS/],
+  ["canonically equivalent root names collide", f => { f.policy.rootFiles = [composed]; f.rootName = composed; f.extraEntry = decomposed; },
+    1, /Expected one nonempty root file named CAFÉ\.txt/],
   ["empty root file", f => { f.rootBytes = ""; }, 1, /nonempty root file named LICENSE/],
   ["wrong dependency group", metaChange("native0.0", "Other"), 1, /Expected one dependency group native0.0/],
   ["extra dependency group", metaChange("</dependencies>", '<group targetFramework="Other"/></dependencies>'), 1,
@@ -123,6 +130,12 @@ const rows: Row[] = [
   ["wrong dependency version", metaChange(`[${version}]`, "[1.2.4]"), 1, /Dependency version mismatch/],
   ["bare dependency version passes", metaChange(`[${version}]`, version), 0, /PASS/],
   ["unexpected PE payload", f => { f.entries["bin/extra.dat"] = peBytes; }, 1, /Unexpected PE: bin\/extra.dat/],
+  ["canonically equivalent PE names pass when the exact name is present", f => {
+    f.policy.packages[1].binaries.push(`bin/${composed}`);
+    f.entries[`bin/${composed}`] = f.entries[`bin/${decomposed}`] = peBytes;
+  }, 0, /4 PEs/],
+  ["wrong PE path case", f => { delete f.entries["bin/payload.dat"]; f.entries["bin/Payload.dat"] = peBytes; }, 1,
+    /Unexpected PE: bin\/Payload.dat[\s\S]*Missing PE: bin\/payload.dat/],
   ["recognizes a PE signature inside the DOS header", f => {
     const compact = Buffer.from(pe);
     compact.write("PE\0\0", 8);
@@ -140,7 +153,7 @@ const rows: Row[] = [
   ["signed phase rejects unsigned PEs", f => { f.phase = "signed"; }, 1, /bin\/payload.dat: Authenticode status (?:NotSigned|UnknownError)/],
   ["missing dumpbin", f => { f.tool = "missing dumpbin"; }, 2, /dumpbin.exe not found/],
   ["missing dotnet", f => { f.phase = "signed"; f.tool = "missing dotnet"; }, 2, /dotnet.exe not found/],
-  ["failing dumpbin exits with a tool error", f => { f.tool = "exit"; }, 2, /dumpbin.*exit 23/],
+  ["failing dumpbin exits with a tool error", f => { f.tool = "exit"; }, 2, /exit 23\): tool error/],
   ["failing NuGet verification uses its exit code", f => { f.phase = "signed"; f.nuget = "failed"; }, 1, /NuGet verify failed.*NU3004/],
   ["successful NuGet verification reports NU3018 as a warning", f => { f.phase = "signed"; f.nuget = "warning"; }, 1,
     /##vso\[task.logissue type=warning\].*NU3018[\s\S]*4 failures, 2 warnings/],
@@ -164,11 +177,12 @@ test("package validation applies each check independently and cleans up", async 
       Remove-Item Env:DOTNET_CLI_TELEMETRY_OPTOUT -ErrorAction SilentlyContinue
       function Find-Dumpbin { if ($f.tool -ne 'missing dumpbin') { 'dumpbin' } }
       function Find-Dotnet { if ($f.tool -ne 'missing dotnet') { 'dotnet' } }
+      $nativeTool = (Get-Command Invoke-Tool).ScriptBlock
       function Invoke-Tool($Exe, $Arguments, [switch] $AllowFailure) {
-        if ($f.tool -eq 'exit') { throw 'dumpbin failed (exit 23)' }
         if ($Exe -eq 'dumpbin') {
           if ($Arguments[0] -ne '/DEPENDENTS' -or -not (Test-Path -LiteralPath $Arguments[1])) { throw 'Bad dumpbin arguments' }
           if ([IO.Path]::GetDirectoryName($Arguments[1]) -notlike "$env:AGENT_TEMPDIRECTORY*") { throw 'Wrong extraction directory' }
+          if ($f.tool -eq 'exit') { return & $nativeTool ${quote(process.execPath)} @('-e', ${quote('console.error("tool error"); process.exit(23)')}) }
           return @{ ExitCode = 0; Output = $f.imports }
         }
         if (-not $AllowFailure -or ($Arguments[0..2] -join ' ') -ne 'nuget verify --all' -or
@@ -190,6 +204,7 @@ test("package validation applies each check independently and cleans up", async 
             $stream = $zip.CreateEntry($entry.Key).Open()
             try { $stream.Write([Convert]::FromBase64String($entry.Value)) } finally { $stream.Dispose() }
           }
+          if ($f.extraEntry) { [void]$zip.CreateEntry($f.extraEntry) }
         } finally { $zip.Dispose() }
       }
       $i = 0
@@ -283,12 +298,6 @@ test("the CLI reports usage errors with exit 2", () => {
     assert.equal(result.status, 2, result.stderr);
     assert.match(result.stdout, message);
   }
-});
-
-test("Invoke-Tool surfaces the exit code and output of a failing native tool", () => {
-  assert.match(pwsh(`try {
-    Invoke-Tool ${quote(process.execPath)} @('-e', ${quote('console.error("tool error"); process.exit(23)')})
-  } catch { $_.Exception.Message }`), /exit 23\): tool error/);
 });
 
 test("validator script is ASCII", () => {
