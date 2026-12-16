@@ -1149,7 +1149,9 @@ TEST(LegacyIndexedSetter, DiagnosticTerminationSkipsStackAndRuntimeRecovers) {
 }
 
 namespace {
-void checkHostObjectTermination(const char *access) {
+enum class Entry { Evaluate, Call, Construct };
+
+void checkExecutionTermination(const char *access, Entry entry = Entry::Evaluate) {
   DeferredHostQueue queue;
   auto runtime = queue.runtime();
   auto &rt = *runtime;
@@ -1166,7 +1168,7 @@ void checkHostObjectTermination(const char *access) {
         for (let i = 0; i < 1e8; i++) {}
       }
     })
-  )"), "host-object-terminated-setter.js").getObject(rt).getArray(rt);
+  )"), "host-terminated-setter.js").getObject(rt).getArray(rt);
   struct TerminatingHostObject : HostObject {
     Array &array;
     explicit TerminatingHostObject(Array &value) : array(value) {}
@@ -1180,71 +1182,90 @@ void checkHostObjectTermination(const char *access) {
   };
   rt.global().setProperty(rt, "host",
       Object::createFromHostObject(rt, std::make_shared<TerminatingHostObject>(array)));
-  try {
-    rt.evaluateJavaScript(std::make_shared<StringBuffer>(std::string("try { ") + access + R"(
-        globalThis.resumed = true;
-      } catch (error) {
-        globalThis.resumed = true;
-      }
-      globalThis.resumed = true;
-    )"), "host-object-termination.js");
-    FAIL() << "Expected the host object access to terminate";
-  } catch (const JSError &) {
-  }
-  EXPECT_TRUE(rt.global().getProperty(rt, "resumed").isUndefined());
-  EXPECT_EQ(rt.evaluateJavaScript(std::make_shared<StringBuffer>("6 * 7"),
-      "recovered-host-object.js").getNumber(), 42);
-}
-} // namespace
-
-TEST(LegacyIndexedSetter, HostObjectGetTerminationDoesNotResumeJavaScript) {
-  checkHostObjectTermination("host.value;");
-}
-
-TEST(LegacyIndexedSetter, HostObjectSetTerminationDoesNotResumeJavaScript) {
-  checkHostObjectTermination("host.value = 7;");
-}
-
-TEST(LegacyIndexedSetter, NestedHostCallTerminationDoesNotResumeJavaScript) {
-  DeferredHostQueue queue;
-  auto runtime = queue.runtime();
-  auto &rt = *runtime;
-  rt.global().setProperty(rt, "terminate", Function::createFromHostFunction(rt,
-      PropNameID::forAscii(rt, "terminate"), 0,
-      [](Runtime &runtime, const Value &, const Value *, size_t) {
-        static_cast<v8runtime::V8Runtime&>(runtime).GetIsolate()->TerminateExecution();
-        return Value::undefined();
-      }));
-  auto array = rt.evaluateJavaScript(std::make_shared<StringBuffer>(R"(
-    Object.defineProperty([], '0', {
-      set() {
-        terminate();
-        for (let i = 0; i < 1e8; i++) {}
-      }
-    })
-  )"), "nested-terminated-setter.js").getObject(rt).getArray(rt);
+  rt.global().setProperty(rt, "array", array);
   rt.global().setProperty(rt, "outer", Function::createFromHostFunction(rt,
       PropNameID::forAscii(rt, "outer"), 0,
       [&array](Runtime &runtime, const Value &, const Value *, size_t) {
         array.setValueAtIndex(runtime, 0, 7);
         return Value::undefined();
       }));
+  rt.evaluateJavaScript(std::make_shared<StringBuffer>(R"(
+    const OriginalError = Error;
+    globalThis.Error = function (...args) {
+      globalThis.errorCalled = true;
+      return new OriginalError(...args);
+    };
+  )"), "replace-error.js");
   try {
-    rt.evaluateJavaScript(std::make_shared<StringBuffer>(R"(
-      try {
-        outer();
-        globalThis.resumed = true;
-      } catch (error) {
-        globalThis.resumed = true;
+    if (entry != Entry::Evaluate) {
+      auto function = rt.evaluateJavaScript(
+          std::make_shared<StringBuffer>(std::string("(function () { ") + access +
+              " globalThis.resumed = true; })"),
+          "terminated-function.js").getObject(rt).getFunction(rt);
+      if (entry == Entry::Construct) {
+        function.callAsConstructor(rt);
+      } else {
+        function.call(rt);
       }
-      globalThis.resumed = true;
-    )"), "nested-termination.js");
-    FAIL() << "Expected the nested indexed setter to terminate";
-  } catch (const JSError &) {
+    } else {
+      rt.evaluateJavaScript(std::make_shared<StringBuffer>(std::string("try { ") + access + R"(
+          globalThis.resumed = true;
+        } catch (error) {
+          globalThis.resumed = true;
+        }
+        globalThis.resumed = true;
+      )"), "setter-termination.js");
+    }
+    FAIL() << "Expected execution to terminate";
+  } catch (const JSError &error) {
+    EXPECT_EQ(error.getMessage(), "JavaScript execution was terminated");
+    EXPECT_TRUE(error.value().isUndefined());
   }
+  EXPECT_TRUE(rt.global().getProperty(rt, "errorCalled").isUndefined());
   EXPECT_TRUE(rt.global().getProperty(rt, "resumed").isUndefined());
   EXPECT_EQ(rt.evaluateJavaScript(std::make_shared<StringBuffer>("6 * 7"),
-      "recovered-nested-setter.js").getNumber(), 42);
+      "recovered-setter.js").getNumber(), 42);
+}
+} // namespace
+
+TEST(LegacyIndexedSetter, HostObjectGetTerminationDoesNotResumeJavaScript) {
+  checkExecutionTermination("host.value;");
+}
+
+TEST(LegacyIndexedSetter, HostObjectSetTerminationDoesNotResumeJavaScript) {
+  checkExecutionTermination("host.value = 7;");
+}
+
+TEST(LegacyIndexedSetter, NestedHostCallTerminationDoesNotResumeJavaScript) {
+  checkExecutionTermination("outer();");
+}
+
+TEST(LegacyIndexedSetter, JavaScriptSetterTerminationDoesNotResumeJavaScript) {
+  checkExecutionTermination("array[0] = 7;");
+}
+
+TEST(LegacyIndexedSetter, ConstructorTerminationDoesNotCallErrorAndRuntimeRecovers) {
+  checkExecutionTermination("terminate(); for (let i = 0; i < 1e8; i++) {}", Entry::Construct);
+}
+
+TEST(LegacyIndexedSetter, FunctionCallTerminationDoesNotCallErrorAndRuntimeRecovers) {
+  checkExecutionTermination("terminate(); for (let i = 0; i < 1e8; i++) {}", Entry::Call);
+}
+
+TEST(LegacyIndexedSetter, ConstructorExceptionPreservesMessageAndStack) {
+  DeferredHostQueue queue;
+  auto runtime = queue.runtime();
+  auto &rt = *runtime;
+  auto constructor = rt.evaluateJavaScript(
+      std::make_shared<StringBuffer>("(function () { throw new Error('constructor failed'); })"),
+      "throwing-constructor.js").getObject(rt).getFunction(rt);
+  try {
+    constructor.callAsConstructor(rt);
+    FAIL() << "Expected the constructor to throw";
+  } catch (const JSError &error) {
+    EXPECT_EQ(error.getMessage(), "constructor failed");
+    EXPECT_FALSE(error.getStack().empty());
+  }
 }
 
 TEST(LegacyInstrumentationFlags, EtwStackWalkingFlagsAreAccepted) {

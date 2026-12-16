@@ -283,8 +283,8 @@
       "revision": "5424838ddaf",
       "kind": "ported",
       "sha256": "a6746e07b3456e7e00f1c6171b97d37264317cc8d9b364d9ec1606aa38a5487a",
-      "outputSha256": "00b1ebbbd949c69ce6fb8ab0caf88614a2e86bab1b3d650b5e314396c1152da9",
-      "adaptations": "Drain the last inspector dispatch gate before isolate entry; use engine ETW stack-walking flags; replace rejected code caches after recompilation; continue exception handler search after tracing; keep the platform out of static destruction; own host proxies and lifetime trackers, queue collected trackers for capture release outside GC, and keep proxy shells alive during teardown; leave the code range size to V8 when heap limits are set in pointer-compression builds; check indexed assignment and prototype mutation results and report failures as JSError; preserve V8's default maximum for initial-only heap sizing and cap the initial size to an explicit maximum; report terminated indexed assignment without inspecting the exception and propagate termination during diagnostic reads or conversions."
+      "outputSha256": "fd2fd72fc23c18e008e0e3498c804a391f1e0a3b160deda51802ce2d4caad892",
+      "adaptations": "Drain the last inspector dispatch gate before isolate entry; use engine ETW stack-walking flags; replace rejected code caches after recompilation; continue exception handler search after tracing; keep the platform out of static destruction; own host proxies and lifetime trackers, queue collected trackers for capture release outside GC, and keep proxy shells alive during teardown; leave the code range size to V8 when heap limits are set in pointer-compression builds; check indexed assignment and prototype mutation results and report failures as JSError; preserve V8's default maximum for initial-only heap sizing and cap the initial size to an explicit maximum; report terminated execution without running JavaScript and propagate termination during diagnostic reads or conversions; report constructor exceptions before creating a fallback JSError."
     },
     {
       "path": "src/legacy/V8JsiRuntime_impl.h",

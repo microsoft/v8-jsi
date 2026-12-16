@@ -94,6 +94,10 @@ namespace {
 const char *ToCString(const v8::String::Utf8Value &value) {
   return *value ? *value : "<string conversion failed>";
 }
+
+jsi::JSError executionTerminatedError() {
+  return jsi::JSError(jsi::Value::undefined(), "JavaScript execution was terminated", "no stack");
+}
 } // namespace
 
 /*static*/ int const V8Runtime::RuntimeContextTag = 0x7e7f75;
@@ -963,6 +967,9 @@ facebook::jsi::Value V8Runtime::evaluatePreparedJavaScript(
 }
 
 void V8Runtime::ReportException(v8::TryCatch *try_catch) {
+  if (try_catch->HasTerminated()) {
+    throw executionTerminatedError();
+  }
   IsolateLocker isolate_locker(this);
   v8::Local<v8::Message> message = try_catch->Message();
   if (message.IsEmpty()) {
@@ -1392,7 +1399,7 @@ void V8Runtime::setValueAtIndexImpl(JSI_CONST_10 jsi::Array &arr, size_t i, cons
   if (!result.FromMaybe(false)) {
     if (try_catch.HasCaught()) {
       if (try_catch.HasTerminated()) {
-        throw jsi::JSError(jsi::Value::undefined(), "JavaScript execution was terminated", "no stack");
+        throw executionTerminatedError();
       }
       auto exception = try_catch.Exception();
       auto readDiagnostic = [&](const char *property, v8::Local<v8::Value> defaultValue, const char *fallback) {
@@ -1404,7 +1411,7 @@ void V8Runtime::setValueAtIndexImpl(JSI_CONST_10 jsi::Array &arr, size_t i, cons
           if (!v8::String::NewFromUtf8(GetIsolate(), property).ToLocal(&key) ||
               !exception.As<v8::Object>()->Get(GetContextLocal(), key).ToLocal(&propertyValue)) {
             if (diagnostic_catch.HasTerminated()) {
-              throw jsi::JSError(jsi::Value::undefined(), "JavaScript execution was terminated", "no stack");
+              throw executionTerminatedError();
             }
             return std::string(fallback);
           }
@@ -1415,7 +1422,7 @@ void V8Runtime::setValueAtIndexImpl(JSI_CONST_10 jsi::Array &arr, size_t i, cons
         v8::Local<v8::String> text;
         if (diagnostic->IsUndefined() || !diagnostic->ToString(GetContextLocal()).ToLocal(&text)) {
           if (diagnostic_catch.HasTerminated()) {
-            throw jsi::JSError(jsi::Value::undefined(), "JavaScript execution was terminated", "no stack");
+            throw executionTerminatedError();
           }
           return std::string(fallback);
         }
@@ -1567,11 +1574,10 @@ jsi::Value V8Runtime::callAsConstructor(const jsi::Function &jsiFunc, const jsi:
   v8::TryCatch trycatch(GetIsolate());
   v8::Local<v8::Object> newObject;
   if (!func->NewInstance(GetContextLocal(), static_cast<int>(count), argv.data()).ToLocal(&newObject)) {
-    new jsi::JSError(*this, "Object construction failed!!");
-  }
-
-  if (trycatch.HasCaught()) {
-    ReportException(&trycatch);
+    if (trycatch.HasCaught()) {
+      ReportException(&trycatch);
+    }
+    throw jsi::JSError(*this, "Object construction failed!!");
   }
 
   TRACEV8RUNTIME_VERBOSE(
