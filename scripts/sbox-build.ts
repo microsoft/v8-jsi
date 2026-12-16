@@ -76,14 +76,13 @@ const clangComponentId = "Microsoft.VisualStudio.Component.VC.Llvm.Clang";
 // lld-link) build configuration for these binaries. The mitigations that this
 // toolchain CAN satisfy are enabled at the source (build/config/compiler/BUILD.gn
 // + build/toolchain/win/setup_toolchain.py) and are NO LONGER accepted:
+//   BA2004 (hashes)         - CLEARED: C/C++ objects carry SHA-256 checksums
+//                             (/ZH:SHA_256; libc++'s system_header pragma is
+//                             disabled in build/config/c++/BUILD.gn so clang
+//                             keeps the physical file).
 //   BA2024 (Spectre)        - CLEARED: linking the Spectre-mitigated
 //                             MSVC CRT (vcvars -vcvars_spectre_libs=spectre).
-//   BA2004 error (MD5 hash) - CLEARED on compiled objects via /ZH:SHA_256.
 // What remains accepted, with why it is not productizable on this toolchain:
-//   BA2004 (warning) - residual SHA/no-hash finding on objects NOT compiled by
-//                      clang-cl: the NASM/prebuilt asm objects (e.g. boringssl)
-//                      carry no source hash and cannot be given one. The
-//                      error-level MD5 finding is cleared (above).
 //   BA6004 / BA6006  - Link-Time Code Generation (/LTCG). LTCG is MSVC
 //                      link.exe metadata; lld-link does not emit it and clang
 //                      ThinLTO is not recognized by BinSkim's check. Clearing
@@ -96,7 +95,6 @@ const clangComponentId = "Microsoft.VisualStudio.Component.VC.Llvm.Clang";
 //                      lockdown, not CET, is the sandbox's primary defense; x64 is
 //                      unaffected. Revisit if x86 /CETCOMPAT is productized.
 const acceptedSandboxBinSkimRules = new Set([
-  "BA2004",
   "BA2025",
   "BA6004",
   "BA6006",

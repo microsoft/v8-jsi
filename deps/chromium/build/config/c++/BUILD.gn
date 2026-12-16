@@ -2,6 +2,7 @@ import("//build/config/c++/c++.gni")
 import("//build/config/c++/modules.gni")
 import("//build/config/chrome_build.gni")
 import("//build/config/compiler/compiler.gni")
+import("//build/config/compiler/v8jsi_toolchain.gni")
 import("//build/config/dcheck_always_on.gni")
 import("//buildtools/deps_revisions.gni")
 
@@ -55,15 +56,25 @@ config("runtime_library") {
   defines += [ "CR_LIBCXX_REVISION=$libcxx_revision" ]
 
   if (is_win) {
+    if (is_clang && v8jsi_use_stock_llvm) {
+      # libc++ pragmas introduce presumed file names without CodeView checksums
+      # in stock clang. -isystem preserves system-header diagnostics and searches
+      # ahead of MSVC/UCRT -imsvc paths so libc++'s include_next still works.
+      defines += [ "_LIBCPP_HAS_NO_PRAGMA_SYSTEM_HEADER" ]
+      cflags_cc += [
+        "/clang:-isystem" + rebase_path("$libcxx_prefix/include", root_build_dir),
+      ]
+    } else {
+      cflags_cc +=
+          [ "-I" + rebase_path("$libcxx_prefix/include", root_build_dir) ]
+    }
+
     # Intentionally not using libc++abi on Windows because libc++abi only
     # implements the Itanium C++ ABI, and not the Microsoft ABI which we use on
     # Windows (and we need to use in order to interoperate correctly with COM
     # among other things).
     assert(!export_libcxxabi_from_executables,
            "Don't use libcxxabi on Windows.")
-
-    cflags_cc +=
-        [ "-I" + rebase_path("$libcxx_prefix/include", root_build_dir) ]
 
     # Add a debug visualizer for Microsoft's debuggers so that they can display
     # libc++ types well.
