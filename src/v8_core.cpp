@@ -76,14 +76,25 @@ v8::Isolate* createIsolate(const IsolateConfig& config) {
   // Configure heap constraints if specified
   if (config.initial_heap_size > 0 || config.maximum_heap_size > 0) {
     v8::ResourceConstraints constraints;
-    constraints.ConfigureDefaultsFromHeapSize(
-        config.initial_heap_size,
-        config.maximum_heap_size);
+    if (config.maximum_heap_size > 0) {
+      constraints.ConfigureDefaultsFromHeapSize(
+          config.initial_heap_size,
+          config.maximum_heap_size);
 #ifdef V8_EXTERNAL_CODE_SPACE
-    // A pointer-compression group shares one code range, sized by its first isolate.
-    // Leave its size to V8 so jitless isolates consistently use the pointer cage.
-    constraints.set_code_range_size_in_bytes(0);
+      // A pointer-compression group shares one code range, sized by its first isolate.
+      // Leave its size to V8 so jitless isolates consistently use the pointer cage.
+      constraints.set_code_range_size_in_bytes(0);
 #endif
+    } else {
+      // Use V8's generation split without overriding its default maximum.
+      v8::ResourceConstraints initial;
+      initial.ConfigureDefaultsFromHeapSize(
+          config.initial_heap_size, config.initial_heap_size);
+      constraints.set_initial_young_generation_size_in_bytes(
+          initial.initial_young_generation_size_in_bytes());
+      constraints.set_initial_old_generation_size_in_bytes(
+          initial.initial_old_generation_size_in_bytes());
+    }
     create_params.constraints = constraints;
   }
 

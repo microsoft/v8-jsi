@@ -248,6 +248,116 @@ TEST(JsiAbiConfig, RuntimeFromConfigEvaluates) {
   EXPECT_EQ(result.getNumber(), 3.0);
 }
 
+TEST(JsiAbiConfig, InitialHeapWithDefaultMaximumEvaluates) {
+  auto configure = [](void *, jsi_config cfg) -> jsi_status {
+    return v8_jsi_abi_config_set_initial_heap_size(cfg, 32 << 20);
+  };
+  jsi_runtime *raw = nullptr;
+  ASSERT_EQ(v8_jsi_abi_runtime_create(JSI_ABI_VERSION, configure, nullptr, &raw), jsi_status_ok);
+  ASSERT_NE(raw, nullptr);
+  auto runtime = ::jsi::abi::wrapJsiRuntime(raw);
+  raw->api->release(raw);
+  EXPECT_EQ(runtime->evaluateJavaScript(
+      std::make_shared<StringBuffer>("6 * 7"), "").getNumber(), 42);
+  auto getHeapLimit = [](Runtime &runtime, int64_t &heapLimit) {
+    napi_env env{};
+    ASSERT_EQ(v8_attach_node_api(::jsi::abi::getAbiRuntime(runtime), NAPI_VERSION, &env), napi_ok);
+    v8_node_api_env_scope scope{};
+    ASSERT_EQ(v8_node_api_env_scope_open(env, &scope), napi_ok);
+    EXPECT_EQ(v8_node_api_env_get_heap_info(env, false,
+        [](void *data, const char *key, int64_t value) {
+          if (std::strcmp(key, "heapSizeLimit") == 0) *static_cast<int64_t *>(data) = value;
+        }, &heapLimit), napi_ok);
+    EXPECT_EQ(v8_node_api_env_scope_close(scope, env), napi_ok);
+  };
+  int64_t heapLimit = 0;
+  getHeapLimit(*runtime, heapLimit);
+  auto defaultRuntime = ::jsi::abi::makeJsiAbiRuntime(&v8_jsi_abi_runtime_create);
+  int64_t defaultHeapLimit = 0;
+  getHeapLimit(*defaultRuntime, defaultHeapLimit);
+  EXPECT_GT(defaultHeapLimit, 0);
+  EXPECT_EQ(heapLimit, defaultHeapLimit);
+
+  v8runtime::V8RuntimeArgs args;
+  args.initial_heap_size_in_bytes = 32 << 20;
+  runtime = v8runtime::makeV8Runtime(std::move(args));
+  EXPECT_EQ(runtime->evaluateJavaScript(
+      std::make_shared<StringBuffer>("6 * 7"), "").getNumber(), 42);
+}
+
+#if defined(_M_X64) || defined(_M_ARM64)
+TEST(JsiAbiConfig, InitialHeapAboveDefaultMaximumEvaluates) {
+  auto runtime = ::jsi::abi::makeJsiAbiRuntime(&v8_jsi_abi_runtime_create,
+      [](void *, jsi_config cfg) -> jsi_status {
+        return v8_jsi_abi_config_set_initial_heap_size(cfg, UINT64_C(8) << 30);
+      });
+  EXPECT_EQ(runtime->evaluateJavaScript(
+      std::make_shared<StringBuffer>("6 * 7"), "").getNumber(), 42);
+}
+#endif
+
+TEST(JsiAbiConfig, InitialHeapAboveMaximumFailsCreation) {
+  // Both setter orders must validate the completed config, not an intermediate pair.
+  for (bool initialFirst : {false, true}) {
+    SCOPED_TRACE(initialFirst);
+    auto configure = [](void *data, jsi_config cfg) -> jsi_status {
+      if (*static_cast<bool *>(data)) {
+        EXPECT_EQ(v8_jsi_abi_config_set_initial_heap_size(cfg, 64 << 20), jsi_status_ok);
+        EXPECT_EQ(v8_jsi_abi_config_set_maximum_heap_size(cfg, 32 << 20), jsi_status_ok);
+      } else {
+        EXPECT_EQ(v8_jsi_abi_config_set_maximum_heap_size(cfg, 32 << 20), jsi_status_ok);
+        EXPECT_EQ(v8_jsi_abi_config_set_initial_heap_size(cfg, 64 << 20), jsi_status_ok);
+      }
+      return jsi_status_ok;
+    };
+    jsi_runtime *raw = reinterpret_cast<jsi_runtime *>(1);
+    EXPECT_EQ(v8_jsi_abi_runtime_create(JSI_ABI_VERSION, configure, &initialFirst, &raw),
+              jsi_status_invalid_arg);
+    EXPECT_EQ(raw, nullptr);
+    EXPECT_THROW(
+        ::jsi::abi::makeJsiAbiRuntime(&v8_jsi_abi_runtime_create, configure, &initialFirst),
+        JSINativeException);
+  }
+  v8runtime::V8RuntimeArgs args;
+  args.initial_heap_size_in_bytes = 64 << 20;
+  args.maximum_heap_size_in_bytes = 32 << 20;
+  EXPECT_THROW(v8runtime::makeV8Runtime(std::move(args)), JSINativeException);
+}
+
+TEST(JsiAbiConfig, HeapValidationFailureReleasesConfigData) {
+  int deletes = 0;
+  auto configure = [](void *data, jsi_config cfg) -> jsi_status {
+    static const uint8_t blob[] = {0};
+    EXPECT_EQ(v8_jsi_abi_config_set_startup_snapshot(cfg, blob, sizeof(blob),
+        [](void *data, void *) { ++*static_cast<int *>(data); }, data), jsi_status_ok);
+    EXPECT_EQ(v8_jsi_abi_config_set_initial_heap_size(cfg, 64 << 20), jsi_status_ok);
+    return v8_jsi_abi_config_set_maximum_heap_size(cfg, 32 << 20);
+  };
+  jsi_runtime *raw = nullptr;
+  EXPECT_EQ(v8_jsi_abi_runtime_create(JSI_ABI_VERSION, configure, &deletes, &raw),
+            jsi_status_invalid_arg);
+  EXPECT_EQ(raw, nullptr);
+  EXPECT_EQ(deletes, 1);
+}
+
+TEST(JsiAbiHeapDeathTest, InitialHeapEqualToMaximumEvaluates) {
+  // V8's code-range selection is process-global.
+  EXPECT_EXIT(
+      {
+        {
+          auto runtime = ::jsi::abi::makeJsiAbiRuntime(&v8_jsi_abi_runtime_create,
+              [](void *, jsi_config cfg) -> jsi_status {
+                EXPECT_EQ(v8_jsi_abi_config_set_initial_heap_size(cfg, 64 << 20), jsi_status_ok);
+                return v8_jsi_abi_config_set_maximum_heap_size(cfg, 64 << 20);
+              });
+          EXPECT_EQ(runtime->evaluateJavaScript(
+              std::make_shared<StringBuffer>("6 * 7"), "").getNumber(), 42);
+        }
+        std::_Exit(::testing::Test::HasFailure() ? 1 : 0);
+      },
+      ::testing::ExitedWithCode(0), "");
+}
+
 #if (defined(_M_X64) || defined(_M_ARM64)) && !defined(V8_ENABLE_SANDBOX)
 TEST(JsiAbiConfig, HeapLimitIsClampedToCageWhenCompressed) {
   auto runtime = ::jsi::abi::makeJsiAbiRuntime(&v8_jsi_abi_runtime_create,
