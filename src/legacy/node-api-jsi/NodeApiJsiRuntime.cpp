@@ -60,7 +60,8 @@ using namespace std::string_view_literals;
 #include <intrin.h>
 #define CRASH_NOW() __fastfail(/*FAST_FAIL_FATAL_APP_EXIT*/ 7)
 #else
-#define CRASH_NOW() *((volatile int *)0) = 1
+#include <cstdlib>
+#define CRASH_NOW() std::abort()
 #endif
 
 // Check condition and crash process if it fails.
