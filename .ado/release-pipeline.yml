@@ -127,6 +127,7 @@ extends:
         - template: .ado/templates/validate-packages.yml@self
           parameters:
             phase: signed
+            scriptSigner: CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US
             toolsPath: $(Pipeline.Workspace)\validation-tools
             packagesPath: $(Pipeline.Workspace)\published-packages-new
             expectedVersion: $(V8JsiPackageVersion)

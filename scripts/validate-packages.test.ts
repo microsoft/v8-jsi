@@ -97,6 +97,8 @@ const rows: Row[] = [
   ["missing package", f => { f.runtimeName = ""; }, 1, /Expected exactly one Runtime.*found 0/],
   ["duplicate package", f => { f.duplicate = true; }, 1, /Expected exactly one Runtime.*found 2/],
   ["wrong package filename version", f => { f.runtimeName = "Runtime.1.2.4.nupkg"; }, 1, /wrong version.*Runtime.1.2.4/],
+  ["package filename must match exactly", f => { f.runtimeName = `Runtime\u200d.${version}.nupkg`; }, 1,
+    /Undeclared package.*Runtime\u200d[\s\S]*Expected exactly one Runtime.*found 0/],
   ["wrong nuspec id", metaChange("<id>Meta</id>", "<id>Other</id>"), 1, /Nuspec id mismatch/],
   ...metadata.map(([key, value, attrs]): Row => [`wrong nuspec ${key}`,
     metaChange(`<${key}${attrs ?? ""}>${value}`, `<${key}${attrs ?? ""}>other`), 1, new RegExp(`Nuspec ${key} mismatch`)]),
@@ -105,12 +107,15 @@ const rows: Row[] = [
   ["wrong repository commit", metaChange(commit, "b".repeat(40)), 1, /Nuspec repository@commit mismatch/],
   ["missing root file", f => { f.rootName = ""; }, 1, /nonempty root file named LICENSE/],
   ["wrong root file case", f => { f.rootName = "license"; }, 1, /LICENSE \(exact case\)/],
+  ["root filename with a soft hyphen does not match", f => { f.rootName = "LICENSE\u00ad"; }, 1, /nonempty root file named LICENSE/],
   ...["LICENSE", "license"].map((name): Row =>
     [`duplicate root ZIP entry ${name}`, f => { f.extraEntry = name; }, 1, new RegExp(`Duplicate ZIP entry: ${name}`)]),
   ["duplicate non-root ZIP entry", f => { f.extraEntry = "bin/text.dll"; }, 1, /Duplicate ZIP entry: bin\/text\.dll/],
-  ["canonically equivalent root name passes", f => { f.policy.rootFiles = [composed]; f.rootName = decomposed; }, 0, /PASS/],
-  ["canonically equivalent root names collide", f => { f.policy.rootFiles = [composed]; f.rootName = composed; f.extraEntry = decomposed; },
+  ["decomposed root filename does not match the composed name", f => { f.policy.rootFiles = [composed]; f.rootName = decomposed; },
     1, /Expected one nonempty root file named CAFÉ\.txt/],
+  ["composed root filename passes alongside a decomposed name", f => {
+    f.policy.rootFiles = [composed]; f.rootName = composed; f.extraEntry = decomposed;
+  }, 0, /PASS/],
   ["empty root file", f => { f.rootBytes = ""; }, 1, /nonempty root file named LICENSE/],
   ["wrong dependency group", metaChange("native0.0", "Other"), 1, /Expected one dependency group native0.0/],
   ["extra dependency group", metaChange("</dependencies>", '<group targetFramework="Other"/></dependencies>'), 1,
@@ -130,10 +135,12 @@ const rows: Row[] = [
   ["wrong dependency version", metaChange(`[${version}]`, "[1.2.4]"), 1, /Dependency version mismatch/],
   ["bare dependency version passes", metaChange(`[${version}]`, version), 0, /PASS/],
   ["unexpected PE payload", f => { f.entries["bin/extra.dat"] = peBytes; }, 1, /Unexpected PE: bin\/extra.dat/],
-  ["canonically equivalent PE names pass when the exact name is present", f => {
+  ["extra PE with a soft hyphen is unexpected", f => { f.entries["bin/payload\u00ad.dat"] = peBytes; }, 1,
+    /Unexpected PE: bin\/payload\u00ad\.dat/],
+  ["decomposed PE filename is unexpected even when the composed name is present", f => {
     f.policy.packages[1].binaries.push(`bin/${composed}`);
     f.entries[`bin/${composed}`] = f.entries[`bin/${decomposed}`] = peBytes;
-  }, 0, /4 PEs/],
+  }, 1, /Unexpected PE: bin\/CAFE\u0301\.txt/],
   ["wrong PE path case", f => { delete f.entries["bin/payload.dat"]; f.entries["bin/Payload.dat"] = peBytes; }, 1,
     /Unexpected PE: bin\/Payload.dat[\s\S]*Missing PE: bin\/payload.dat/],
   ["recognizes a PE signature inside the DOS header", f => {

@@ -15,17 +15,19 @@ parameters:
   type: string
 - name: expectedCommit
   type: string
+- name: scriptSigner
+  type: string
 
 steps:
 - pwsh: |
     $scriptPath = Join-Path $env:VALIDATION_TOOLS 'validate-packages.ps1'
-    if ($env:VALIDATION_PHASE -eq 'signed' -and (Get-AuthenticodeSignature -LiteralPath $scriptPath).Status -ne 'Valid') {
-      throw 'Package validation script must have a valid Authenticode signature.'
+    if ($env:VALIDATION_PHASE -eq 'signed') {
+      $signature = Get-AuthenticodeSignature -LiteralPath $scriptPath
+      if ($signature.Status -ne 'Valid' -or [string]::IsNullOrWhiteSpace($env:SCRIPT_SIGNER) -or
+          -not [StringComparer]::Ordinal.Equals($signature.SignerCertificate.Subject, $env:SCRIPT_SIGNER)) { throw 'Package validation script must have a valid Authenticode signature from the expected signer.' }
     }
-    & $scriptPath `
-      -Inventory (Join-Path $env:VALIDATION_TOOLS 'package-inventory.json') `
-      -PackagesPath $env:PACKAGES_PATH -Phase $env:VALIDATION_PHASE `
-      -ExpectedVersion $env:EXPECTED_VERSION -ExpectedCommit $env:EXPECTED_COMMIT
+    & $scriptPath -Inventory (Join-Path $env:VALIDATION_TOOLS 'package-inventory.json') `
+      -PackagesPath $env:PACKAGES_PATH -Phase $env:VALIDATION_PHASE -ExpectedVersion $env:EXPECTED_VERSION -ExpectedCommit $env:EXPECTED_COMMIT
     exit $LASTEXITCODE
   displayName: Validate packages (${{ parameters.phase }})
   env:
@@ -34,3 +36,4 @@ steps:
     VALIDATION_PHASE: ${{ parameters.phase }}
     EXPECTED_VERSION: ${{ parameters.expectedVersion }}
     EXPECTED_COMMIT: ${{ parameters.expectedCommit }}
+    SCRIPT_SIGNER: ${{ parameters.scriptSigner }}

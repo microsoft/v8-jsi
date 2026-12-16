@@ -957,6 +957,7 @@ extends:
               phase: signed
             ${{ else }}:
               phase: unsigned
+            scriptSigner: CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US
             toolsPath: $(Build.StagingDirectory)\validation-tools
             packagesPath: $(Build.StagingDirectory)\out\pkg
             expectedVersion: $(V8JsiPackageVersion)

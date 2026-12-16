@@ -48,12 +48,11 @@ function Find-Dotnet {
 
 function Assert-Keys($Object, [string] $Context, [string[]] $Required) {
     if ($Object -isnot [Collections.IDictionary]) { throw "Inventory $Context must be an object" }
+    $remaining = [Collections.Generic.HashSet[string]]::new($Required, [StringComparer]::Ordinal)
     foreach ($key in $Object.Keys) {
-        if ($key -cnotin $Required) { throw "Unknown inventory key ${Context}.$key" }
+        if (-not $remaining.Remove($key)) { throw "Unknown inventory key ${Context}.$key" }
     }
-    foreach ($key in $Required) {
-        if ($key -cnotin $Object.Keys) { throw "Missing inventory key ${Context}.$key" }
-    }
+    foreach ($key in $remaining) { throw "Missing inventory key ${Context}.$key" }
 }
 
 function Assert-StringList($Value, [string] $Context, [switch] $AllowEmpty) {
@@ -104,7 +103,7 @@ function Read-Inventory([string] $Path, $Fields) {
     }
     foreach ($package in $data.packages) {
         foreach ($id in $package.dependencies) {
-            if ($id -ieq $package.id) { throw "Inventory package $($package.id) depends on itself" }
+            if ([StringComparer]::OrdinalIgnoreCase.Equals($id, $package.id)) { throw "Inventory package $($package.id) depends on itself" }
             if (-not $ids.Contains($id)) { throw "Undeclared inventory dependency: $id" }
         }
     }
@@ -146,7 +145,7 @@ function Test-Nuspec($Entry, $Package, $Expected, $Fields, $Failures) {
     } finally { $reader.Dispose(); $stream.Dispose() }
     $ns = $document.Root.Name.Namespace
     $metadata = @($document.Root.Elements($ns + 'metadata'))
-    if ($document.Root.Name.LocalName -cne 'package' -or $metadata.Count -ne 1) {
+    if (-not [StringComparer]::Ordinal.Equals($document.Root.Name.LocalName, 'package') -or $metadata.Count -ne 1) {
         $Failures.Add('Expected one nuspec package metadata element')
         return
     }
@@ -157,7 +156,7 @@ function Test-Nuspec($Entry, $Package, $Expected, $Fields, $Failures) {
             if ($attribute) { $nodes[0].Attribute($attribute).Value } else { $nodes[0].Value }
         }
         if ($key -eq 'commit' -and $actual) { $actual = $actual.ToLowerInvariant() }
-        if ($actual -cne $Expected[$key]) { $Failures.Add("Nuspec $($Fields[$key] ?? $key) mismatch") }
+        if (-not [StringComparer]::Ordinal.Equals($actual, $Expected[$key])) { $Failures.Add("Nuspec $($Fields[$key] ?? $key) mismatch") }
     }
     $containers = @($metadata[0].Elements($ns + 'dependencies'))
     if ($containers.Count -gt 1 -or ($Package.dependencyGroups.Count -and -not $containers.Count)) {
@@ -167,15 +166,21 @@ function Test-Nuspec($Entry, $Package, $Expected, $Fields, $Failures) {
     $groups = @(if ($containers.Count) { $containers[0].Elements() })
     if ($groups.Count -ne $Package.dependencyGroups.Count) { $Failures.Add('Unexpected nuspec dependency group count') }
     foreach ($framework in $Package.dependencyGroups) {
-        $group = @($groups | Where-Object { $_.Name -eq ($ns + 'group') -and $_.Attribute('targetFramework').Value -ceq $framework })
+        $group = @($groups | Where-Object {
+            $_.Name.Equals($ns + 'group') -and [StringComparer]::Ordinal.Equals($_.Attribute('targetFramework').Value, $framework)
+        })
         if ($group.Count -ne 1) { $Failures.Add("Expected one dependency group $framework"); continue }
         $dependencies = @($group[0].Elements())
         if ($dependencies.Count -ne $Package.dependencies.Count) { $Failures.Add("Unexpected dependency count in $framework") }
         foreach ($id in $Package.dependencies) {
-            $match = @($dependencies | Where-Object { $_.Name -eq ($ns + 'dependency') -and $_.Attribute('id').Value -ceq $id })
+            $match = @($dependencies | Where-Object {
+                $_.Name.Equals($ns + 'dependency') -and [StringComparer]::Ordinal.Equals($_.Attribute('id').Value, $id)
+            })
             if ($match.Count -ne 1) { $Failures.Add("Expected dependency id $id in $framework"); continue }
             $version = $Expected.version
-            if ($match[0].Attribute('version').Value -cnotin $version, "[$version]") {
+            $actualVersion = $match[0].Attribute('version').Value
+            if (-not [StringComparer]::Ordinal.Equals($actualVersion, $version) -and
+                -not [StringComparer]::Ordinal.Equals($actualVersion, "[$version]")) {
                 $Failures.Add("Dependency version mismatch for $id in $framework")
             }
         }
@@ -207,7 +212,7 @@ function Test-NugetSignature($Zip, $File, $Dotnet, $Config, $Subject, $Failures,
         $stream.CopyTo($bytes)
         $cms = [Security.Cryptography.Pkcs.SignedCms]::new()
         $cms.Decode($bytes.ToArray())
-        if ($cms.SignerInfos.Count -ne 1 -or $cms.SignerInfos[0].Certificate.Subject -cne $Subject) {
+        if ($cms.SignerInfos.Count -ne 1 -or -not [StringComparer]::Ordinal.Equals($cms.SignerInfos[0].Certificate.Subject, $Subject)) {
             $Failures.Add('NuGet signer mismatch')
         }
     } catch [Security.Cryptography.CryptographicException] {
@@ -232,7 +237,9 @@ function Invoke-PackageValidation([string] $Inventory, [string] $PackagesPath, [
             throw 'ExpectedVersion must be a SemVer version'
         }
         if ($ExpectedCommit -notmatch '\A[0-9a-f]{40}\z') { throw 'ExpectedCommit must be a 40-hex commit' }
-        if ($Phase -cnotin 'signed', 'unsigned') { throw 'Phase must be signed or unsigned' }
+        if (-not [StringComparer]::Ordinal.Equals($Phase, 'signed') -and -not [StringComparer]::Ordinal.Equals($Phase, 'unsigned')) {
+            throw 'Phase must be signed or unsigned'
+        }
         if (-not $PackagesPath -or -not (Test-Path -LiteralPath $PackagesPath -PathType Container)) {
             throw 'PackagesPath must be an existing directory'
         }
@@ -256,14 +263,15 @@ function Invoke-PackageValidation([string] $Inventory, [string] $PackagesPath, [
         if ($Phase -eq 'signed') {
             [IO.File]::WriteAllText($config, '<configuration><packageSources><clear /></packageSources></configuration>')
         }
-        $expectedNames = @($policy.packages | ForEach-Object { "$($_.id).$ExpectedVersion.nupkg" })
+        $expectedNames = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
+        foreach ($package in $policy.packages) { [void]$expectedNames.Add("$($package.id).$ExpectedVersion.nupkg") }
         $files = @(Get-ChildItem -LiteralPath $PackagesPath -Recurse -Force -File -Filter '*.nupkg')
         foreach ($file in $files) {
-            if ($file.Name -cnotin $expectedNames) { $failures.Add("Undeclared package or wrong version: $($file.Name)") }
+            if (-not $expectedNames.Contains($file.Name)) { $failures.Add("Undeclared package or wrong version: $($file.Name)") }
         }
         foreach ($package in $policy.packages) {
             $name = "$($package.id).$ExpectedVersion.nupkg"
-            $selected = @($files | Where-Object Name -CEQ $name)
+            $selected = @($files | Where-Object { [StringComparer]::Ordinal.Equals($_.Name, $name) })
             if ($selected.Count -ne 1) { $failures.Add("Expected exactly one $name; found $($selected.Count)"); continue }
             $packages++
             $issues = [Collections.Generic.List[string]]::new()
@@ -280,8 +288,8 @@ function Invoke-PackageValidation([string] $Inventory, [string] $PackagesPath, [
                         catch [Xml.XmlException] { $issues.Add('Invalid nuspec XML') }
                     } else { $issues.Add('Expected one root nuspec') }
                     foreach ($file in $policy.rootFiles) {
-                        $entries = @($zip.Entries | Where-Object FullName -EQ $file)
-                        if ($entries.Count -ne 1 -or $entries[0].FullName -cne $file -or -not $entries[0].Length) {
+                        $entries = @($zip.Entries | Where-Object { [StringComparer]::OrdinalIgnoreCase.Equals($_.FullName, $file) })
+                        if ($entries.Count -ne 1 -or -not [StringComparer]::Ordinal.Equals($entries[0].FullName, $file) -or -not $entries[0].Length) {
                             $issues.Add("Expected one nonempty root file named $file (exact case)")
                         }
                     }
@@ -293,7 +301,7 @@ function Invoke-PackageValidation([string] $Inventory, [string] $PackagesPath, [
                         if (-not $seen.Add($path.Replace('\', '/'))) { $issues.Add("Duplicate ZIP entry: $path"); continue }
                         if (-not (Test-Pe $entry)) { continue }
                         $pes++
-                        if (-not $remaining.Remove($path) -and $path -cnotin $package.binaries) { $issues.Add("Unexpected PE: $path") }
+                        if (-not $remaining.Remove($path)) { $issues.Add("Unexpected PE: $path") }
                         # Use a generated name so ZIP paths are never used as filesystem paths.
                         $binary = Join-Path $temp.FullName "$pes.dll"
                         [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $binary)
@@ -305,7 +313,8 @@ function Invoke-PackageValidation([string] $Inventory, [string] $PackagesPath, [
                         }
                         if ($Phase -eq 'signed') {
                             $signature = Get-AuthenticodeSignature -LiteralPath $binary
-                            if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -cne $policy.signers.authenticode) {
+                            if ($signature.Status -ne 'Valid' -or
+                                -not [StringComparer]::Ordinal.Equals($signature.SignerCertificate.Subject, $policy.signers.authenticode)) {
                                 $issues.Add("$path`: Authenticode status $($signature.Status) or signer mismatch")
                             }
                         }
@@ -347,12 +356,13 @@ function Invoke-PackageValidation([string] $Inventory, [string] $PackagesPath, [
 
 if ($MyInvocation.InvocationName -ne '.') {
     # Handle usage errors here so PowerShell's parameter binder does not set the exit code.
-    $required = @('Inventory', 'PackagesPath', 'Phase', 'ExpectedVersion', 'ExpectedCommit')
+    $required = [Collections.Generic.HashSet[string]]::new(
+        [string[]]@('Inventory', 'PackagesPath', 'Phase', 'ExpectedVersion', 'ExpectedCommit'), [StringComparer]::OrdinalIgnoreCase)
     $options = @{}
     for ($i = 0; $i -lt $args.Count; $i += 2) {
         $argument = [string]$args[$i]
         $key = $argument -replace '\A-([A-Za-z]+):?\z', '$1'
-        if (-not $argument.StartsWith('-') -or $key -notin $required -or
+        if (-not $argument.StartsWith('-') -or -not $required.Contains($key) -or
             $options.ContainsKey($key) -or $i + 1 -ge $args.Count) {
             Write-ValidationIssue error "Invalid or incomplete argument: $argument"
             exit 2
