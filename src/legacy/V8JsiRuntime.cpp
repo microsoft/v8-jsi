@@ -1403,6 +1403,9 @@ void V8Runtime::setValueAtIndexImpl(JSI_CONST_10 jsi::Array &arr, size_t i, cons
           v8::Local<v8::Value> propertyValue;
           if (!v8::String::NewFromUtf8(GetIsolate(), property).ToLocal(&key) ||
               !exception.As<v8::Object>()->Get(GetContextLocal(), key).ToLocal(&propertyValue)) {
+            if (diagnostic_catch.HasTerminated()) {
+              throw jsi::JSError(jsi::Value::undefined(), "JavaScript execution was terminated", "no stack");
+            }
             return std::string(fallback);
           }
           if (!propertyValue->IsUndefined()) {
@@ -1411,6 +1414,9 @@ void V8Runtime::setValueAtIndexImpl(JSI_CONST_10 jsi::Array &arr, size_t i, cons
         }
         v8::Local<v8::String> text;
         if (diagnostic->IsUndefined() || !diagnostic->ToString(GetContextLocal()).ToLocal(&text)) {
+          if (diagnostic_catch.HasTerminated()) {
+            throw jsi::JSError(jsi::Value::undefined(), "JavaScript execution was terminated", "no stack");
+          }
           return std::string(fallback);
         }
         return JSStringToSTLString(GetIsolate(), text);
