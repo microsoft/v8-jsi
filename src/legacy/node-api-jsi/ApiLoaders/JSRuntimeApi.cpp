@@ -61,10 +61,7 @@ void loadPreparedScriptFuncs() {
       reinterpret_cast<decltype(::func) *>(current->getFuncPtr(JSRuntimeApiNames::func)); \
   useDefault = useDefault || loaded_##func == nullptr;
 #include "JSRuntimeApi.inc"
-#define JSR_PREPARED_SCRIPT(func)                                                             \
-  size_t offset_##func = offsetof(JSRuntimeApi, func);                                        \
-  *reinterpret_cast<decltype(::func) **>(reinterpret_cast<char *>(current) + offset_##func) = \
-      useDefault ? &default_##func : loaded_##func;
+#define JSR_PREPARED_SCRIPT(func) current->func = useDefault ? &default_##func : loaded_##func;
 #include "JSRuntimeApi.inc"
 }
 
@@ -74,18 +71,14 @@ thread_local JSRuntimeApi *JSRuntimeApi::current_{};
 
 JSRuntimeApi::JSRuntimeApi(IFuncResolver *funcResolver)
     : NodeApi(funcResolver)
-#define JSR_FUNC(func)                                                                                                 \
-  ,                                                                                                                    \
-      func(&ApiFuncResolver<JSRuntimeApi, decltype(::func) *, JSRuntimeApiNames::func, offsetof(JSRuntimeApi, func)>:: \
-               stub)
-#define JSR_JSI_FUNC(func)                                                                                             \
-  ,                                                                                                                    \
-      func(&ApiFuncResolver<JSRuntimeApi, decltype(::func) *, JSRuntimeApiNames::func, offsetof(JSRuntimeApi, func)>:: \
-               optionalStub<&default_##func>)
-#define JSR_PREPARED_SCRIPT(func)                                                                                      \
-  ,                                                                                                                    \
-      func(&ApiFuncResolver<JSRuntimeApi, decltype(::func) *, JSRuntimeApiNames::func, offsetof(JSRuntimeApi, func)>:: \
-               preloadStub<&loadPreparedScriptFuncs>)
+#define JSR_FUNC(func) \
+  , func(&ApiFuncResolver<JSRuntimeApi, decltype(::func) *, JSRuntimeApiNames::func, &JSRuntimeApi::func>::stub)
+#define JSR_JSI_FUNC(func)                                                                                 \
+  , func(&ApiFuncResolver<JSRuntimeApi, decltype(::func) *, JSRuntimeApiNames::func, &JSRuntimeApi::func>:: \
+             optionalStub<&default_##func>)
+#define JSR_PREPARED_SCRIPT(func)                                                                          \
+  , func(&ApiFuncResolver<JSRuntimeApi, decltype(::func) *, JSRuntimeApiNames::func, &JSRuntimeApi::func>:: \
+             preloadStub<&loadPreparedScriptFuncs>)
 #include "JSRuntimeApi.inc"
 {
 }

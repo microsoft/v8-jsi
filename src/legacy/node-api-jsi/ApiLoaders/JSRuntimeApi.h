@@ -37,7 +37,7 @@ class JSRuntimeApi : public NodeApi {
   };
 
  public:
-#define JSR_FUNC(func) decltype(::func) *const func;
+#define JSR_FUNC(func) decltype(::func) *func;
 #define JSR_JSI_FUNC JSR_FUNC
 #define JSR_PREPARED_SCRIPT JSR_FUNC
 #include "JSRuntimeApi.inc"

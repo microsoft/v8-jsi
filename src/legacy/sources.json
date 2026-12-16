@@ -133,16 +133,20 @@
       "path": "src/legacy/node-api-jsi/ApiLoaders/JSRuntimeApi.cpp",
       "origin": "src/node-api-jsi/ApiLoaders/JSRuntimeApi.cpp",
       "revision": "5424838ddaf",
-      "kind": "frozen",
+      "kind": "ported",
       "sha256": "0243d0f3413b96521f237de82ed32ebafdc373baef90385662c2287aac8057f1",
+      "outputSha256": "0ea66553153e1f04482b1b4038e15feacf0bc0c3d91e09c17106ff8e482e0ea8",
+      "adaptations": "Use typed member pointers to update lazy function caches.",
       "packagePath": "build/native/include/node-api-jsi/ApiLoaders/JSRuntimeApi.cpp"
     },
     {
       "path": "src/legacy/node-api-jsi/ApiLoaders/JSRuntimeApi.h",
       "origin": "src/node-api-jsi/ApiLoaders/JSRuntimeApi.h",
       "revision": "5424838ddaf",
-      "kind": "frozen",
+      "kind": "ported",
       "sha256": "d622dedbcd3130ed1081ac9ec860376112c34874b9cd144e2ef493df8921f4f8",
+      "outputSha256": "6c3530c3b1359ced7ae439bcafb433527f2259819af3b1b1fc38f470732ae16a",
+      "adaptations": "Keep lazily resolved function pointers writable.",
       "packagePath": "build/native/include/node-api-jsi/ApiLoaders/JSRuntimeApi.h"
     },
     {
@@ -157,16 +161,20 @@
       "path": "src/legacy/node-api-jsi/ApiLoaders/NodeApi.cpp",
       "origin": "src/node-api-jsi/ApiLoaders/NodeApi.cpp",
       "revision": "5424838ddaf",
-      "kind": "frozen",
+      "kind": "ported",
       "sha256": "f42dbbfeccf81c93d7615af85cb425ae204d8e41339dd32519d4bbdc76636049",
+      "outputSha256": "2f0d8924594ba10d5cbeb635c0e016065891e681a9481cfd607eff36c2dc773b",
+      "adaptations": "Initialize lazy function caches with typed member pointers.",
       "packagePath": "build/native/include/node-api-jsi/ApiLoaders/NodeApi.cpp"
     },
     {
       "path": "src/legacy/node-api-jsi/ApiLoaders/NodeApi.h",
       "origin": "src/node-api-jsi/ApiLoaders/NodeApi.h",
       "revision": "5424838ddaf",
-      "kind": "frozen",
+      "kind": "ported",
       "sha256": "97ca3213e38f623264774b650355316f96a09effc2fbd0d9ad8eaf507cb48c37",
+      "outputSha256": "ab4443d8053d742dfb3b7dbbeda674f23d9f29aaa38e7d9b349550ccf3656492",
+      "adaptations": "Use typed member access and writable lazy function caches.",
       "packagePath": "build/native/include/node-api-jsi/ApiLoaders/NodeApi.h"
     },
     {
@@ -196,16 +204,20 @@
       "path": "src/legacy/node-api-jsi/ApiLoaders/V8Api.cpp",
       "origin": "src/node-api-jsi/ApiLoaders/V8Api.cpp",
       "revision": "5424838ddaf",
-      "kind": "frozen",
+      "kind": "ported",
       "sha256": "4a7bf2d846e4c8cba9bc6b996beb469289202b241c0600a5eb89b52330f96eae",
+      "outputSha256": "3f8711ed20b8ec99fdad0c1fa25bdf418d1c44f2e5cdaf3166ecc1000fbb6f48",
+      "adaptations": "Initialize lazy function caches with typed member pointers.",
       "packagePath": "build/native/include/node-api-jsi/ApiLoaders/V8Api.cpp"
     },
     {
       "path": "src/legacy/node-api-jsi/ApiLoaders/V8Api.h",
       "origin": "src/node-api-jsi/ApiLoaders/V8Api.h",
       "revision": "5424838ddaf",
-      "kind": "frozen",
+      "kind": "ported",
       "sha256": "eba16067754c92872b044c1abca2ab7a3c04383557a33c130c8f9d3dae018f1a",
+      "outputSha256": "dea17d6bcb5be56c66954952719d2fb988802a3adfda459ca84b3f1ebc0754f8",
+      "adaptations": "Keep lazily resolved function pointers writable.",
       "packagePath": "build/native/include/node-api-jsi/ApiLoaders/V8Api.h"
     },
     {
