@@ -234,7 +234,7 @@
       "revision": "5424838ddaf",
       "kind": "ported",
       "sha256": "181040d35891ca1ed668edb653f926457a96240a9096b89d2f2c0f758dd8d939",
-      "outputSha256": "3e34b0672423c1abb96cfeebd98a2aeec835d6a61e36f096a8c02f7fda1f7ccf",
+      "outputSha256": "bc96be5776fef82dc2a647982b7859510d7e4d36348dbe8a155f969e5a2f5bd5",
       "adaptations": "Adopt node-api-jsi's CRASH_NOW fatal check; match virtual declarations and Boolean initialization; remove unused declarations, captures, and commented-out code while retaining evaluated calls.",
       "packagePath": "build/native/include/node-api-jsi/NodeApiJsiRuntime.cpp"
     },
