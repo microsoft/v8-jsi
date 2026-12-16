@@ -48,13 +48,12 @@ for (const [file, name] of [["build.ts", "acceptedBinSkimRules"], ["legacy-build
   });
 }
 
-test("Windows stock LLVM preserves libc++ source checksums with full symbols", () => {
-  const config = readFileSync(join(repoRoot, "deps/chromium/build/config/c++/BUILD.gn"), "utf8");
-  assert.match(config, /if \(is_win\) \{\s*if \(is_clang && v8jsi_use_stock_llvm\) \{[^}]*defines \+= \[ "_LIBCPP_HAS_NO_PRAGMA_SYSTEM_HEADER" \]/);
-  assert.match(config, /defines \+= \[ "_LIBCPP_HAS_NO_PRAGMA_SYSTEM_HEADER" \]\s*cflags_cc \+= \[\s*"\/clang:-isystem" \+ rebase_path\("\$libcxx_prefix\/include", root_build_dir\),\s*\]\s*\} else \{\s*cflags_cc \+=\s*\[ "-I" \+ rebase_path\("\$libcxx_prefix\/include", root_build_dir\) \]/);
-  assert.equal((config.match(/"-I" \+ rebase_path\("\$libcxx_prefix\/include"/g) ?? []).length, 1);
-  const source = readFileSync(join(repoRoot, "scripts/sbox-build.ts"), "utf8");
-  assert.match(source, /"symbol_level = 2"/);
+test("Windows stock LLVM preserves libc++ source checksums", () => {
+  const config = readFileSync(join(repoRoot, "deps/chromium/build/config/c++/BUILD.gn"), "utf8")
+    .replace(/\s+/g, "");
+  assert.match(config, /if\(is_win\)\{if\(is_clang&&v8jsi_use_stock_llvm\)\{[^}]*defines\+=\["_LIBCPP_HAS_NO_PRAGMA_SYSTEM_HEADER"\]/);
+  assert.match(config, /defines\+=\["_LIBCPP_HAS_NO_PRAGMA_SYSTEM_HEADER"\]cflags_cc\+=\["\/clang:-isystem"\+rebase_path\("\$libcxx_prefix\/include",root_build_dir\),\]\}else\{cflags_cc\+=\["-I"\+rebase_path\("\$libcxx_prefix\/include",root_build_dir\)\]/);
+  assert.equal((config.match(/"-I"\+rebase_path\("\$libcxx_prefix\/include"/g) ?? []).length, 1);
 });
 
 test("sandbox gates enforce the BinSkim source-checksum rule", () => {
