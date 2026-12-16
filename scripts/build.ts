@@ -56,14 +56,13 @@ function runStela(stelaArgs: string[]): void {
 // rules is in .ado/guardian/sdl/.gdnsuppress's per-RID suppressions). The
 // --binskim gate fails on any finding whose rule is NOT listed, so a real
 // regression (CFG/ASLR/Spectre dropping off) still breaks the build.
-//   BA2004 - MD5 source hashing in vendored V8 libs (our objs are SHA-256).
 //   BA2014 - false-positive stack-protector flag on buffer-less V8 thunks.
 //   BA2018 - x86 SafeSEH unsupported by clang-cl.
 // The x64 engine needs V8's CET switch for deopt/unwind shadow-stack adjustments;
 // BA2025 acceptance for non-x64 engines is per call below, not in Guardian.
 // The x64 snapshot-tool BA2025 suppression used by CI is in
 // .ado/guardian/sdl/.gdnsuppress; the x64 engine is not suppressed.
-const acceptedBinSkimRules = new Set(["BA2004", "BA2014", "BA2018"]);
+const acceptedBinSkimRules = new Set(["BA2014", "BA2018"]);
 
 // =============================================================================
 // CLI Parsing
