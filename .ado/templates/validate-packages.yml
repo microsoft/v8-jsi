@@ -1,0 +1,36 @@
+# Validate packages in the caller's packagesPath for the expected version and commit.
+# The caller stages validate-packages.ps1 and package-inventory.json in toolsPath.
+# Use signed for signed tools and packages or unsigned before signing. No source checkout is needed.
+parameters:
+- name: phase
+  type: string
+  values:
+  - unsigned
+  - signed
+- name: toolsPath
+  type: string
+- name: packagesPath
+  type: string
+- name: expectedVersion
+  type: string
+- name: expectedCommit
+  type: string
+
+steps:
+- pwsh: |
+    $scriptPath = Join-Path $env:VALIDATION_TOOLS 'validate-packages.ps1'
+    if ($env:VALIDATION_PHASE -eq 'signed' -and (Get-AuthenticodeSignature -LiteralPath $scriptPath).Status -ne 'Valid') {
+      throw 'Package validation script must have a valid Authenticode signature.'
+    }
+    & $scriptPath `
+      -Inventory (Join-Path $env:VALIDATION_TOOLS 'package-inventory.json') `
+      -PackagesPath $env:PACKAGES_PATH -Phase $env:VALIDATION_PHASE `
+      -ExpectedVersion $env:EXPECTED_VERSION -ExpectedCommit $env:EXPECTED_COMMIT
+    exit $LASTEXITCODE
+  displayName: Validate packages (${{ parameters.phase }})
+  env:
+    VALIDATION_TOOLS: ${{ parameters.toolsPath }}
+    PACKAGES_PATH: ${{ parameters.packagesPath }}
+    VALIDATION_PHASE: ${{ parameters.phase }}
+    EXPECTED_VERSION: ${{ parameters.expectedVersion }}
+    EXPECTED_COMMIT: ${{ parameters.expectedCommit }}

@@ -109,15 +109,131 @@ const release = read(".ado/release-pipeline.yml");
 const releaseJob = (name: string) => release.split(`- job: ${name}\n`)[1]?.split(/\n\s*- job:/)[0] ?? "";
 const runPowerShell = (script: string, env = {}) => spawnSync("pwsh", ["-NoProfile", "-NonInteractive", "-Command", script],
   { encoding: "utf8", timeout: 30_000, env: { ...process.env, ...env } });
+const continueOnError = /^\s*(?:-\s*)?['"]?continueOnError['"]?\s*:/im;
 
 test("release gate rejects non-main and unresolved branches", () => {
+  const publish = release.split("    - stage: publish_nugets\n")[1]?.split("\n    - stage: ")[0] ?? "";
+  assert.match(publish, /^      dependsOn: gate$/m);
+  assert.match(publish, /^      condition: and\(succeeded\(\), eq\(dependencies\.gate\.outputs\['evaluate\.gate\.shouldRelease'\], 'True'\)\)$/m);
   const gate = release.match(/- pwsh: \|\n([\s\S]*?)\n          name: gate/)![1];
   // Exercise resolved, non-main, missing, and unresolved resource branches against the real gate script.
   for (const branch of ["refs/heads/main", "refs/heads/legacy/test", "", "$(resources.pipeline.microsoft.v8-jsi.ci.sourceBranch)"]) {
     const result = runPowerShell(gate, { CI_SOURCE_BRANCH: branch, CI_RUN_NAME: "123 - 0.79.44", BUILD_BUILDNUMBER: "v8jsi_release_0.0.1" });
     assert.equal(result.status, 0, result.stderr);
     assert.ok(result.stdout.includes(`variable=shouldRelease;isOutput=true]${branch === "refs/heads/main" ? "True" : "False"}`));
+    if (branch === "refs/heads/main") assert.match(result.stdout, /variable=version;isOutput=true\]0\.79\.44\b/);
   }
+});
+
+const validationTemplate = read(".ado/templates/validate-packages.yml");
+const [parameters, validationSteps] = validationTemplate.split("\nsteps:\n");
+const validationInline = validationSteps.match(/^- pwsh: \|\n((?: {4}.*\n)+)/)![1];
+
+test("package validation uses one source-independent step with explicit inputs", () => {
+  const steps = validationSteps;
+  const inline = validationInline;
+  assert.deepEqual([...parameters.matchAll(/^- name: (\w+)\n  type: string$/gm)].map(([, name]) => name),
+    ["phase", "toolsPath", "packagesPath", "expectedVersion", "expectedCommit"]);
+  assert.match(parameters, /values:\n  - unsigned\n  - signed/);
+  assert.deepEqual(steps.match(/^- .*/gm), ["- pwsh: |"]);
+  assert.ok(inline.trimEnd().split("\n").length < 10);
+  assert.match(inline, /validate-packages\.ps1[\s\S]*-Inventory .*package-inventory\.json[\s\S]*-PackagesPath .* -Phase .*[\s\S]*-ExpectedVersion .* -ExpectedCommit .*\n {4}exit \$LASTEXITCODE\n$/);
+  assert.doesNotMatch(steps, continueOnError);
+  assert.ok(steps.includes("  displayName: Validate packages (${{ parameters.phase }})"));
+  for (const [variable, parameter] of Object.entries({
+    VALIDATION_TOOLS: "toolsPath", PACKAGES_PATH: "packagesPath", VALIDATION_PHASE: "phase",
+    EXPECTED_VERSION: "expectedVersion", EXPECTED_COMMIT: "expectedCommit",
+  })) {
+    assert.ok(steps.includes(`    ${variable}: \${{ parameters.${parameter} }}`));
+    assert.ok(inline.includes(`$env:${variable}`));
+  }
+  const script = read(".ado/scripts/validate-packages.ps1");
+  assert.ok(!/v8-jsi|Microsoft\.JavaScript\.V8/i.test(validationTemplate + script), "Base files must not name the product");
+  // The PowerShell help gives a local invocation without requiring those paths at runtime.
+  const runtime = script.replace(/^\.EXAMPLE\n.*\n/m, "");
+  assert.ok(!/\.ado[/\\]|Build\.SourcesDirectory|checkout:/i.test(validationTemplate + runtime), "Validation must not use sources");
+});
+
+test("package validation checks the staged script signature only when signed and propagates its exit code", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "package-validation-"));
+  try {
+    writeFileSync(path.join(root, "validate-packages.ps1"), "'Validator ran'; exit 23");
+    const setup = `
+      $ErrorActionPreference = 'Stop'
+      function Get-AuthenticodeSignature($LiteralPath) {
+        if ($LiteralPath -ne (Join-Path $env:VALIDATION_TOOLS 'validate-packages.ps1')) { throw 'Unexpected signature path' }
+        Write-Host 'Checked script signature'
+        [pscustomobject]@{ Status = $env:TEST_SIGNATURE_STATUS }
+      }
+    `;
+    // A small validator and signature stub distinguish rejection, acceptance, and the unsigned path.
+    for (const [phase, signature, status] of [
+      ["signed", "NotSigned", 1],
+      ["signed", "Valid", 23],
+      ["unsigned", "NotSigned", 23],
+    ] as const) {
+      const result = runPowerShell(setup + validationInline, {
+        VALIDATION_TOOLS: root, PACKAGES_PATH: root, VALIDATION_PHASE: phase,
+        EXPECTED_VERSION: "", EXPECTED_COMMIT: "", TEST_SIGNATURE_STATUS: signature,
+      });
+      assert.equal(result.status, status, `${phase}/${signature}: ${result.stderr}`);
+      assert.equal(result.stdout.includes("Checked script signature"), phase === "signed");
+      assert.equal(result.stdout.includes("Validator ran"), status === 23);
+      if (status === 1) assert.match(result.stderr, /Package validation script must have a valid Authenticode signature/);
+    }
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("V8 packaging stages both tools and validates after signing only on the signed path", () => {
+  const pack = job("V8JsiCreateNugetNew");
+  assert.doesNotMatch(pack, continueOnError);
+  const script = pack.match(/- pwsh: \|\n([\s\S]*?)\n          displayName: NuGet Pack/)![1];
+  assert.match(script, /node scripts\/build\.ts .*--pack[\s\S]*if \(\$LASTEXITCODE -ne 0\) \{ throw /);
+  assert.match(script, /Get-Content config\.json -Raw.*\.v8jsi_version[\s\S]*IsNullOrWhiteSpace\(\$version\).*throw /);
+  assert.match(script, /variable=V8JsiPackageVersion\]\$version/);
+  assert.ok(script.includes(String.raw`$toolsPath = "$(Build.StagingDirectory)\validation-tools"`));
+  assert.match(script, /Copy-Item -LiteralPath \.ado\/scripts\/validate-packages\.ps1, \.ado\/package-inventory\.json -Destination \$toolsPath/);
+  assert.ok(pack.includes(String.raw`targetPath: $(Build.StagingDirectory)\validation-tools` + "\n            artifactName: validation-tools"));
+  const steps = pack.split("\n        steps:\n")[1];
+  const nuget = "        - ${{ if eq(parameters.sign, true) }}:\n          - template: /.ado/templates/esrp-codesign-nuget.yml@self";
+  const signed = "${{ if and(eq(parameters.sign, true), eq(parameters.fakeBuild, false)) }}";
+  const signTools = `        - ${signed}:\n          - template: /.ado/templates/esrp-codesign-binaries.yml@self`;
+  const validate = "        - template: /.ado/templates/validate-packages.yml@self";
+  const order = ["displayName: NuGet Pack", nuget, signTools, validate].map(step => steps.indexOf(step));
+  assert.ok(order.every((index, i) => index >= 0 && (i === 0 || index > order[i - 1])));
+  const signing = steps.slice(order[2], order[3]);
+  assert.ok(signing.includes(String.raw`displayName: CodeSign validation tools
+              folderPath: $(Build.StagingDirectory)\validation-tools
+              pattern: validate-packages.ps1`));
+  const validation = steps.slice(order[3]);
+  assert.ok(validation.includes(`            ${signed}:\n              phase: signed\n            \${{ else }}:\n              phase: unsigned`));
+  assert.ok(validation.includes(String.raw`toolsPath: $(Build.StagingDirectory)\validation-tools
+            packagesPath: $(Build.StagingDirectory)\out\pkg
+            expectedVersion: $(V8JsiPackageVersion)
+            expectedCommit: $(Build.SourceVersion)`));
+});
+
+test("only V8 feeds and symbols wait for validation of the selected CI artifacts", () => {
+  const validation = releaseJob("validate_packages_new");
+  assert.doesNotMatch(validation, continueOnError);
+  assert.match(validation, /timeoutInMinutes: 30\n/);
+  assert.match(validation, /type: releaseJob\n          isProduction: true\n/);
+  assert.match(validation, /V8JsiPackageVersion: \$\[ stageDependencies\.gate\.evaluate\.outputs\['gate\.version'\] \]/);
+  assert.deepEqual([...validation.matchAll(/          - input: pipelineArtifact\n            pipeline: microsoft\.v8-jsi\.ci\n            artifactName: (\S+)\n            targetPath: (\S+)/g)]
+    .map(([, artifact, target]) => [artifact, target]), ["validation-tools", "published-packages-new"]
+    .map(artifact => [artifact, "$(Pipeline.Workspace)\\" + artifact]));
+  assert.equal(validation.split("\n        steps:\n")[1].trim(), String.raw`- template: .ado/templates/validate-packages.yml@self
+          parameters:
+            phase: signed
+            toolsPath: $(Pipeline.Workspace)\validation-tools
+            packagesPath: $(Pipeline.Workspace)\published-packages-new
+            expectedVersion: $(V8JsiPackageVersion)
+            expectedCommit: $(resources.pipeline.microsoft.v8-jsi.ci.sourceCommit)`);
+  assert.doesNotMatch(validation, /checkout:|serviceConnection|connectedService|credentials|endpoint/i);
+  const dependentJobs = [...release.matchAll(/^      - job: (\w+)\n/gm)].map(([, name]) => name)
+    .filter(name => /^        dependsOn:.*\bvalidate_packages_new\b/m.test(releaseJob(name)));
+  assert.deepEqual(dependentJobs, ["ms_react_native_nuget_job_new", "office_nuget_job_new", "publish_symbols_job_new"]);
+  for (const name of dependentJobs) assert.match(releaseJob(name), /^        condition: succeeded\(\)$/m);
 });
 
 test("legacy packages publish only to internal feeds and nuget.org stays LibNode-only", () => {

@@ -842,8 +842,8 @@ extends:
         # per-RID pkg-staging that each Release V8JsiBuildNew_* cell uploaded and
         # runs scripts/build.ts --pack to emit the 4-pack (3 per-RID
         # Microsoft.JavaScript.V8.<rid>.nupkg + 1 meta Microsoft.JavaScript.V8.nupkg).
-        # It publishes the published-packages-new artifact that the release
-        # pipeline pushes.
+        # It publishes the published-packages-new and validation-tools artifacts
+        # for the release pipeline's package validation job.
         # =====================================================================
       - job: V8JsiCreateNugetNew
         dependsOn:
@@ -864,6 +864,9 @@ extends:
           - output: pipelineArtifact
             targetPath: $(Build.StagingDirectory)\out\pkg
             artifactName: published-packages-new
+          - output: pipelineArtifact
+            targetPath: $(Build.StagingDirectory)\validation-tools
+            artifactName: validation-tools
 
         steps:
           # Aggregator needs source: scripts/build.ts:packNuGet stages shared
@@ -916,14 +919,20 @@ extends:
           # Pack: 3 per-RID Microsoft.JavaScript.V8.<rid>.nupkg + meta
           # Microsoft.JavaScript.V8.nupkg. No local build needed — packNuGet's
           # pre-staged binary fallback reuses the matrix-uploaded
-          # build/native/<rid>/ content. A successful pack with all three
-          # platforms guarantees the 4-pack, so there is no separate verify step.
+          # build/native/<rid>/ content.
           # (The release symbol jobs publish PDBs from the per-arch build
           # artifacts directly, so no symbols/ side-output is produced here.)
         - pwsh: |
             node scripts/build.ts --no-build --no-test --pack `
                 --platform x86 --platform x64 --platform arm64 `
-                --output-path $(Build.StagingDirectory)\out
+                --output-path "$(Build.StagingDirectory)\out"
+            if ($LASTEXITCODE -ne 0) { throw 'NuGet pack failed' }
+            $version = (Get-Content config.json -Raw | ConvertFrom-Json).v8jsi_version
+            if ([string]::IsNullOrWhiteSpace($version)) { throw 'Missing v8jsi_version in config.json' }
+            Write-Host "##vso[task.setvariable variable=V8JsiPackageVersion]$version"
+            $toolsPath = "$(Build.StagingDirectory)\validation-tools"
+            New-Item -ItemType Directory -Path $toolsPath -Force | Out-Null
+            Copy-Item -LiteralPath .ado/scripts/validate-packages.ps1, .ado/package-inventory.json -Destination $toolsPath
           displayName: NuGet Pack (3 per-RID + meta)
           workingDirectory: $(Build.SourcesDirectory)
 
@@ -934,6 +943,24 @@ extends:
               folderPath: $(Build.StagingDirectory)\out\pkg
               pattern: |
                 Microsoft.JavaScript.V8.*.nupkg
+
+        - ${{ if and(eq(parameters.sign, true), eq(parameters.fakeBuild, false)) }}:
+          - template: /.ado/templates/esrp-codesign-binaries.yml@self
+            parameters:
+              displayName: CodeSign validation tools
+              folderPath: $(Build.StagingDirectory)\validation-tools
+              pattern: validate-packages.ps1
+
+        - template: /.ado/templates/validate-packages.yml@self
+          parameters:
+            ${{ if and(eq(parameters.sign, true), eq(parameters.fakeBuild, false)) }}:
+              phase: signed
+            ${{ else }}:
+              phase: unsigned
+            toolsPath: $(Build.StagingDirectory)\validation-tools
+            packagesPath: $(Build.StagingDirectory)\out\pkg
+            expectedVersion: $(V8JsiPackageVersion)
+            expectedCommit: $(Build.SourceVersion)
 
       - job: V8JsiCreateNugetLegacy
         displayName: Create legacy NuGet

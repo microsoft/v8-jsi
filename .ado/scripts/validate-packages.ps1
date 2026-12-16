@@ -104,6 +104,7 @@ function Read-Inventory([string] $Path, $Fields) {
     }
     foreach ($package in $data.packages) {
         foreach ($id in $package.dependencies) {
+            if ($id -ieq $package.id) { throw "Inventory package $($package.id) depends on itself" }
             if (-not $ids.Contains($id)) { throw "Undeclared inventory dependency: $id" }
         }
     }
