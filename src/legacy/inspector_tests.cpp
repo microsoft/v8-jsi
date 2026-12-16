@@ -1095,7 +1095,7 @@ TEST(LegacyIndexedSetter, TerminationIsReportedAndRuntimeRecovers) {
     Object.defineProperty([], '0', {
       set() {
         terminate();
-        while (true) {}
+        for (let i = 0; i < 1e8; i++) {}
       }
     })
   )"), "terminated-setter.js").getObject(rt).getArray(rt);
@@ -1108,6 +1108,48 @@ TEST(LegacyIndexedSetter, TerminationIsReportedAndRuntimeRecovers) {
   }
   EXPECT_EQ(rt.evaluateJavaScript(std::make_shared<StringBuffer>("6 * 7"),
       "recovered-setter.js").getNumber(), 42);
+}
+
+TEST(LegacyIndexedSetter, NestedHostCallTerminationDoesNotResumeJavaScript) {
+  DeferredHostQueue queue;
+  auto runtime = queue.runtime();
+  auto &rt = *runtime;
+  rt.global().setProperty(rt, "terminate", Function::createFromHostFunction(rt,
+      PropNameID::forAscii(rt, "terminate"), 0,
+      [](Runtime &runtime, const Value &, const Value *, size_t) {
+        static_cast<v8runtime::V8Runtime&>(runtime).GetIsolate()->TerminateExecution();
+        return Value::undefined();
+      }));
+  auto array = rt.evaluateJavaScript(std::make_shared<StringBuffer>(R"(
+    Object.defineProperty([], '0', {
+      set() {
+        terminate();
+        for (let i = 0; i < 1e8; i++) {}
+      }
+    })
+  )"), "nested-terminated-setter.js").getObject(rt).getArray(rt);
+  rt.global().setProperty(rt, "outer", Function::createFromHostFunction(rt,
+      PropNameID::forAscii(rt, "outer"), 0,
+      [&array](Runtime &runtime, const Value &, const Value *, size_t) {
+        array.setValueAtIndex(runtime, 0, 7);
+        return Value::undefined();
+      }));
+  try {
+    rt.evaluateJavaScript(std::make_shared<StringBuffer>(R"(
+      try {
+        outer();
+        globalThis.resumed = true;
+      } catch (error) {
+        globalThis.resumed = true;
+      }
+      globalThis.resumed = true;
+    )"), "nested-termination.js");
+    FAIL() << "Expected the nested indexed setter to terminate";
+  } catch (const JSError &) {
+  }
+  EXPECT_TRUE(rt.global().getProperty(rt, "resumed").isUndefined());
+  EXPECT_EQ(rt.evaluateJavaScript(std::make_shared<StringBuffer>("6 * 7"),
+      "recovered-nested-setter.js").getNumber(), 42);
 }
 
 TEST(LegacyInstrumentationFlags, EtwStackWalkingFlagsAreAccepted) {

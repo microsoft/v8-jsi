@@ -292,8 +292,8 @@
       "revision": "5424838ddaf",
       "kind": "ported",
       "sha256": "f3bc13d5e10dc5c20f165c71eead31823ddf1d00401e1799129bd737001d38d3",
-      "outputSha256": "d9c0de7db91927b3732377ca68196a601944d6d108f6162971d4db6fa66bd8d2",
-      "adaptations": "Own the platform through a raw pointer that only disposePlatform() deletes, so process exit never runs ~DefaultPlatform; own host proxies and lifetime trackers, queue collected trackers for capture release outside GC, and keep proxy shells alive during teardown."
+      "outputSha256": "ee002136df815c92ad36c4fbb254898479ca5f27dcf084e43ee4326359d7aaa4",
+      "adaptations": "Own the platform through a raw pointer that only disposePlatform() deletes, so process exit never runs ~DefaultPlatform; own host proxies and lifetime trackers, queue collected trackers for capture release outside GC, and keep proxy shells alive during teardown; leave a pending termination in place when a host callback fails."
     },
     {
       "path": "src/legacy/IsolateData.h",
