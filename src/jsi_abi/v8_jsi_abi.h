@@ -79,7 +79,8 @@ extern "C" {
  * out_runtime: receives the runtime (refcount 1; release via
  *   runtime->api->release), or NULL on failure.
  *
- * Returns jsi_status_ok, jsi_status_invalid_arg (out_runtime NULL),
+ * Returns jsi_status_ok, jsi_status_invalid_arg (out_runtime NULL or an
+ * initial heap size above a nonzero maximum),
  * jsi_status_version_mismatch, the configure/poison status, or
  * jsi_status_native_error if V8 could not create the isolate.
  */
@@ -111,12 +112,16 @@ typedef jsi_status(JSI_ABI_CDECL *v8_jsi_abi_runtime_create_fn)(
  *----------------------------------------------------------------------------*/
 
 /// Initial V8 heap size in bytes. 0 means the V8 default.
+/// Creation fails with jsi_status_invalid_arg if this exceeds a nonzero maximum.
+/// With a default maximum, V8 clamps the initial size to its generation limits.
 V8_JSI_ABI_API jsi_status JSI_ABI_CDECL
 v8_jsi_abi_config_set_initial_heap_size(jsi_config config, size_t bytes);
 typedef jsi_status(JSI_ABI_CDECL *v8_jsi_abi_config_set_initial_heap_size_fn)(
     jsi_config config, size_t bytes);
 
 /// Maximum V8 heap size in bytes. 0 means the V8 default.
+/// The initial size must not exceed a nonzero maximum at runtime creation;
+/// the setters may be called in either order.
 V8_JSI_ABI_API jsi_status JSI_ABI_CDECL
 v8_jsi_abi_config_set_maximum_heap_size(jsi_config config, size_t bytes);
 typedef jsi_status(JSI_ABI_CDECL *v8_jsi_abi_config_set_maximum_heap_size_fn)(

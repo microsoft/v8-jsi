@@ -3141,6 +3141,9 @@ V8_JSI_ABI_API jsi_status JSI_ABI_CDECL v8_jsi_abi_runtime_create(
       status = config.status;
     if (status != jsi_status_ok)
       return status;
+    if (config.maximum_heap_size_in_bytes > 0 &&
+        config.initial_heap_size_in_bytes > config.maximum_heap_size_in_bytes)
+      return jsi_status_invalid_arg;
     rt = JsiRuntimeState::create(&config);
   } else {
     // No configure callback → engine defaults. Passing nullptr selects the
