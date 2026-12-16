@@ -154,8 +154,8 @@ class V8RuntimeEnv : public v8runtime::V8Runtime {
 class NodeApiEnv : public napi_env__ {
  public:
   NodeApiEnv(V8RuntimeEnv* runtime, int32_t apiVersion)
-      : m_runtime(runtime),
-        napi_env__(runtime->GetIsolate(), runtime->GetContext(), apiVersion) {}
+      : napi_env__(runtime->GetIsolate(), runtime->GetContext(), apiVersion),
+        m_runtime(runtime) {}
 
   ~NodeApiEnv() override {}
 
@@ -241,8 +241,6 @@ class NodeApiEnv : public napi_env__ {
   }
 
   void TriggerFatalException(v8::Local<v8::Value> err) {
-    v8::Local<v8::Message> msg = v8::Exception::CreateMessage(isolate, err);
-
     v8::String::Utf8Value reason(
         isolate,
         err->ToDetailString(context()).FromMaybe(v8::Local<v8::String>()));

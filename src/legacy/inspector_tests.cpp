@@ -213,7 +213,7 @@ void checkInspectorEvaluation(Runtime &runtime, DeferredHostQueue &queue, int po
   EXPECT_NE(result.find(R"("value":42)"), std::string::npos) << result;
 }
 
-void expectInspectorListener(int port, bool enabled) {
+[[maybe_unused]] void expectInspectorListener(int port, bool enabled) {
   ULONG size = 0;
   std::vector<BYTE> storage;
   ULONG status;
@@ -235,7 +235,7 @@ void expectInspectorListener(int port, bool enabled) {
   }
   EXPECT_EQ(listeners, enabled ? 1u : 0u);
 }
-void expectInspectorConnectionRefused(ULONG address, int port) {
+[[maybe_unused]] void expectInspectorConnectionRefused(ULONG address, int port) {
   WSADATA data{};
   ASSERT_EQ(WSAStartup(MAKEWORD(2, 2), &data), 0);
   InspectorClient client{::socket(AF_INET, SOCK_STREAM, IPPROTO_TCP)};
@@ -256,7 +256,7 @@ void expectInspectorConnectionRefused(ULONG address, int port) {
   }
   EXPECT_EQ(error, WSAECONNREFUSED);
 }
-void checkInspectorOrigins(bool upgrade) {
+[[maybe_unused]] void checkInspectorOrigins(bool upgrade) {
   DeferredHostQueue queue;
   auto port = freeInspectorPort();
   auto runtime = queue.runtime(port);
@@ -339,7 +339,7 @@ bool awaitTransport(Predicate predicate, int seconds = 5) {
   } while (std::chrono::steady_clock::now() < deadline);
   return predicate();
 }
-bool openInspectorTcp(InspectorClient& client, int port) {
+[[maybe_unused]] bool openInspectorTcp(InspectorClient& client, int port) {
   WSADATA data{};
   if (WSAStartup(MAKEWORD(2, 2), &data)) return false;
   client.socket = ::socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
@@ -352,11 +352,11 @@ bool openInspectorTcp(InspectorClient& client, int port) {
   address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
   return connect(client.socket, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == 0;
 }
-void closeInspectorTcp(InspectorClient& client) {
+[[maybe_unused]] void closeInspectorTcp(InspectorClient& client) {
   if (client.socket == INVALID_SOCKET) return;
   closesocket(client.socket); WSACleanup(); client.socket = INVALID_SOCKET;
 }
-bool drainInspectorToEof(SOCKET socket, int seconds = 5) {
+[[maybe_unused]] bool drainInspectorToEof(SOCKET socket, int seconds = 5) {
   int receiveBuffer = 4 * 1024 * 1024;
   setsockopt(socket, SOL_SOCKET, SO_RCVBUF,
       reinterpret_cast<char*>(&receiveBuffer), sizeof(receiveBuffer));
