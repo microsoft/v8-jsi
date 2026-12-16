@@ -232,8 +232,6 @@ extends:
               artifactName: ${{ matrix.Name }}-legacy
               targetPath: $(Build.StagingDirectory)\out
           steps:
-          - ${{ if eq(matrix.BuildPlatform, 'arm64') }}:
-            - template: /.ado/templates/ensure-node10-shim.yml@self
           - task: UseNode@1
             inputs:
               version: '24.x'
@@ -303,12 +301,6 @@ extends:
                 targetPath: $(Build.StagingDirectory)/cet-tests
 
           steps:
-            # ARM64 agents ship no externals\node10, but the mandatory 1ES build-
-            # retention post-job still runs on the Node 10 handler; shim node10 to
-            # the image's Node so that post-job doesn't fail. Right after checkout.
-          - ${{ if eq(matrix.BuildPlatform, 'arm64') }}:
-            - template: /.ado/templates/ensure-node10-shim.yml@self
-
           - task: UseNode@1
             displayName: Use Node.js 24.x
             inputs:
@@ -469,12 +461,6 @@ extends:
             # can't find gn.
           - checkout: self
             lfs: true
-
-            # ARM64 agents ship no externals\node10, but the mandatory 1ES build-
-            # retention post-job still runs on the Node 10 handler; shim node10 to
-            # the image's Node so that post-job doesn't fail.
-          - ${{ if eq(sb.BuildPlatform, 'arm64') }}:
-            - template: /.ado/templates/ensure-node10-shim.yml@self
 
             # Overlay the CI-computed config.json before building. Both the
             # jitless engine (build.ts --build-v8jsisb -> gyp
@@ -1019,7 +1005,6 @@ extends:
           os: windows
           hostArchitecture: arm64
         steps:
-        - template: /.ado/templates/ensure-node10-shim.yml@self
         - template: /.ado/templates/test-legacy-acceptance.yml@self
           parameters:
             platforms: [arm64]
@@ -1055,11 +1040,6 @@ extends:
 
             steps:
             - checkout: self
-
-              # ARM64 agents ship no externals\node10; shim it so the mandatory
-              # 1ES retention post-job (Node 10 handler) doesn't fail.
-            - ${{ if eq(matrix.BuildPlatform, 'arm64') }}:
-              - template: /.ado/templates/ensure-node10-shim.yml@self
 
             - task: UseNode@1
               displayName: Use Node.js 24.x

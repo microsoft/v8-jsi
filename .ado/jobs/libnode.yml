@@ -71,11 +71,6 @@ jobs:
 
     steps:
     - ${{ if eq(p.Os, 'win') }}:
-        # ARM64 agents ship no externals\node10, but the mandatory 1ES build-
-        # retention post-job still runs on the Node 10 handler.
-      - ${{ if eq(p.Platform, 'arm64') }}:
-        - template: /.ado/templates/ensure-node10-shim.yml@self
-
       - template: /.ado/templates/overlay-version-config.yml@self
 
       - task: UseNode@1
@@ -334,9 +329,6 @@ jobs:
               enabled: false
 
     steps:
-    - ${{ if and(eq(p.Os, 'win'), eq(p.Platform, 'arm64')) }}:
-      - template: /.ado/templates/ensure-node10-shim.yml@self
-
     - ${{ if ne(p.Os, 'linux') }}:
       - task: UseNode@1
         displayName: Use Node.js 24.x
