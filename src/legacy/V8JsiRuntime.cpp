@@ -343,12 +343,22 @@ v8::Isolate *V8Runtime::CreateNewIsolate() {
 
   if (args_.initial_heap_size_in_bytes > 0 || args_.maximum_heap_size_in_bytes > 0) {
     v8::ResourceConstraints constraints;
-    constraints.ConfigureDefaultsFromHeapSize(args_.initial_heap_size_in_bytes, args_.maximum_heap_size_in_bytes);
+    if (args_.maximum_heap_size_in_bytes > 0) {
+      constraints.ConfigureDefaultsFromHeapSize(
+          (std::min)(args_.initial_heap_size_in_bytes, args_.maximum_heap_size_in_bytes),
+          args_.maximum_heap_size_in_bytes);
 #ifdef V8_EXTERNAL_CODE_SPACE
-    // A pointer-compression group shares one code range, sized by its first isolate.
-    // Leave its size to V8 so jitless isolates consistently use the pointer cage.
-    constraints.set_code_range_size_in_bytes(0);
+      // A pointer-compression group shares one code range, sized by its first isolate.
+      // Leave its size to V8 so jitless isolates consistently use the pointer cage.
+      constraints.set_code_range_size_in_bytes(0);
 #endif
+    } else {
+      // Use V8's generation split without overriding its default maximum.
+      v8::ResourceConstraints initial;
+      initial.ConfigureDefaultsFromHeapSize(args_.initial_heap_size_in_bytes, args_.initial_heap_size_in_bytes);
+      constraints.set_initial_young_generation_size_in_bytes(initial.initial_young_generation_size_in_bytes());
+      constraints.set_initial_old_generation_size_in_bytes(initial.initial_old_generation_size_in_bytes());
+    }
     create_params_.constraints = constraints;
   }
 

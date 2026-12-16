@@ -155,7 +155,43 @@ struct NestingCapture {
   int &destroyed;
 };
 
+int64_t HeapLimitForSizes(size_t initial, size_t maximum) {
+  v8runtime::V8RuntimeArgs args;
+  // V8 flags apply only when the first runtime initializes V8.
+  args.flags.enableGCApi = true;
+  args.initial_heap_size_in_bytes = initial;
+  args.maximum_heap_size_in_bytes = maximum;
+  auto runtime = v8runtime::makeV8Runtime(std::move(args));
+  EXPECT_EQ(runtime->evaluateJavaScript(std::make_shared<StringBuffer>("6 * 7"), "").getNumber(), 42);
+  return runtime->instrumentation().getHeapInfo(false).at("heapSizeLimit");
+}
+
 } // namespace
+
+TEST(LegacyHeapSizing, InitialSizePreservesDefaultMaximum) {
+  const auto defaultLimit = HeapLimitForSizes(0, 0);
+  EXPECT_EQ(HeapLimitForSizes(16 * 1024 * 1024, 0), defaultLimit);
+}
+
+TEST(LegacyHeapSizing, InitialSizeAboveDefaultMaximumIsClamped) {
+  const auto defaultLimit = HeapLimitForSizes(0, 0);
+  EXPECT_EQ(HeapLimitForSizes(static_cast<size_t>(defaultLimit) + 16 * 1024 * 1024, 0), defaultLimit);
+}
+
+TEST(LegacyHeapSizing, InitialSizeAboveExplicitMaximumIsCapped) {
+  constexpr size_t maximum = 64 * 1024 * 1024;
+  const auto limit = HeapLimitForSizes(maximum, maximum);
+  EXPECT_LT(limit, HeapLimitForSizes(0, 0));
+  EXPECT_EQ(HeapLimitForSizes(2 * maximum, maximum), limit);
+}
+
+TEST(LegacyHeapSizing, ExplicitMaximumIsIndependentOfInitialSize) {
+  constexpr size_t maximum = 64 * 1024 * 1024;
+  const auto limit = HeapLimitForSizes(maximum, maximum);
+  EXPECT_LT(limit, HeapLimitForSizes(0, 0));
+  EXPECT_EQ(HeapLimitForSizes(0, maximum), limit);
+  EXPECT_EQ(HeapLimitForSizes(maximum / 4, maximum), limit);
+}
 
 TEST(HostProxyLifetime, CollectedCaptureMayReenterRuntime) {
   auto observer = MakeLifetimeRuntime();

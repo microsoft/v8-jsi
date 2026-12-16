@@ -283,8 +283,8 @@
       "revision": "5424838ddaf",
       "kind": "ported",
       "sha256": "a6746e07b3456e7e00f1c6171b97d37264317cc8d9b364d9ec1606aa38a5487a",
-      "outputSha256": "460ba1321c129a8b51285c8a6db8592c48982a5f8ede558bc1dca4f84e1bd183",
-      "adaptations": "Drain the last inspector dispatch gate before isolate entry; use engine ETW stack-walking flags; replace rejected code caches after recompilation; continue exception handler search after tracing; keep the platform out of static destruction; own host proxies and lifetime trackers, queue collected trackers for capture release outside GC, and keep proxy shells alive during teardown; leave the code range size to V8 when heap limits are set in pointer-compression builds; check indexed assignment and prototype mutation results and report failures as JSError."
+      "outputSha256": "deb8b1ce88c0ac1b438864778c5f133163a881950f9af4e753a57b597e01e8c4",
+      "adaptations": "Drain the last inspector dispatch gate before isolate entry; use engine ETW stack-walking flags; replace rejected code caches after recompilation; continue exception handler search after tracing; keep the platform out of static destruction; own host proxies and lifetime trackers, queue collected trackers for capture release outside GC, and keep proxy shells alive during teardown; leave the code range size to V8 when heap limits are set in pointer-compression builds; check indexed assignment and prototype mutation results and report failures as JSError; preserve V8's default maximum for initial-only heap sizing and cap the initial size to an explicit maximum."
     },
     {
       "path": "src/legacy/V8JsiRuntime_impl.h",
@@ -549,7 +549,7 @@
       "revision": "6c0f70bdfd9",
       "kind": "test",
       "sha256": "1525c4271990bcfca4473a8fc8d35e4232be500b50217ec1d3384c60ebbb58f6",
-      "outputSha256": "df7fc2a17dbdc8979ed421c82d75764d98d0b4f2ba6bb1d2c8a8c608ea929213"
+      "outputSha256": "88a1b9beeeb026e93ee7ea13e9a1f15d6b8cc07a94b614079420e730140acd61"
     },
     {
       "path": "src/legacy/jsi/test/testlib.h",
