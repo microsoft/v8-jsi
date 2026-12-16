@@ -889,6 +889,16 @@
     ],
   },
   'conditions': [
+    # v8-jsi: SHA-256 source checksums across dependencies, tools, and tests.
+    ['OS=="win" and node_shared!="true" and (build_v8jsi==1 or build_v8jsi_legacy==1)', {
+      'target_defaults': {
+        'msvs_settings': {
+          'VCCLCompilerTool': {
+            'AdditionalOptions': [ '/ZH:SHA_256' ],
+          },
+        },
+      },
+    }],
     # v8-jsi: libnode settings (the Windows Hybrid CRT and hardening, and the
     # Linux and macOS library name and C++ runtime).
     ['node_shared=="true"', {
