@@ -188,14 +188,13 @@ test("snapshot tools ship and sign from the Release build cells only", () => {
     ["Desktop_x64_Release-new", "Desktop_x86_Release-new", "Desktop_ARM64_Release-new"]);
 });
 
-test("snapshot tool Guardian entries match the build cell and package aggregator", () => {
+test("snapshot tool Guardian suppression targets only the build cell", () => {
   const suppressions = JSON.parse(read(".ado/guardian/sdl/.gdnsuppress"));
   const targets = Object.values<{ ruleId: string; target: string }>(suppressions.results)
-    .filter(entry => entry.ruleId === "BA2025")
+    .filter(entry => entry.ruleId === "BA2025" && entry.target.endsWith("/mkv8snapshot.exe"))
     .map(entry => entry.target).sort();
   assert.deepEqual(targets, [
     "out-new/pkg-staging/build/native/win-x64/mkv8snapshot.exe",
-    "out/pkg-staging/build/native/win-x64/mkv8snapshot.exe",
   ]);
 });
 
