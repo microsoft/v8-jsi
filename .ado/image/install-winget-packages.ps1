@@ -7,15 +7,7 @@ $ProgressPreference = 'SilentlyContinue'
 
 # Package id -> extra "winget install" arguments.
 $Packages = [ordered]@{
-    '7zip.7zip'          = ''
-    # Native Python inside the Node.js configure range (3.9-3.14). The floating
-    # windows-install-python release on PATH can be newer than configure
-    # accepts, and the tool-cache Python 3.13 is x64 (emulated), which makes
-    # configure see an x64 host. scripts/build.ts finds this copy through PEP 514.
-    # The manifest's machine installer sets PrependPath=1, so override it: keep
-    # this copy off PATH and leave the py launcher and file associations to
-    # windows-install-python.
-    'Python.Python.3.14' = '--architecture arm64 --override "/quiet InstallAllUsers=1 PrependPath=0 Include_launcher=0 AssociateFiles=0 Include_test=0"'
+    '7zip.7zip' = ''
 }
 $FamilyName = 'Microsoft.DesktopAppInstaller_8wekyb3d8bbwe'
 $SourceMsixUrls = @(
@@ -90,16 +82,6 @@ foreach ($id in $Packages.Keys) {
 $sevenZip = Join-Path $env:ProgramFiles '7-Zip\7z.exe'
 if (-not (Test-Path $sevenZip)) { throw "7-Zip install reported success but $sevenZip is missing" }
 & $sevenZip i | Select-Object -First 3 | ForEach-Object { Write-Host $_ }
-
-# PowerShell is emulated x64 here, but x64 shares the native 64-bit registry
-# view on ARM64, so the arm64 Python's HKLM PEP 514 key is visible.
-$pyKey = Get-ChildItem 'HKLM:\SOFTWARE\Python\PythonCore' -ErrorAction SilentlyContinue |
-    Where-Object PSChildName -like '3.14*' | Select-Object -First 1
-if (-not $pyKey) { throw 'Python 3.14 install reported success but is not registered under HKLM\SOFTWARE\Python\PythonCore' }
-$python = Join-Path (Get-Item "$($pyKey.PSPath)\InstallPath").GetValue('') 'python.exe'
-$pyInfo = & $python -c 'import sys, sysconfig; print(sys.version.split()[0], sysconfig.get_platform())'
-Write-Host "Python: $python -> $pyInfo"
-if ($pyInfo -notmatch '^3\.14\.\d+ win-arm64$') { throw "Expected native arm64 Python 3.14, got: $pyInfo" }
 
 # 4. Sysprep fails (0x80073cf2) on per-user packages that are not provisioned, so
 #    remove the catalog packages. Keep the DesktopAppInstaller registration: it is
