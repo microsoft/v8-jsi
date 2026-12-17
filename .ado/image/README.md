@@ -97,6 +97,7 @@ come before the artifacts that depend on them.
 | `windows-add-to-path` | Add the 7-zip installation directory to the machine `PATH` |
 | `windows-chocolatey` (`nasm`) | **x64 only** — install NASM for native builds |
 | `windows-visualstudio-bootstrapper` | VS 2026 Enterprise + the workload above |
+| `windows-powershell-invokecommand` ([`fix-deployapprecipe-redirect.ps1`](./fix-deployapprecipe-redirect.ps1)) | Add the `System.Text.Json` binding redirect that `DeployAppRecipe.exe.config` lacks; see [Visual Studio app deployment](#visual-studio-app-deployment) |
 | `windows-install-public-rust-toolchain` | Public Rust `stable` (`minimal` profile) through rustup into `%SystemDrive%\Rust`, with the x64, x86, ARM64 and ARM64EC standard libraries; see [Rust note](#rust) |
 | `Windows-NodeJS` | Node.js `24.x` (`UseARM` selects the architecture) |
 | `windows-nuget-cli` | Latest NuGet CLI (`nuget.exe`) in `%ProgramFiles%\NuGet`, added to the machine `PATH` |
@@ -341,6 +342,8 @@ folder in PowerShell 7:
 ```powershell
 $embedded = @(
     @{ Json = 'windows-2025-1espt-arm64.json'; Script = 'install-winget-packages.ps1'; After = 'windows-1es-install-winget' }
+    @{ Json = 'windows-2025-1espt-x64.json'; Script = 'fix-deployapprecipe-redirect.ps1'; After = 'windows-visualstudio-bootstrapper' }
+    @{ Json = 'windows-2025-1espt-arm64.json'; Script = 'fix-deployapprecipe-redirect.ps1'; After = 'windows-visualstudio-bootstrapper' }
 )
 foreach ($e in $embedded) {
     $path = "$PWD\$($e.Json)"
@@ -379,6 +382,24 @@ Microsoft's Visual Studio download servers, so a change to that installer can
 fail the whole Visual Studio step. The x64 workload string therefore ends with
 `--remove Component.IncredibuildMenu --remove Component.Incredibuild`. The ARM64
 install doesn't include these components.
+
+### Visual Studio app deployment
+
+Visual Studio 18.13's `Common7\IDE\DeployAppRecipe.exe.config` has no
+`System.Text.Json` binding redirect, while `devenv.exe.config` has one.
+`DeployAppRecipe.exe` loads the Visual Studio telemetry library, which references
+an older `System.Text.Json` than the one Visual Studio ships, so the tool exits
+with code 100 before it deploys anything. React Native for Windows uses it to
+deploy apps that aren't signed with a certificate.
+
+On both images, the `windows-powershell-invokecommand` step right after
+`windows-visualstudio-bootstrapper` runs
+[`fix-deployapprecipe-redirect.ps1`](./fix-deployapprecipe-redirect.ps1), which
+copies the `System.Text.Json` redirect from `devenv.exe.config` into
+`DeployAppRecipe.exe.config`. Copying it keeps the redirect in step with the
+installed Visual Studio, and the script changes nothing once Visual Studio ships
+the redirect itself; the step can be removed then. The script is embedded the
+same way as the WinGet script; see [WinGet during image builds](#winget-during-image-builds).
 
 ### Windows SDKs are kept side by side
 
