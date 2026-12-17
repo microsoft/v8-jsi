@@ -8,9 +8,6 @@ steps:
 - task: UseNode@1
   inputs:
     version: '24.x'
-- task: NuGetToolInstaller@1
-  inputs:
-    versionSpec: ">=4.6.0"
 - task: DownloadPipelineArtifact@2
   inputs:
     artifact: published-packages-legacy
@@ -29,6 +26,7 @@ steps:
       }
     displayName: Verify final package and all six DLL signatures
 - pwsh: |
+    Write-Host "Using nuget.exe: $((Get-Command nuget.exe -ErrorAction Stop).Source)"
     $root = "$(Build.StagingDirectory)\legacy-acceptance\baseline"
     # Explicit source and no authentication: never fall back to machine/user feeds.
     nuget install ReactNative.V8Jsi.Windows -Version 0.79.5 -Source 'https://pkgs.dev.azure.com/ms/react-native/_packaging/react-native-public/nuget/v3/index.json' -OutputDirectory $root -PackageSaveMode nupkg -NonInteractive -NoHttpCache

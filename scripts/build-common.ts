@@ -722,7 +722,7 @@ export async function ensureBinSkimExe(toolsPath: string): Promise<string> {
     `${binskimPackageName}.${binskimVersion}`,
   );
   if (!fs.existsSync(binskimPkgDir)) {
-    run(nugetExe, [
+    run(`"${nugetExe}"`, [
       "install",
       binskimPackageName,
       "-Version",

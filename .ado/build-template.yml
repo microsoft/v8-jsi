@@ -259,13 +259,6 @@ extends:
             inputs:
               version: '24.x'
 
-            # The Release cells pack (build.ts --pack) and smoke (run-smoke.ps1)
-            # both need nuget.exe on PATH.
-          - task: NuGetToolInstaller@1
-            displayName: Install NuGet tools
-            inputs:
-              versionSpec: ">=4.6.0"
-
           - ${{ if ne(parameters.pipelineKind, 'msPR') }}:
             - task: NuGetAuthenticate@1
               displayName: Authenticate NuGet (BinSkim feed)
@@ -449,13 +442,6 @@ extends:
               version: '24.x'
 
           - ${{ if eq(parameters.fakeBuild, false) }}:
-              # The legacy packaging test packs a real archive with NuGet;
-              # BinSkim also uses it to restore from the react-native-public ADO feed.
-            - task: NuGetToolInstaller@1
-              displayName: Install NuGet tools
-              inputs:
-                versionSpec: ">=4.6.0"
-
               # C ABI header gates, before the long builds so they fail fast.
               # x64 only: the checks cross-compile for x64, x86, and arm64. The
               # generated <lib>_stela.h files must be current, Stela's tests
@@ -946,11 +932,6 @@ extends:
           inputs:
             version: '24.x'
 
-        - task: NuGetToolInstaller@1
-          displayName: Install NuGet tools
-          inputs:
-            versionSpec: ">=4.6.0"
-
           # Download each Release cell's pkg-staging (build/native/<rid>/ with
           # v8jsi2.dll + import lib + PDB, plus the shared headers/TUs). Each
           # artifact is the cell's pkg-staging content, so it lands directly
@@ -1046,9 +1027,6 @@ extends:
         - task: UseNode@1
           inputs:
             version: '24.x'
-        - task: NuGetToolInstaller@1
-          inputs:
-            versionSpec: ">=4.6.0"
         - ${{ each matrix in parameters.BuildMatrix }}:
           - task: DownloadPipelineArtifact@2
             inputs:
@@ -1151,13 +1129,6 @@ extends:
               displayName: Use Node.js 24.x
               inputs:
                 version: '24.x'
-
-              # The consumer restore (run-smoke.ps1 / run-snapshot.ps1) needs
-              # nuget.exe on PATH.
-            - task: NuGetToolInstaller@1
-              displayName: Install NuGet tools
-              inputs:
-                versionSpec: ">=4.6.0"
 
               # The final signed 4-pack (3 per-RID + meta) from the aggregator.
             - task: DownloadPipelineArtifact@2

@@ -993,7 +993,7 @@ function packNuGet(outputPath: string, platforms: string[], configurations: stri
         `repoBranch=${repoBranch}`,
         `repoCommit=${repoCommit}`,
       ].join(";") + extraProperties;
-    run(nugetExePath, [
+    run(`"${nugetExePath}"`, [
       "pack",
       `"${path.join(pkgStagingPath, nuspecFileName)}"`,
       "-Properties",
