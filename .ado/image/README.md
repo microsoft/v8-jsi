@@ -158,13 +158,14 @@ remains the default on `PATH` while the pinned minor versions remain available
 to Azure Pipelines tasks.
 
 The floating `PATH` Python can be newer than the vendored Node.js `configure`
-accepts (Python 3.15.0 was rejected by Node.js 24's 3.9–3.14 range).
-`scripts/build.ts` and `scripts/sbox-build.ts` handle this without pinning the
-`PATH` Python: they read the accepted versions from `deps/nodejs/configure`. If
-the first `PATH` Python is accepted, they keep it. Otherwise, they search
-`PATH`, the registry (PEP 514), and the Azure Pipelines tool cache and put the
-best accepted Python first on `PATH` for the build, preferring a native
-interpreter, then the newest version.
+accepts (for example, Python 3.15.0 before the vendored Node.js accepted it).
+The build scripts (`scripts/build.ts`, `scripts/sbox-build.ts`,
+`scripts/libnode-build.ts`, and `scripts/legacy-build.ts`) handle this without
+pinning the `PATH` Python: they read the accepted versions from
+`deps/nodejs/configure`. If the first `PATH` Python is accepted, they keep it.
+Otherwise, they search `PATH`, the registry (PEP 514), and the Azure Pipelines
+tool cache and put the best accepted Python first on `PATH` for the build,
+preferring a native interpreter, then the newest version.
 
 Both images provide native Python 3.14 in the tool cache as a fallback when
 the `PATH` Python is not accepted. Keep the `3.13.*` entry, which the CodeQL
