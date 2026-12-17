@@ -14,7 +14,7 @@ image to produce the VM image the build agents run on.
 
 Both Windows definitions request one toolchain — **Visual Studio 2026 Enterprise + Clang,
 Windows SDK 28000 (with 26100 and 22621 retained), Node.js 24, Python 3.13 in the Azure Pipelines tool cache,
-the latest Python on `PATH`, a native Python 3.14 off `PATH`, and .NET 10** —
+the latest Python on `PATH`, a native Python 3.14 off `PATH`, .NET 10, and NuGet on `PATH`** —
 so x64, x86, and ARM64 all build and test with the same tools once the images
 are rebuilt. The two JSONs are intentionally kept as close to
 identical as possible; they differ only where the architecture forces it (see
@@ -57,7 +57,8 @@ Most artifacts accept parameters; the managed-image build passes each JSON
 Both Windows images install VS 2026 Enterprise via `windows-visualstudio-bootstrapper`
 (`VSBootstrapperURL: https://aka.ms/vs/18/stable/vs_Enterprise.exe` — VS "18" is
 the 2026 product line), with the **same** workload string ending in
-`--includeRecommended --includeOptional`:
+`--includeRecommended --includeOptional`; the x64 string then removes the
+Incredibuild components (see [Incredibuild](#incredibuild)):
 
 | Component(s) | Why |
 |--------------|-----|
@@ -96,8 +97,10 @@ come before the artifacts that depend on them.
 | `windows-add-to-path` | Add the 7-zip installation directory to the machine `PATH` |
 | `windows-chocolatey` (`nasm`) | **x64 only** — install NASM for native builds |
 | `windows-visualstudio-bootstrapper` | VS 2026 Enterprise + the workload above |
+| `windows-powershell-invokecommand` ([`fix-deployapprecipe-redirect.ps1`](./fix-deployapprecipe-redirect.ps1)) | Add the `System.Text.Json` binding redirect that `DeployAppRecipe.exe.config` lacks; see [Visual Studio app deployment](#visual-studio-app-deployment) |
 | `windows-install-public-rust-toolchain` | Public Rust `stable` (`minimal` profile) through rustup into `%SystemDrive%\Rust`, with the x64, x86, ARM64 and ARM64EC standard libraries; see [Rust note](#rust) |
 | `Windows-NodeJS` | Node.js `24.x` (`UseARM` selects the architecture) |
+| `windows-nuget-cli` | Latest NuGet CLI (`nuget.exe`) in `%ProgramFiles%\NuGet`, added to the machine `PATH` |
 | `windows-1es-starter-install-python` | Latest Python `3.13.*` x64 build in the Azure Pipelines tool cache; see [Python note](#python) |
 | `windows-1es-starter-install-python` (`3.14.*`) | **x64 only** — latest Python `3.14.*` x64 build in the tool cache, the build scripts' fallback; see [Python note](#python) |
 | `windows-install-python` | Latest native python.org build on `PATH`; see [Python note](#python) |
@@ -120,6 +123,7 @@ Everything else is identical; only these entries differ between the two Windows 
 | winget | not provisioned separately | `windows-1es-install-winget` added |
 | NASM | installed through `windows-chocolatey` | not installed separately |
 | PowerShell | `Channel: lts` (x64 by default) | `Channel: lts`, `InstallARM64: true` |
+| Incredibuild | removed from the VS workload string; see [Incredibuild](#incredibuild) | not part of the ARM64 install |
 | `Windows-NodeJS` | `Version: 24.x`, `UseARM: false` | `Version: 24.x`, `UseARM: true` |
 | Tool-cache Python 3.13 | x64 | x64 (runs under emulation) |
 | Latest Python on `PATH` | `Architecture: x64` | `Architecture: arm64` (native) |
@@ -338,6 +342,8 @@ folder in PowerShell 7:
 ```powershell
 $embedded = @(
     @{ Json = 'windows-2025-1espt-arm64.json'; Script = 'install-winget-packages.ps1'; After = 'windows-1es-install-winget' }
+    @{ Json = 'windows-2025-1espt-x64.json'; Script = 'fix-deployapprecipe-redirect.ps1'; After = 'windows-visualstudio-bootstrapper' }
+    @{ Json = 'windows-2025-1espt-arm64.json'; Script = 'fix-deployapprecipe-redirect.ps1'; After = 'windows-visualstudio-bootstrapper' }
 )
 foreach ($e in $embedded) {
     $path = "$PWD\$($e.Json)"
@@ -366,6 +372,34 @@ Setup policy hive and the non-policy Setup hive. This prevents the Visual
 Studio Installer background updater from contacting the Microsoft CDN during a
 build, which would violate pipeline network isolation. Both registry locations
 are set because Visual Studio setup components can consult either location.
+
+### Incredibuild
+
+`--includeOptional` adds the optional Incredibuild components of the C++
+desktop workload. None of the builds on these images use them, and Visual Studio
+setup downloads their installer from IncrediBuild's site rather than from
+Microsoft's Visual Studio download servers, so a change to that installer can
+fail the whole Visual Studio step. The x64 workload string therefore ends with
+`--remove Component.IncredibuildMenu --remove Component.Incredibuild`. The ARM64
+install doesn't include these components.
+
+### Visual Studio app deployment
+
+Visual Studio 18.13's `Common7\IDE\DeployAppRecipe.exe.config` has no
+`System.Text.Json` binding redirect, while `devenv.exe.config` has one.
+`DeployAppRecipe.exe` loads the Visual Studio telemetry library, which references
+an older `System.Text.Json` than the one Visual Studio ships, so the tool exits
+with code 100 before it deploys anything. React Native for Windows uses it to
+deploy apps that aren't signed with a certificate.
+
+On both images, the `windows-powershell-invokecommand` step right after
+`windows-visualstudio-bootstrapper` runs
+[`fix-deployapprecipe-redirect.ps1`](./fix-deployapprecipe-redirect.ps1), which
+copies the `System.Text.Json` redirect from `devenv.exe.config` into
+`DeployAppRecipe.exe.config`. Copying it keeps the redirect in step with the
+installed Visual Studio, and the script changes nothing once Visual Studio ships
+the redirect itself; the step can be removed then. The script is embedded the
+same way as the WinGet script; see [WinGet during image builds](#winget-during-image-builds).
 
 ### Windows SDKs are kept side by side
 
