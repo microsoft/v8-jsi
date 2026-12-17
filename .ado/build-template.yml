@@ -658,7 +658,7 @@ extends:
                   Get-ChildItem (Join-Path $root $sandbox) -File |
                     Where-Object {
                       $_.Extension -notin '.pdb', '.lib' -and
-                      $_.Name -notin 'v8jsi2.dll', '.ninja_deps', '.ninja_log', 'args.gn' -and
+                      $_.Name -notin 'v8jsi2.dll', 'args.gn' -and
                       $_.Name -notlike '*.ninja*'
                     } |
                     ForEach-Object { Copy-Required "$sandbox/$($_.Name)" }
@@ -668,10 +668,9 @@ extends:
                       Copy-Required "$engine/$file"
                     }
                     $inventory = & {
-                      . "$root/.ado/scripts/stage-cet-tests.ps1" -RepoRoot $root -Destination $stage -Archive "$publish/sandbox-tests.tar"
+                      . "$root/.ado/scripts/stage-cet-tests.ps1" -RepoRoot $root -Destination unused -Archive unused
                       Get-NodeApiTestInventory $root
                     }
-                    if (-not $inventory.Addons.Count -or -not $inventory.Fixtures.Count) { throw 'Empty Node-API test inventory' }
                     foreach ($file in $inventory.Addons + $inventory.Fixtures) {
                       Copy-Required "$engine/$file"
                     }

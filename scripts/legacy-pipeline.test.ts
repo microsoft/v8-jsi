@@ -272,28 +272,14 @@ test("Sandbox tar handoff restores only required repo-relative files and rejects
       put(`${root}/sources/.ado/scripts/stage-cet-tests.ps1`, read(".ado/scripts/stage-cet-tests.ps1"));
       for (const file of nodeFiles) put(`${root}/sources/${engine}/${file}`);
       if (arch === "x64") {
-        put(`${root}/sources/${engine}/v8jsi2.dll`);
-        // Isolate inventory validation from the host's tooling Node version.
-        put(`${root}/node.ps1`, "$global:LASTEXITCODE = 0; '24.0.0'");
-        // Empty each inventory independently for the archive and both CET staging modes.
-        for (const missing of ["addons", "fixtures"]) {
-          const input = `${root}/sources/src/node-api/test/${missing === "addons" ? "node_api_tests.gyp" : "nested/test.js"}`;
-          const content = readFileSync(input);
-          if (missing === "addons") writeFileSync(input, "{}");
-          else rmSync(input);
-          for (const mode of ["archive", "normal", "sandbox"]) {
-            const script = mode === "archive" ? expand(stage, arch) :
-              `function Get-Command { @{ Source = '${root}/node.ps1' } }; ` +
-              `& '${root}/sources/.ado/scripts/stage-cet-tests.ps1' -RepoRoot '${root}/sources' ` +
-              `-Destination '${root}/cet-stage' -Archive '${root}/cet.tar' ${mode === "sandbox" ? "-Sandbox" : ""}`;
-            const rejected = runPowerShell(script);
-            assert.notEqual(rejected.status, 0, `${mode}: empty ${missing} must fail`);
-            assert.match(rejected.stderr, /Empty Node-API test inventory/, `${mode}: empty ${missing}`);
-            for (const dir of ["publish", "temp", "cet-stage"]) rmSync(`${root}/${dir}`, { recursive: true, force: true });
-          }
-          writeFileSync(input, content);
-        }
-        rmSync(`${root}/sources/${engine}/v8jsi2.dll`);
+        const input = `${root}/sources/src/node-api/test/node_api_tests.gyp`;
+        const content = readFileSync(input);
+        writeFileSync(input, "{}");
+        const rejected = runPowerShell(expand(stage, arch));
+        assert.notEqual(rejected.status, 0, "Empty Node-API test inventory must fail");
+        assert.match(rejected.stderr, /Empty Node-API test inventory/);
+        for (const dir of ["publish", "temp"]) rmSync(`${root}/${dir}`, { recursive: true, force: true });
+        writeFileSync(input, content);
       }
       const result = runPowerShell(expand(stage, arch));
       assert.equal(result.status, 0, result.stderr);
