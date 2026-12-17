@@ -362,6 +362,7 @@ class V8Runtime : public facebook::jsi::Runtime {
       try {
         result = hostObject->get(runtime, propId);
       } catch (const facebook::jsi::JSError &error) {
+        if (info.GetIsolate()->IsExecutionTerminating()) return;
         info.GetReturnValue().Set(v8::Undefined(info.GetIsolate()));
 
         // Schedule to throw the exception back to JS.
@@ -409,6 +410,7 @@ class V8Runtime : public facebook::jsi::Runtime {
         // Preserve legacy own-property creation after a successful host callback.
         return v8::Intercepted::kNo;
       } catch (const facebook::jsi::JSError &error) {
+        if (info.GetIsolate()->IsExecutionTerminating()) return v8::Intercepted::kYes;
         // Schedule to throw the exception back to JS.
         info.GetIsolate()->ThrowException(runtime.valueReference(error.value()));
       } catch (const std::exception &ex) {
@@ -570,6 +572,7 @@ class V8Runtime : public facebook::jsi::Runtime {
       try {
         result = hostFunctionProxy.func_(runtime, thisVal, argsVector.data(), callbackInfo.Length());
       } catch (const facebook::jsi::JSError &error) {
+        if (isolate->IsExecutionTerminating()) return;
         callbackInfo.GetReturnValue().Set(v8::Undefined(isolate));
 
         // Schedule to throw the exception back to JS
