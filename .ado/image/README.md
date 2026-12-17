@@ -14,7 +14,7 @@ image to produce the VM image the build agents run on.
 
 Both Windows definitions request one toolchain — **Visual Studio 2026 Enterprise + Clang,
 Windows SDK 28000 (with 26100 and 22621 retained), Node.js 24, Python 3.13 in the Azure Pipelines tool cache,
-the latest Python on `PATH`, a native Python 3.14 off `PATH`, and .NET 10** —
+the latest Python on `PATH`, a native Python 3.14 off `PATH`, .NET 10, and NuGet on `PATH`** —
 so x64, x86, and ARM64 all build and test with the same tools once the images
 are rebuilt. The two JSONs are intentionally kept as close to
 identical as possible; they differ only where the architecture forces it (see
