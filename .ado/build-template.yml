@@ -300,12 +300,15 @@ extends:
                   **\v8jsi2.dll
                   **\mkv8snapshot.exe
 
-          - template: /.ado/templates/build-v8jsi-legacy.yml@self
-            parameters:
-              buildPlatform: ${{ matrix.BuildPlatform }}
-              buildConfiguration: ${{ matrix.BuildConfiguration }}
-              sign: ${{ parameters.sign }}
-              fakeBuild: ${{ parameters.fakeBuild }}
+          - pwsh: |
+              New-Item -ItemType Directory -Force "$(Build.StagingDirectory)\out" | Out-Null
+            displayName: Create legacy output directory
+          - ${{ if eq(parameters.fakeBuild, false) }}:
+            - template: /.ado/templates/build-v8jsi-legacy.yml@self
+              parameters:
+                buildPlatform: ${{ matrix.BuildPlatform }}
+                buildConfiguration: ${{ matrix.BuildConfiguration }}
+                sign: ${{ parameters.sign }}
           - ${{ if and(parameters.AgentPool.X64Cet, eq(matrix.BuildPlatform, 'x64'), eq(parameters.fakeBuild, false)) }}:
             - pwsh: |
                 ./.ado/scripts/stage-cet-tests.ps1 -RepoRoot "$(Build.SourcesDirectory)" `
@@ -322,7 +325,8 @@ extends:
       # - the LibNodeCet_win_x64 job, its pack dependency, and the libnode-cet artifact
       #   staging/download steps in .ado/jobs/libnode.yml;
       # - scripts/libnode-build.ts's --stage-cet/--test-cet options/help/dispatch;
-      # - .ado/scripts/stage-cet-tests.ps1, .ado/scripts/run-cet-tests.ps1, shouldDeferCetTests and its import/branch;
+      # - .ado/scripts/stage-cet-tests.ps1's staging code (keep its inventory function for sandbox archives);
+      # - .ado/scripts/run-cet-tests.ps1, shouldDeferCetTests and its import/branch;
       # - scripts/build.ts's --test-cet-runtime option/help/dispatch and runCetTests'
       #   requireCet parameter, call arguments, and guard;
       # - scripts/cet-ci.test.ts and its entries in scripts/package.json's "test" script
@@ -663,17 +667,13 @@ extends:
                     foreach ($file in 'mkv8snapshot.exe', 'v8jsi2sb.dll', 'v8jsi_test.exe', 'node_api_tests.exe', 'node_lite.exe', 'cetrun.exe') {
                       Copy-Required "$engine/$file"
                     }
-                    $source = "$root/src/node-api/test"
-                    $gyp = Get-Content "$source/node_api_tests.gyp" -Raw
-                    $addons = [regex]::Matches($gyp, "'target_name': '([^']+)',\s*'type': 'loadable_module'")
-                    $fixtures = @(Get-ChildItem $source -Recurse -File -Filter '*.js')
-                    if (-not $addons.Count -or -not $fixtures.Count) { throw 'Empty Node-API test inventory' }
-                    foreach ($addon in $addons) {
-                      Copy-Required "$engine/$($addon.Groups[1].Value).dll"
+                    $inventory = & {
+                      . "$root/.ado/scripts/stage-cet-tests.ps1" -RepoRoot $root -Destination $stage -Archive "$publish/sandbox-tests.tar"
+                      Get-NodeApiTestInventory $root
                     }
-                    foreach ($fixture in $fixtures) {
-                      $relative = [IO.Path]::GetRelativePath($source, $fixture.FullName)
-                      Copy-Required "$engine/test-js-files/$relative"
+                    if (-not $inventory.Addons.Count -or -not $inventory.Fixtures.Count) { throw 'Empty Node-API test inventory' }
+                    foreach ($file in $inventory.Addons + $inventory.Fixtures) {
+                      Copy-Required "$engine/$file"
                     }
                   }
                   # Publish only the archive; test binaries never ship.

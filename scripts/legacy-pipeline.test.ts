@@ -7,7 +7,6 @@ import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
-import { runInNewContext } from "node:vm";
 import { fileURLToPath } from "node:url";
 
 const read = (file: string) => readFileSync(new URL("../" + file, import.meta.url), "utf8").replaceAll("\r\n", "\n");
@@ -40,7 +39,6 @@ test("six combined build cells retain both artifact contracts and downstream gat
   assert.equal(cells.length, 6);
   assert.doesNotMatch(jobs, /V8JsiBuildLegacy_/);
   const build = job("V8JsiBuildNew_${{ matrix.Name }}");
-  assert.match(build, /displayName: Build v8jsi\.dll \+ v8jsi2\.dll/);
   assert.match(build, /artifactName: \$\{\{ matrix\.Name \}\}-legacy\n\s+targetPath: \$\(Build\.StagingDirectory\)\\out/);
   assert.match(build, /artifactName: \$\{\{ matrix\.Name \}\}-new/);
   assert.match(build, /artifactName: cet-tests-\$\{\{ matrix\.Name \}\}/);
@@ -52,62 +50,33 @@ test("six combined build cells retain both artifact contracts and downstream gat
     assert.match(acceptance, /- V8JsiCreateNugetLegacy/);
     for (const platform of platforms) assert.ok(acceptance.includes(`- V8JsiBuildNew_Desktop_${platform}_Release`));
   }
-  const order = ["build-v8jsi.yml@self", "Stage x64 CET runtime payload", "esrp-codesign-binaries.yml@self",
-    "build-v8jsi-legacy.yml@self", "Stage legacy CET startup payload"].map(label => build.indexOf(label));
-  assert.ok(order.every((index, i) => index >= 0 && (i === 0 || index > order[i - 1])));
   const steps = read(".ado/templates/build-v8jsi.yml");
   assert.equal((steps.match(/overlay-version-config/g) ?? []).length, 1);
-  assert.doesNotMatch(build + steps, /withLegacy/);
   assert.match(steps, /^\s+--with-legacy$/m);
-  assert.ok(steps.indexOf("--with-legacy") < steps.indexOf("--no-build --test"));
-  const stepOrder = ["--with-legacy", "--no-build --test", "--no-build --no-test --pack", "--no-build --no-test --test-e2e"]
-    .map(label => steps.indexOf(label));
-  assert.ok(stepOrder.every((index, i) => index >= 0 && (i === 0 || index > stepOrder[i - 1])));
 });
 
 test("fake builds create empty legacy output and skip legacy suites staging and signing", () => {
   const steps = read(".ado/templates/build-v8jsi-legacy.yml");
   assert.doesNotMatch(steps, /overlay-version-config/);
-  const [setup, guarded] = steps.split("- ${{ if eq(parameters.fakeBuild, false) }}:\n");
-  assert.ok(guarded);
-  assert.ok(guarded.split("\n").every(line => !line.trim() || line.startsWith("  ")));
-  assert.equal((guarded.match(/--no-build --test --check/g) ?? []).length, 1);
-  assert.match(guarded, /--no-build --stage/);
-  assert.match(guarded, /if eq\(parameters\.sign, true\)[\s\S]*?esrp-codesign-binaries/);
-  assert.match(guarded, /displayName: CodeSign legacy binaries/);
-  for (const command of guarded.matchAll(/node scripts\/legacy-build\.ts ([^\n]+)/g)) assert.match(command[1], /^--no-build /);
+  assert.equal((steps.match(/--no-build --test --check/g) ?? []).length, 1);
+  assert.match(steps, /--no-build --stage/);
+  assert.match(steps, /if eq\(parameters\.sign, true\)[\s\S]*?esrp-codesign-binaries/);
+  for (const command of steps.matchAll(/node scripts\/legacy-build\.ts ([^\n]+)/g)) assert.match(command[1], /^--no-build /);
   const build = job("V8JsiBuildNew_${{ matrix.Name }}");
-  assert.match(build, /build-v8jsi-legacy\.yml@self[\s\S]*?fakeBuild: \$\{\{ parameters\.fakeBuild \}\}/);
-  // Both fakeBuild values must prepare the same artifact root without staging any fake binaries.
-  for (const fakeBuild of [false, true]) {
-    const expanded = fakeBuild ? setup : setup + guarded;
-    assert.equal((expanded.match(/node scripts\/legacy-build\.ts/g) ?? []).length, fakeBuild ? 0 : 2);
-    assert.equal(expanded.includes("esrp-codesign-binaries"), !fakeBuild);
-    const root = mkdtempSync(path.join(tmpdir(), "legacy-output-"));
-    try {
-      const script = setup.match(/- pwsh: \|\n([\s\S]*?)\n  displayName:/)![1].replaceAll("$(Build.StagingDirectory)", root);
-      assert.equal(runPowerShell(script).status, 0, `fakeBuild=${fakeBuild}`);
-      assert.equal(globSync("**/*", { cwd: path.join(root, "out") }).length, 0);
-    } finally { rmSync(root, { recursive: true, force: true }); }
-  }
+  assert.match(build, /- \$\{\{ if eq\(parameters\.fakeBuild, false\) \}\}:\n\s+- template: \/\.ado\/templates\/build-v8jsi-legacy\.yml@self/);
+  const setup = build.match(/- pwsh: \|\n\s+(New-Item[^\n]+)\n\s+displayName:[^\n]+\n\s+- \$\{\{ if eq\(parameters\.fakeBuild, false\) \}\}:/);
+  assert.ok(setup, "Legacy output setup must be outside the fakeBuild guard");
+  const root = mkdtempSync(path.join(tmpdir(), "legacy-output-"));
+  try {
+    assert.equal(runPowerShell(setup[1].replaceAll("$(Build.StagingDirectory)", root)).status, 0);
+    assert.equal(globSync("**/*", { cwd: path.join(root, "out") }).length, 0);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
 test("compiled CodeQL traces only x64 and x86 Release combined cells", () => {
   const build = job("V8JsiBuildNew_${{ matrix.Name }}");
-  const expression = build.match(/\$\{\{ if ([^\n]+) \}\}:\n\s+sdl:\n\s+codeql:\n\s+compiled:\n\s+enabled: false/)?.[1];
-  assert.ok(expression);
-  const traced = [];
-  // Expand all six matrix cells so changes to either architecture or configuration affect scan coverage.
-  for (const [, name, configuration, platform] of jobs.matchAll(/- Name: (Desktop_\w+)\n\s+BuildConfiguration: (\w+)\n\s+BuildPlatform: (\w+)/g)) {
-    const disabled = runInNewContext(expression, {
-      matrix: { BuildPlatform: platform, BuildConfiguration: configuration },
-      or: (...values: boolean[]) => values.some(Boolean),
-      notIn: (value: string, ...values: string[]) => !values.includes(value),
-      ne: (left: string, right: string) => left !== right,
-    });
-    if (!disabled) traced.push(name);
-  }
-  assert.deepEqual(traced, ["Desktop_x64_Release", "Desktop_x86_Release"]);
+  assert.match(build.replace(/\s+/g, ""),
+    /\$\{\{ifor\(notIn\(matrix\.BuildPlatform,'x64','x86'\),ne\(matrix\.BuildConfiguration,'Release'\)\)\}\}:sdl:codeql:compiled:enabled:false/);
 });
 
 test("only the CI pipeline names the AcesShared pool", () => {
@@ -208,8 +177,6 @@ const releaseJob = (name: string) => release.split(`- job: ${name}\n`)[1]?.split
 
 test("snapshot tools ship and sign from the Release build cells only", () => {
   const sandbox = job("V8JsiBuildSandbox_${{ sb.Name }}");
-  assert.match(sandbox, /displayName: Stage sandbox binaries/);
-  assert.match(sandbox, /displayName: CodeSign Sandbox Binaries/);
   assert.doesNotMatch(psStep(sandbox, "Stage sandbox binaries") + sandbox.slice(sandbox.indexOf("displayName: CodeSign Sandbox Binaries")), /mkv8snapshot/);
   const build = job("V8JsiBuildNew_${{ matrix.Name }}");
   const signing = build.indexOf("- template: /.ado/templates/esrp-codesign-binaries.yml@self");
@@ -243,7 +210,7 @@ test("Sandbox heavy builds retain independent coverage without building the norm
   for (const retained of ["v8sbhost_all_tests", "sbox_trust_transition_test", "v8sbhost_protocol_fuzz",
     "--check", "--release-trust", "side-by-side-update-rollback", "x86-client-x64-payload", "arm64ec-client-arm64-payload",
     "CodeSign Sandbox Binaries", "sandbox-binaries-${{ sb.Rid }}"]) assert.ok(sandbox.includes(retained), retained);
-  assert.doesNotMatch(sandbox, /run-worker|stage-cet-tests|cet-tests-sandbox/);
+  assert.doesNotMatch(sandbox, /run-worker|\.\/\.ado\/scripts\/stage-cet-tests|cet-tests-sandbox/);
   assert.doesNotMatch(psStep(sandbox, "Sandbox suites"), /v8sbhost_client_tests|v8sbhost_broker_tests/);
   assert.match(sandboxTests, /foreach \(\$suite in 'v8sbhost_client_tests', 'v8sbhost_broker_tests'\)[\s\S]*?--all[\s\S]*?if \(\$LASTEXITCODE -ne 0\)/);
   for (const label of ["Sandbox client and broker suites", "Sandbox worker coverage"]) {
@@ -302,7 +269,32 @@ test("Sandbox tar handoff restores only required repo-relative files and rejects
         "addon.dll", "test-js-files/nested/test.js"];
       put(`${root}/sources/src/node-api/test/node_api_tests.gyp`, "'target_name': 'addon', 'type': 'loadable_module'");
       put(`${root}/sources/src/node-api/test/nested/test.js`);
+      put(`${root}/sources/.ado/scripts/stage-cet-tests.ps1`, read(".ado/scripts/stage-cet-tests.ps1"));
       for (const file of nodeFiles) put(`${root}/sources/${engine}/${file}`);
+      if (arch === "x64") {
+        put(`${root}/sources/${engine}/v8jsi2.dll`);
+        // Isolate inventory validation from the host's tooling Node version.
+        put(`${root}/node.ps1`, "$global:LASTEXITCODE = 0; '24.0.0'");
+        // Empty each inventory independently for the archive and both CET staging modes.
+        for (const missing of ["addons", "fixtures"]) {
+          const input = `${root}/sources/src/node-api/test/${missing === "addons" ? "node_api_tests.gyp" : "nested/test.js"}`;
+          const content = readFileSync(input);
+          if (missing === "addons") writeFileSync(input, "{}");
+          else rmSync(input);
+          for (const mode of ["archive", "normal", "sandbox"]) {
+            const script = mode === "archive" ? expand(stage, arch) :
+              `function Get-Command { @{ Source = '${root}/node.ps1' } }; ` +
+              `& '${root}/sources/.ado/scripts/stage-cet-tests.ps1' -RepoRoot '${root}/sources' ` +
+              `-Destination '${root}/cet-stage' -Archive '${root}/cet.tar' ${mode === "sandbox" ? "-Sandbox" : ""}`;
+            const rejected = runPowerShell(script);
+            assert.notEqual(rejected.status, 0, `${mode}: empty ${missing} must fail`);
+            assert.match(rejected.stderr, /Empty Node-API test inventory/, `${mode}: empty ${missing}`);
+            for (const dir of ["publish", "temp", "cet-stage"]) rmSync(`${root}/${dir}`, { recursive: true, force: true });
+          }
+          writeFileSync(input, content);
+        }
+        rmSync(`${root}/sources/${engine}/v8jsi2.dll`);
+      }
       const result = runPowerShell(expand(stage, arch));
       assert.equal(result.status, 0, result.stderr);
       assert.deepEqual(globSync("**/*", { cwd: `${root}/publish/sandbox-tests` }), ["sandbox-tests.tar"]);

@@ -18,6 +18,18 @@ function Copy-Required([string] $Source, [string] $Target) {
     Copy-Item -LiteralPath $Source -Destination $Target
 }
 
+function Get-NodeApiTestInventory([string] $RepoRoot) {
+    # Derive output-relative addon and fixture paths from the build's inputs.
+    $source = "$RepoRoot/src/node-api/test"
+    $gyp = Get-Content "$source/node_api_tests.gyp" -Raw
+    @{
+        Addons = @([regex]::Matches($gyp, "'target_name': '([^']+)',\s*'type': 'loadable_module'") |
+            ForEach-Object { $_.Groups[1].Value + '.dll' })
+        Fixtures = @(Get-ChildItem $source -Recurse -File -Filter '*.js' |
+            ForEach-Object { 'test-js-files/' + [IO.Path]::GetRelativePath($source, $_.FullName) })
+    }
+}
+
 if ($MyInvocation.InvocationName -ne '.') {
     if ($Sandbox -and $Legacy) { throw 'Sandbox and legacy payloads must be isolated' }
     if ((Test-Path $Destination) -and (Get-ChildItem $Destination -Force)) { throw 'CET staging directory must be empty' }
@@ -50,19 +62,10 @@ if ($MyInvocation.InvocationName -ne '.') {
         foreach ($file in $engine, 'v8jsi_test.exe', 'node_api_tests.exe', 'node_lite.exe', 'cetrun.exe') {
             Copy-Required "$out/$file" "$dst/$file"
         }
-        # Derive the complete addon and fixture inventories from the build's inputs.
-        $source = "$RepoRoot/src/node-api/test"
-        $gyp = Get-Content "$source/node_api_tests.gyp" -Raw
-        $addons = [regex]::Matches($gyp, "'target_name': '([^']+)',\s*'type': 'loadable_module'")
-        $fixtures = @(Get-ChildItem $source -Recurse -File -Filter '*.js')
-        if (-not $addons.Count -or -not $fixtures.Count) { throw 'Empty Node-API test inventory' }
-        foreach ($addon in $addons) {
-            $file = $addon.Groups[1].Value + '.dll'
+        $inventory = Get-NodeApiTestInventory $RepoRoot
+        if (-not $inventory.Addons.Count -or -not $inventory.Fixtures.Count) { throw 'Empty Node-API test inventory' }
+        foreach ($file in $inventory.Addons + $inventory.Fixtures) {
             Copy-Required "$out/$file" "$dst/$file"
-        }
-        foreach ($fixture in $fixtures) {
-            $relative = [IO.Path]::GetRelativePath($source, $fixture.FullName)
-            Copy-Required "$out/test-js-files/$relative" "$dst/test-js-files/$relative"
         }
         if ($Sandbox) {
             # Use the tested developer payload, not the signed release-trust layout.
