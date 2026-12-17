@@ -6,11 +6,11 @@ roles use `<host architecture><tier>`; x86 cross-builds use x64 roles.
 
 | Role | Jobs |
 | --- | --- |
-| `X64Light` | Version setup, packaging, x64/x86 acceptance, Windows and Linux x64 LibNode smoke tests, and tagging |
-| `X64Build` | Windows x64/x86 legacy and Node.js-source V8-JSI builds; Windows x64 LibNode builds |
+| `X64Light` | Version setup, packaging, x64/x86 acceptance, `V8JsiSandboxTests_x64`, Windows and Linux x64 LibNode smoke tests, and tagging |
+| `X64Build` | Windows x64/x86 combined v8jsi.dll + v8jsi2.dll builds; Windows x64 LibNode builds |
 | `X64Heavy` | Windows x64/x86 sandbox builds; Linux x64 LibNode builds |
-| `Arm64Light` | ARM64 acceptance and Windows and Linux ARM64 LibNode smoke tests |
-| `Arm64Build` | ARM64 legacy and Node.js-source V8-JSI builds |
+| `Arm64Light` | ARM64 acceptance, `V8JsiSandboxTests_arm64`, and Windows and Linux ARM64 LibNode smoke tests |
+| `Arm64Build` | ARM64 combined v8jsi.dll + v8jsi2.dll builds |
 | `Arm64Heavy` | Windows ARM64 sandbox builds; Windows and Linux ARM64 LibNode builds |
 | `X64Cet` | Dedicated Windows Server CET tests |
 | `MacOS` | Apple silicon pool for macOS LibNode builds and smoke tests |

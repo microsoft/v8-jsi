@@ -7,11 +7,6 @@ parameters:
   type: boolean
 
 steps:
-- template: /.ado/templates/overlay-version-config.yml@self
-- pwsh: |
-    node scripts/legacy-build.ts --platform ${{ parameters.buildPlatform }} --configuration ${{ lower(parameters.buildConfiguration) }}
-  displayName: Build v8jsi.dll
-  workingDirectory: $(Build.SourcesDirectory)
 - pwsh: |
     node scripts/legacy-build.ts --no-build --test --check --platform ${{ parameters.buildPlatform }} --configuration ${{ lower(parameters.buildConfiguration) }}
   displayName: Legacy suites and hardening gates
@@ -23,6 +18,7 @@ steps:
 - ${{ if eq(parameters.sign, true) }}:
   - template: /.ado/templates/esrp-codesign-binaries.yml@self
     parameters:
+      displayName: CodeSign legacy binaries
       folderPath: $(Build.StagingDirectory)\out\pkg-staging
       pattern: '**\v8jsi.dll'
       keyCode: CP-230012

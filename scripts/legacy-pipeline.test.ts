@@ -7,10 +7,77 @@ import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 
 const read = (file: string) => readFileSync(new URL("../" + file, import.meta.url), "utf8").replaceAll("\r\n", "\n");
 const jobs = read(".ado/build-template.yml");
 const job = (name: string) => jobs.split(`- job: ${name}\n`)[1]?.split(/\n\s*- job:/)[0] ?? "";
+const runPowerShell = (script: string, env = {}) => spawnSync("pwsh", ["-NoProfile", "-NonInteractive", "-Command", script],
+  { encoding: "utf8", timeout: 30_000, env: { ...process.env, ...env } });
+
+test("combined build option is documented and rejects the sandbox engine", () => {
+  const cli = new URL("./build.ts", import.meta.url);
+  const invoke = (...args: string[]) => spawnSync(process.execPath, [fileURLToPath(cli), ...args],
+    { encoding: "utf8", timeout: 30_000 });
+  const help = invoke("--help");
+  assert.equal(help.status, 0, help.stderr);
+  assert.match(help.stdout, /--with-legacy/);
+  const rejected = invoke("--with-legacy", "--build-v8jsisb", "--no-build", "--no-test");
+  assert.notEqual(rejected.status, 0);
+  assert.match(rejected.stderr, /--with-legacy cannot be combined with --build-v8jsisb/);
+  const configure = read("deps/nodejs/configure.py");
+  assert.match(configure, /if options\.build_v8jsi_legacy and options\.build_v8jsisb:\s+parser\.error/);
+  assert.doesNotMatch(configure, /if options\.build_v8jsi_legacy and .*options\.build_v8jsi\b/);
+  const legacyGyp = read("src/legacy/v8jsi_legacy.gyp");
+  assert.doesNotMatch(legacyGyp, /<\(v8jsi_source_link_json\)/);
+  assert.match(legacyGyp, /pdbstream:sourcelink=<\(v8jsi_legacy_source_link_json\)/);
+  assert.match(configure, /output\['variables'\]\['v8jsi_legacy_source_link_json'\]/);
+});
+
+test("six combined build cells retain both artifact contracts and downstream gates", () => {
+  const cells = [...jobs.matchAll(/- Name: (Desktop_\w+)\n\s+BuildConfiguration: (\w+)\n\s+BuildPlatform: (\w+)/g)];
+  assert.equal(cells.length, 6);
+  assert.doesNotMatch(jobs, /V8JsiBuildLegacy_/);
+  const build = job("V8JsiBuildNew_${{ matrix.Name }}");
+  assert.match(build, /artifactName: \$\{\{ matrix\.Name \}\}-legacy\n\s+targetPath: \$\(Build\.StagingDirectory\)\\out/);
+  assert.match(build, /artifactName: \$\{\{ matrix\.Name \}\}-new/);
+  assert.match(build, /artifactName: cet-tests-\$\{\{ matrix\.Name \}\}/);
+  assert.match(build, /if ne\(parameters\.pipelineKind, 'msPR'\)[\s\S]*?NuGetAuthenticate@1/);
+  assert.match(job("V8JsiCreateNugetLegacy"), /each matrix in parameters\.BuildMatrix[\s\S]*?V8JsiBuildNew_\$\{\{ matrix\.Name \}\}/);
+  assert.match(job("V8JsiCetServer_${{ matrix.Name }}"), /dependsOn:\s+- V8JsiBuildNew_\$\{\{ matrix\.Name \}\}\s+timeoutInMinutes/);
+  for (const [host, platforms] of [["x64host", ["x64", "x86"]], ["ARM64", ["ARM64"]]] as const) {
+    const acceptance = job(`V8JsiAcceptanceLegacy_${host}`);
+    assert.match(acceptance, /- V8JsiCreateNugetLegacy/);
+    for (const platform of platforms) assert.ok(acceptance.includes(`- V8JsiBuildNew_Desktop_${platform}_Release`));
+  }
+  const steps = read(".ado/templates/build-v8jsi.yml");
+  assert.equal((steps.match(/overlay-version-config/g) ?? []).length, 1);
+  assert.match(steps, /^\s+--with-legacy$/m);
+});
+
+test("fake builds create empty legacy output and skip legacy suites staging and signing", () => {
+  const steps = read(".ado/templates/build-v8jsi-legacy.yml");
+  assert.doesNotMatch(steps, /overlay-version-config/);
+  assert.equal((steps.match(/--no-build --test --check/g) ?? []).length, 1);
+  assert.match(steps, /--no-build --stage/);
+  assert.match(steps, /if eq\(parameters\.sign, true\)[\s\S]*?esrp-codesign-binaries/);
+  for (const command of steps.matchAll(/node scripts\/legacy-build\.ts ([^\n]+)/g)) assert.match(command[1], /^--no-build /);
+  const build = job("V8JsiBuildNew_${{ matrix.Name }}");
+  assert.match(build, /- \$\{\{ if eq\(parameters\.fakeBuild, false\) \}\}:\n\s+- template: \/\.ado\/templates\/build-v8jsi-legacy\.yml@self/);
+  const setup = build.match(/- pwsh: \|\n\s+(New-Item[^\n]+)\n\s+displayName:[^\n]+\n\s+- \$\{\{ if eq\(parameters\.fakeBuild, false\) \}\}:/);
+  assert.ok(setup, "Legacy output setup must be outside the fakeBuild guard");
+  const root = mkdtempSync(path.join(tmpdir(), "legacy-output-"));
+  try {
+    assert.equal(runPowerShell(setup[1].replaceAll("$(Build.StagingDirectory)", root)).status, 0);
+    assert.equal(globSync("**/*", { cwd: path.join(root, "out") }).length, 0);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test("compiled CodeQL traces only x64 and x86 Release combined cells", () => {
+  const build = job("V8JsiBuildNew_${{ matrix.Name }}");
+  assert.match(build.replace(/\s+/g, ""),
+    /\$\{\{ifor\(notIn\(matrix\.BuildPlatform,'x64','x86'\),ne\(matrix\.BuildConfiguration,'Release'\)\)\}\}:sdl:codeql:compiled:enabled:false/);
+});
 
 test("only the CI pipeline names the AcesShared pool", () => {
   const references = globSync(["**/*.yml", "**/*.yaml"], { cwd: new URL("../.ado/", import.meta.url) })
@@ -107,8 +174,153 @@ test("legacy Guardian receives adjacent PDBs only after packaging", () => {
 
 const release = read(".ado/release-pipeline.yml");
 const releaseJob = (name: string) => release.split(`- job: ${name}\n`)[1]?.split(/\n\s*- job:/)[0] ?? "";
-const runPowerShell = (script: string, env = {}) => spawnSync("pwsh", ["-NoProfile", "-NonInteractive", "-Command", script],
-  { encoding: "utf8", timeout: 30_000, env: { ...process.env, ...env } });
+
+test("snapshot tools ship and sign from the Release build cells only", () => {
+  const sandbox = job("V8JsiBuildSandbox_${{ sb.Name }}");
+  assert.doesNotMatch(psStep(sandbox, "Stage sandbox binaries") + sandbox.slice(sandbox.indexOf("displayName: CodeSign Sandbox Binaries")), /mkv8snapshot/);
+  const build = job("V8JsiBuildNew_${{ matrix.Name }}");
+  const signing = build.indexOf("- template: /.ado/templates/esrp-codesign-binaries.yml@self");
+  assert.ok(build.indexOf("displayName: Stage x64 CET runtime payload") >= 0);
+  assert.ok(signing > build.indexOf("displayName: Stage x64 CET runtime payload"));
+  assert.match(build.slice(signing), /folderPath: \$\(Build\.StagingDirectory\)\\out-new\\pkg-staging\n\s+pattern: \|\n\s+\*\*\\v8jsi2\.dll\n\s+\*\*\\mkv8snapshot\.exe/);
+  assert.match(build.slice(0, signing), /\$tool\.PackagedTool = "\$\(Build\.StagingDirectory\)\/out-new\/pkg-staging\/build\/native\/win-x64\/mkv8snapshot\.exe"/);
+  assert.deepEqual([...releaseJob("publish_symbols_job_new").matchAll(/artifactName: (Desktop_\w+_Release-new)/g)].map(([, name]) => name),
+    ["Desktop_x64_Release-new", "Desktop_x86_Release-new", "Desktop_ARM64_Release-new"]);
+});
+
+test("snapshot tool Guardian suppression targets only the build cell", () => {
+  const suppressions = JSON.parse(read(".ado/guardian/sdl/.gdnsuppress"));
+  const targets = Object.values<{ ruleId: string; target: string }>(suppressions.results)
+    .filter(entry => entry.ruleId === "BA2025" && entry.target.endsWith("/mkv8snapshot.exe"))
+    .map(entry => entry.target).sort();
+  assert.deepEqual(targets, [
+    "out-new/pkg-staging/build/native/win-x64/mkv8snapshot.exe",
+  ]);
+});
+
+const sandbox = job("V8JsiBuildSandbox_${{ sb.Name }}");
+const sandboxTests = job("V8JsiSandboxTests_${{ sb.Name }}");
+const psStep = (body: string, label: string) => {
+  const end = body.indexOf(`displayName: ${label}`);
+  assert.ok(end >= 0, label);
+  const start = body.lastIndexOf("- pwsh: |\n", end);
+  assert.ok(start >= 0, label);
+  return body.slice(start + "- pwsh: |\n".length, end).trimEnd();
+};
+
+test("Sandbox heavy builds retain independent coverage without building the normal engine", () => {
+  const builds = sandbox.match(/node scripts\/build\.ts[\s\S]*?(?=\n\s+if \(\$LASTEXITCODE)/g)!;
+  assert.equal(builds.length, 2);
+  for (const build of builds) assert.match(build, /--build-v8jsisb/);
+  assert.match(sandbox, /foreach \(\$pass in 1, 2\)/);
+  for (const suite of ["protocol", "run_envelope", "dispatcher", "config", "spawn_config", "layout_release"]) {
+    assert.match(sandbox, new RegExp(`'v8sbhost_${suite}_tests'`));
+    assert.doesNotMatch(sandboxTests, new RegExp(`'v8sbhost_${suite}_tests'`));
+  }
+  for (const retained of ["v8sbhost_all_tests", "sbox_trust_transition_test", "v8sbhost_protocol_fuzz",
+    "--check", "--release-trust", "side-by-side-update-rollback", "x86-client-x64-payload", "arm64ec-client-arm64-payload",
+    "CodeSign Sandbox Binaries", "sandbox-binaries-${{ sb.Rid }}"]) assert.ok(sandbox.includes(retained), retained);
+  assert.doesNotMatch(sandbox, /run-worker|\.\/\.ado\/scripts\/stage-cet-tests|cet-tests-sandbox/);
+  assert.doesNotMatch(psStep(sandbox, "Sandbox suites"), /v8sbhost_client_tests|v8sbhost_broker_tests/);
+  assert.match(sandboxTests, /foreach \(\$suite in 'v8sbhost_client_tests', 'v8sbhost_broker_tests'\)[\s\S]*?--all[\s\S]*?if \(\$LASTEXITCODE -ne 0\)/);
+  for (const label of ["Sandbox client and broker suites", "Sandbox worker coverage"]) {
+    assert.match(psStep(sandboxTests, label), /Get-ChildItem env:CODEQL_\* \| Where-Object Name -notin 'CODEQL_DIST', 'CODEQL_PLATFORM' \| Remove-Item/);
+  }
+  assert.match(sandboxTests, /if eq\(sb.BuildPlatform, 'x64'\)[\s\S]*?run-worker\.ps1 -SandboxOut .*sb.SboxOutDir.*\n\s+-EngineOut .*deps\/nodejs\/out\/Release/);
+  assert.match(sandboxTests, /if and\(parameters.AgentPool.X64Cet, eq\(sb.BuildPlatform, 'x64'\)\)[\s\S]*?stage-cet-tests.ps1[\s\S]*?-Sandbox/);
+});
+
+test("Sandbox follow-on jobs join Release cells on light native hosts and gate packaging and CET", () => {
+  assert.match(sandboxTests, /dependsOn:\s+- V8JsiBuildSandbox_\$\{\{ sb.Name \}\}/);
+  for (const arch of ["x64", "ARM64"]) {
+    assert.ok(sandboxTests.includes(`- V8JsiBuildNew_Desktop_${arch}_Release`));
+    assert.ok(sandboxTests.includes(`artifactName: Desktop_${arch}_Release-new`));
+  }
+  assert.match(sandboxTests, /parameters.AgentPool.X64Light/);
+  assert.match(sandboxTests, /coalesce\(parameters.AgentPool.Arm64Light, parameters.AgentPool.Arm64Build\)/);
+  assert.match(sandboxTests, /image: windows-2025-1espt-arm64\s+os: windows\s+hostArchitecture: arm64/);
+  assert.match(sandboxTests, /codeql:\s+compiled:\s+enabled: false/);
+  assert.match(sandboxTests, /checkout: self\s+lfs: false/);
+  assert.match(sandboxTests, /version: '24.x'/);
+  assert.equal((sandboxTests.match(/patterns:/g) ?? []).length, 1);
+  assert.match(sandboxTests, /patterns: '\*\*\/v8jsi2.dll'/);
+  const extraction = psStep(sandboxTests, "Extract sandbox test payload on sources volume");
+  assert.match(extraction, /icacls.exe \$sandboxOut \/grant '\*S-1-15-2-1:\(OI\)\(CI\)\(RX\)' '\*S-1-15-2-2:\(OI\)\(CI\)\(RX\)' \/T \/Q/);
+  assert.match(extraction, /if \(\$LASTEXITCODE -ne 0\) \{ throw "Sandbox test permissions failed/);
+  assert.match(job("V8JsiCetServerSandbox_${{ sb.Name }}"), /dependsOn: V8JsiSandboxTests_\$\{\{ sb.Name \}\}/);
+  const guard = "and(ne(sb.BuildPlatform, 'x86'), eq(parameters.fakeBuild, false))";
+  assert.ok(sandbox.includes(`if ${guard} }}:\n              - output: pipelineArtifact\n                artifactName: sandbox-tests-`));
+  assert.ok(jobs.includes(`if ${guard} }}:\n          - job: V8JsiSandboxTests_`));
+  assert.ok(job("V8JsiCreateNugetNew").includes(`if ${guard} }}:\n            - V8JsiSandboxTests_`));
+  assert.match(sandbox, /if eq\(parameters.fakeBuild, false\)[\s\S]*?if ne\(sb.BuildPlatform, 'x86'\)[\s\S]*?displayName: Archive sandbox test payload/);
+  assert.ok(sandboxTests.includes("${{ if and(parameters.AgentPool.X64Cet, eq(sb.BuildPlatform, 'x64')) }}:\n                outputs:\n                - output: pipelineArtifact"));
+});
+
+test("Sandbox tar handoff restores only required repo-relative files and rejects incomplete inputs", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "sandbox-handoff-"));
+  const put = (file: string, content = "x") => { mkdirSync(path.dirname(file), { recursive: true }); writeFileSync(file, content); };
+  const expand = (script: string, arch = "x64") => script.replaceAll("$(Build.SourcesDirectory)", `${root}/sources`)
+    .replaceAll("$(Agent.TempDirectory)", `${root}/temp`).replaceAll("$(Build.StagingDirectory)", `${root}/publish`)
+    .replaceAll("${{ sb.SboxOutDir }}", `deps/chromium/out/sandbox-${arch}`).replaceAll("${{ sb.BuildPlatform }}", arch);
+  const stage = psStep(sandbox, "Archive sandbox test payload");
+  const extract = psStep(sandboxTests, "Extract sandbox test payload on sources volume");
+  const place = psStep(sandboxTests, "Place Release engine beside sandbox plugin");
+  try {
+    // Tiny generated inventories cover both native layouts, including nested built JS and an addon.
+    for (const arch of ["x64", "arm64"]) {
+      const base = `deps/chromium/out/sandbox-${arch}`;
+      const files = ["sbox.exe", "v8sbhost.dll", "v8jsi2sb.dll", "v8sbhost_client_tests.exe", "v8sbhost_broker_tests.exe", "data.bin"];
+      for (const file of [...files, "v8jsi2.dll", "ignored.pdb", "ignored.lib", "obj/ignored.exe",
+        ".ninja_deps", ".ninja_log", "build.ninja", "toolchain.ninja", "build.ninja.d", "build.ninja.stamp", "args.gn"]) {
+        put(`${root}/sources/${base}/${file}`);
+      }
+      const engine = "deps/nodejs/out/Release";
+      const nodeFiles = ["mkv8snapshot.exe", "v8jsi2sb.dll", "v8jsi_test.exe", "node_api_tests.exe", "node_lite.exe", "cetrun.exe",
+        "addon.dll", "test-js-files/nested/test.js"];
+      put(`${root}/sources/src/node-api/test/node_api_tests.gyp`, "'target_name': 'addon', 'type': 'loadable_module'");
+      put(`${root}/sources/src/node-api/test/nested/test.js`);
+      put(`${root}/sources/.ado/scripts/stage-cet-tests.ps1`, read(".ado/scripts/stage-cet-tests.ps1"));
+      for (const file of nodeFiles) put(`${root}/sources/${engine}/${file}`);
+      if (arch === "x64") {
+        const input = `${root}/sources/src/node-api/test/node_api_tests.gyp`;
+        const content = readFileSync(input);
+        writeFileSync(input, "{}");
+        const rejected = runPowerShell(expand(stage, arch));
+        assert.notEqual(rejected.status, 0, "Empty Node-API test inventory must fail");
+        assert.match(rejected.stderr, /Empty Node-API test inventory/);
+        for (const dir of ["publish", "temp"]) rmSync(`${root}/${dir}`, { recursive: true, force: true });
+        writeFileSync(input, content);
+      }
+      const result = runPowerShell(expand(stage, arch));
+      assert.equal(result.status, 0, result.stderr);
+      assert.deepEqual(globSync("**/*", { cwd: `${root}/publish/sandbox-tests` }), ["sandbox-tests.tar"]);
+      mkdirSync(`${root}/temp/sandbox-tests-download`, { recursive: true });
+      writeFileSync(`${root}/temp/sandbox-tests-download/sandbox-tests.tar`, readFileSync(`${root}/publish/sandbox-tests/sandbox-tests.tar`));
+      rmSync(`${root}/sources`, { recursive: true });
+      mkdirSync(`${root}/sources`);
+      const restored = runPowerShell(expand(extract, arch));
+      assert.equal(restored.status, 0, restored.stderr);
+      assert.deepEqual(globSync("**/*", { cwd: `${root}/sources`, withFileTypes: true }).filter(f => f.isFile())
+        .map(f => path.relative(`${root}/sources`, path.join(f.parentPath, f.name)).replaceAll("\\", "/")).sort(),
+      [...files.map(f => `${base}/${f}`), ...(arch === "x64" ? nodeFiles.map(f => `${engine}/${f}`) : [])].sort());
+      assert.notEqual(runPowerShell(expand(place, arch)).status, 0, "Missing Release engine must fail");
+      put(`${root}/temp/sandbox-engine-download/build/native/v8jsi2.dll`, "release-engine");
+      assert.equal(runPowerShell(expand(place, arch)).status, 0);
+      assert.equal(readFileSync(`${root}/sources/${base}/v8jsi2.dll`, "utf8"), "release-engine");
+      put(`${root}/temp/sandbox-engine-download/duplicate/v8jsi2.dll`);
+      assert.notEqual(runPowerShell(expand(place, arch)).status, 0, "Duplicate Release engines must fail");
+      put(`${root}/temp/sandbox-tests-download/extra.dll`);
+      assert.notEqual(runPowerShell(expand(extract, arch)).status, 0, "Loose artifact binaries must fail");
+      rmSync(`${root}/temp/sandbox-tests-download/extra.dll`);
+      writeFileSync(`${root}/temp/sandbox-tests-download/sandbox-tests.tar`, "not a tar");
+      assert.notEqual(runPowerShell(expand(extract, arch)).status, 0, "Tar extraction errors must fail");
+      rmSync(`${root}/publish`, { recursive: true }); rmSync(`${root}/temp`, { recursive: true });
+      rmSync(`${root}/sources/${base}/v8sbhost.dll`);
+      assert.notEqual(runPowerShell(expand(stage, arch)).status, 0, "Missing required plugin must fail");
+      for (const dir of ["sources", "publish", "temp"]) rmSync(`${root}/${dir}`, { recursive: true, force: true });
+    }
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
 const continueOnError = /^\s*(?:-\s*)?['"]?continueOnError['"]?\s*:/im;
 const listItems = (text: string, indent: number) => text.split(new RegExp(`^ {${indent}}- `, "m"))
   .slice(1).map(item => " ".repeat(indent + 2) + item);

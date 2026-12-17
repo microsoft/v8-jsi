@@ -111,17 +111,6 @@
       "createdDate": "2026-12-16 00:00:00Z",
       "justification": "The x64 snapshot tool links /CETCOMPAT:NO because V8 includes its CET mode in the snapshot version tag, so a CET-marked tool would create default blobs that depend on whether the creating machine enables shadow stacks; --cet-compatible creates blobs for hosts with shadow stacks. Scoped to this packaged tool in the normal and sandbox packages; the engine DLLs are not suppressed. Remove when the tool links /CETCOMPAT, once its default output no longer depends on the creating process's shadow-stack policy."
     },
-    "1471455b29fa9089d132f0dfe59197f342c948434564f63095122e5b2bf30f91": {
-      "signature": "1471455b29fa9089d132f0dfe59197f342c948434564f63095122e5b2bf30f91",
-      "target": "sandbox/build/native/win-x64/mkv8snapshot.exe",
-      "memberOf": [
-        "default"
-      ],
-      "tool": "binskim",
-      "ruleId": "BA2025",
-      "createdDate": "2026-12-16 00:00:00Z",
-      "justification": "The x64 snapshot tool links /CETCOMPAT:NO because V8 includes its CET mode in the snapshot version tag, so a CET-marked tool would create default blobs that depend on whether the creating machine enables shadow stacks; --cet-compatible creates blobs for hosts with shadow stacks. Scoped to this packaged tool in the normal and sandbox packages; the engine DLLs are not suppressed. Remove when the tool links /CETCOMPAT, once its default output no longer depends on the creating process's shadow-stack policy."
-    },
     "a6a7a0ecbe67480ed4f94861ea50f32bc2217e0c0f84523d38243bbe17500cca": {
       "signature": "a6a7a0ecbe67480ed4f94861ea50f32bc2217e0c0f84523d38243bbe17500cca",
       "target": "out/symbols/x86-Release/v8jsi.dll",

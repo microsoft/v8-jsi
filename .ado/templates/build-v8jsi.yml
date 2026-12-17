@@ -30,8 +30,9 @@ steps:
   - pwsh: |
       node scripts/build.ts `
           --platform ${{parameters.buildPlatform}} `
-          --configuration ${{parameters.buildConfiguration}}
-    displayName: Build v8jsi2.dll via scripts/build.ts
+          --configuration ${{parameters.buildConfiguration}} `
+          --with-legacy
+    displayName: Build engines via scripts/build.ts
     workingDirectory: $(Build.SourcesDirectory)
 
     # Runs both gtest binaries (v8jsi_test + node_api_tests). build.ts skips

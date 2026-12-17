@@ -39,6 +39,11 @@ Canonical entry point:
 node scripts\build.ts --platform x64 --configuration release   # or: debug
 ```
 
+Add `--with-legacy` to build `v8jsi.dll` and `v8jsi2.dll` from one configure
+and shared V8 graph; `--test` then tests and checks both products. On a
+cross-host build, `--with-legacy --test` runs only the legacy checks, not tests.
+This flag cannot be combined with `--build-v8jsisb`.
+
 The legacy C++ JSI build uses `scripts/legacy-build.ts`, which passes the
 `v8jsilegacy` token and `cfg` to `vcbuild.bat`. It supports x64, x86, and arm64,
 with release or debug configuration:
@@ -50,9 +55,9 @@ node scripts\legacy-build.ts --platform x64 --configuration release --no-build -
 package payload. `ReactNative.V8Jsi.Windows` is released only to the internal
 ms/react-native-public and office/office feeds, not nuget.org.
 
-The legacy build shares `deps/nodejs/out/<Config>` with the other builds but
-uses a different engine configuration. After switching, build again until
-nearly a no-op before testing; never build variants concurrently there.
+The legacy and v8jsi2 builds share `deps/nodejs/out/<Config>` and V8 settings.
+Never build variants concurrently there. After switching between a legacy or
+combined build and `--build-v8jsisb`, build again until nearly a no-op, then test.
 
 Raw `vcbuild.bat` (narrow-build flags spelled out):
 ```powershell

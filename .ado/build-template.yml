@@ -197,66 +197,9 @@ extends:
           workingDirectory: $(Build.SourcesDirectory)
 
 
-      # Legacy uses isolated agents/output directories, including Debug artifacts.
-      - ${{ each matrix in parameters.BuildMatrix }}:
-        - job: V8JsiBuildLegacy_${{ matrix.Name }}
-          displayName: Build legacy V8-JSI ${{ matrix.Name }}
-          dependsOn: V8JsiComputeVersion
-          timeoutInMinutes: 1200
-          ${{ if eq(matrix.BuildPlatform, 'arm64') }}:
-            pool:
-              name: ${{ parameters.AgentPool.Arm64Build }}
-              image: windows-2025-1espt-arm64
-              os: windows
-              hostArchitecture: arm64
-          ${{ else }}:
-            pool:
-              name: ${{ parameters.AgentPool.X64Build }}
-              demands: ImageOverride -equals windows-2025-1espt
-          variables:
-          - name: Packaging.EnableSBOMSigning
-            value: ${{ startsWith(variables['System.CollectionUri'], 'https://dev.azure.com/microsoft') }}
-          templateContext:
-            # On main, CodeQL traces each job at most once every 72 hours, and a
-            # traced legacy job takes 4.5 to 14.5 hours (the Debug cells run out of
-            # memory). Only the x64 Release cell is traced: it analyzes the legacy
-            # sources, and the V8-JSI (Node.js source) and Windows LibNode jobs
-            # analyze V8. CodeQL can't trace the ARM64 agents anyway.
-            ${{ if or(ne(matrix.BuildPlatform, 'x64'), ne(matrix.BuildConfiguration, 'Release')) }}:
-              sdl:
-                codeql:
-                  compiled:
-                    enabled: false
-            outputs:
-            - output: pipelineArtifact
-              artifactName: ${{ matrix.Name }}-legacy
-              targetPath: $(Build.StagingDirectory)\out
-          steps:
-          - task: UseNode@1
-            inputs:
-              version: '24.x'
-          - task: NuGetToolInstaller@1
-            inputs:
-              versionSpec: ">=4.6.0"
-          - ${{ if ne(parameters.pipelineKind, 'msPR') }}:
-            - task: NuGetAuthenticate@1
-              displayName: Authenticate NuGet (BinSkim feed)
-          - template: /.ado/templates/build-v8jsi-legacy.yml@self
-            parameters:
-              buildPlatform: ${{ matrix.BuildPlatform }}
-              buildConfiguration: ${{ matrix.BuildConfiguration }}
-              sign: ${{ parameters.sign }}
-          - ${{ if and(parameters.AgentPool.X64Cet, eq(matrix.BuildPlatform, 'x64'), eq(parameters.fakeBuild, false)) }}:
-            - pwsh: |
-                ./.ado/scripts/stage-cet-tests.ps1 -RepoRoot "$(Build.SourcesDirectory)" `
-                    -Destination "$(Agent.TempDirectory)/cet-startup" -Legacy `
-                    -Configuration ${{ matrix.BuildConfiguration }} `
-                    -Archive "$(Build.StagingDirectory)/out/cet-startup.tar"
-              displayName: Stage legacy CET startup payload
-
       - ${{ each matrix in parameters.BuildMatrix }}:
         - job: V8JsiBuildNew_${{ matrix.Name }}
-          displayName: Build V8-JSI (Node.js source) ${{ matrix.Name }}
+          displayName: Build v8jsi.dll + v8jsi2.dll (${{ matrix.Name }})
 
           # Wait for the computed config.json (overlaid in templates/build-v8jsi.yml).
           dependsOn: V8JsiComputeVersion
@@ -285,10 +228,20 @@ extends:
             value: ${{ startsWith(variables['System.CollectionUri'], 'https://dev.azure.com/microsoft') }}
 
           templateContext:
+            # Main traces take hours, at most once per 72h; v8jsi2 Debug is not packaged and ARM64 cannot trace.
+            # Legacy Debug ships the same sources as Release; earlier traced Debug cells were memory-bound.
+            ${{ if or(notIn(matrix.BuildPlatform, 'x64', 'x86'), ne(matrix.BuildConfiguration, 'Release')) }}:
+              sdl:
+                codeql:
+                  compiled:
+                    enabled: false
             outputs:
+            - output: pipelineArtifact
+              artifactName: ${{ matrix.Name }}-legacy
+              targetPath: $(Build.StagingDirectory)\out
               # Only Release cells stage a NuGet artifact: build.ts --pack lays
               # out-new/pkg-staging for the V8JsiCreateNugetNew aggregator. Debug
-              # cells do not ship a NuGet package. Publishing only pkg-staging (not
+              # v8jsi2 DLLs are not packaged. Publishing only pkg-staging (not
               # the whole out-new) keeps the per-cell artifact to the binaries +
               # headers the aggregator needs — it omits the unused per-cell .nupkg.
             - ${{ if eq(matrix.BuildConfiguration, 'Release') }}:
@@ -312,6 +265,10 @@ extends:
             displayName: Install NuGet tools
             inputs:
               versionSpec: ">=4.6.0"
+
+          - ${{ if ne(parameters.pipelineKind, 'msPR') }}:
+            - task: NuGetAuthenticate@1
+              displayName: Authenticate NuGet (BinSkim feed)
 
           - template: /.ado/templates/build-v8jsi.yml@self
             parameters:
@@ -343,6 +300,23 @@ extends:
                   **\v8jsi2.dll
                   **\mkv8snapshot.exe
 
+          - pwsh: |
+              New-Item -ItemType Directory -Force "$(Build.StagingDirectory)\out" | Out-Null
+            displayName: Create legacy output directory
+          - ${{ if eq(parameters.fakeBuild, false) }}:
+            - template: /.ado/templates/build-v8jsi-legacy.yml@self
+              parameters:
+                buildPlatform: ${{ matrix.BuildPlatform }}
+                buildConfiguration: ${{ matrix.BuildConfiguration }}
+                sign: ${{ parameters.sign }}
+          - ${{ if and(parameters.AgentPool.X64Cet, eq(matrix.BuildPlatform, 'x64'), eq(parameters.fakeBuild, false)) }}:
+            - pwsh: |
+                ./.ado/scripts/stage-cet-tests.ps1 -RepoRoot "$(Build.SourcesDirectory)" `
+                    -Destination "$(Agent.TempDirectory)/cet-startup" -Legacy `
+                    -Configuration ${{ matrix.BuildConfiguration }} `
+                    -Archive "$(Build.StagingDirectory)/out/cet-startup.tar"
+              displayName: Stage legacy CET startup payload
+
       # x64 build agents lack user-mode CET. When they have it, remove:
       # - the deferCetTests input of templates/build-v8jsi.yml and both V8JSI_CET_TESTS_DEFERRED env entries;
       # - the AgentPool.X64Cet default and its gates;
@@ -351,7 +325,8 @@ extends:
       # - the LibNodeCet_win_x64 job, its pack dependency, and the libnode-cet artifact
       #   staging/download steps in .ado/jobs/libnode.yml;
       # - scripts/libnode-build.ts's --stage-cet/--test-cet options/help/dispatch;
-      # - .ado/scripts/stage-cet-tests.ps1, .ado/scripts/run-cet-tests.ps1, shouldDeferCetTests and its import/branch;
+      # - .ado/scripts/stage-cet-tests.ps1's staging code (keep its inventory function for sandbox archives);
+      # - .ado/scripts/run-cet-tests.ps1, shouldDeferCetTests and its import/branch;
       # - scripts/build.ts's --test-cet-runtime option/help/dispatch and runCetTests'
       #   requireCet parameter, call arguments, and guard;
       # - scripts/cet-ci.test.ts and its entries in scripts/package.json's "test" script
@@ -363,7 +338,6 @@ extends:
             displayName: Windows Server CET (${{ matrix.BuildConfiguration }})
             dependsOn:
             - V8JsiBuildNew_${{ matrix.Name }}
-            - V8JsiBuildLegacy_${{ matrix.Name }}
             timeoutInMinutes: 60
             pool: ${{ parameters.AgentPool.X64Cet }}
             steps:
@@ -410,7 +384,7 @@ extends:
         #                              build on the x64 agent; arm64 builds natively on
         #                              the ARM64 pool. Test suites are NOT shipped.
         # Hygiene gates (export allowlist + Hybrid CRT + BinSkim) run via --check.
-        # The v8sbhost suites run on every arch; trust-transition runs on x64.
+        # Client/broker suites run in x64/ARM64 follow-ons; trust-transition stays on x64.
         # CI builds of main sign the shipped binaries.
         # =====================================================================
       - ${{ each sb in parameters.SandboxMatrix }}:
@@ -450,10 +424,10 @@ extends:
             - output: pipelineArtifact
               artifactName: sandbox-binaries-${{ sb.Rid }}
               targetPath: $(Build.StagingDirectory)\sandbox
-            - ${{ if and(parameters.AgentPool.X64Cet, eq(sb.BuildPlatform, 'x64'), eq(parameters.fakeBuild, false)) }}:
+            - ${{ if and(ne(sb.BuildPlatform, 'x86'), eq(parameters.fakeBuild, false)) }}:
               - output: pipelineArtifact
-                artifactName: cet-tests-sandbox-${{ sb.Rid }}
-                targetPath: $(Build.StagingDirectory)/cet-tests
+                artifactName: sandbox-tests-${{ sb.Rid }}
+                targetPath: $(Build.StagingDirectory)/sandbox-tests
 
           steps:
             # The vendored gn (deps/gn/gn.exe) is a Git LFS object; the default
@@ -554,17 +528,6 @@ extends:
               displayName: Build sbox.exe + v8sbhost.dll (gn/ninja, VS clang)
               workingDirectory: $(Build.SourcesDirectory)
 
-              # The normal engine (trusted tier). Built before v8jsisb because both
-              # share deps\nodejs\out\Release; the broker suites stage it beside the plugin.
-            - pwsh: |
-                node scripts/build.ts --platform ${{ sb.BuildPlatform }} --configuration release --no-test
-                if ($LASTEXITCODE -ne 0) { throw "v8jsi build FAILED (exit $LASTEXITCODE)" }
-                $sandboxOut = "$(Build.SourcesDirectory)\${{ sb.SboxOutDir }}"
-                New-Item -ItemType Directory -Force -Path $sandboxOut | Out-Null
-                Copy-Item "$(Build.SourcesDirectory)\deps\nodejs\out\Release\v8jsi2.dll" $sandboxOut -Force
-              displayName: Build v8jsi2.dll (trusted-tier engine, MSVC)
-              workingDirectory: $(Build.SourcesDirectory)
-
               # The jitless sandbox engine (MSVC/vcbuild). Same output folder as
               # v8jsi: the build leaves stale embedded builtins after a variant
               # switch, so build it twice (the second is nearly a no-op).
@@ -601,7 +564,7 @@ extends:
               displayName: Sandbox hygiene gates (exports + Hybrid CRT + Source Link + BinSkim)
               workingDirectory: $(Build.SourcesDirectory)
 
-              # Stage the engine beside the plugin before the broker suites.
+              # Stage the engine beside the plugin before the independent suites.
               # The all-tests group includes trust-transition only on x64.
             - pwsh: |
                 $sandboxOut = "$(Build.SourcesDirectory)\${{ sb.SboxOutDir }}"
@@ -618,10 +581,6 @@ extends:
                   'v8sbhost_dispatcher_tests', 'v8sbhost_config_tests',
                   'v8sbhost_spawn_config_tests', 'v8sbhost_layout_release_tests'
                 )
-                # The real-broker suites use the client's own architecture as the
-                # native payload; an x86 client's native payload is x64, which the
-                # cross-architecture step below covers.
-                if ('${{ sb.BuildPlatform }}' -ne 'x86') { $suites += 'v8sbhost_client_tests', 'v8sbhost_broker_tests' }
                 if ('${{ sb.BuildPlatform }}' -eq 'x64') { $suites += 'sbox_trust_transition_test' }
                 foreach ($suite in $suites) {
                   & "$sandboxOut\$suite.exe" --all
@@ -631,21 +590,6 @@ extends:
                 if ($LASTEXITCODE -ne 0) { throw "v8sbhost_protocol_fuzz FAILED (exit $LASTEXITCODE)" }
               displayName: Sandbox suites (--all; trust-transition on x64 only)
               workingDirectory: $(Build.SourcesDirectory)
-
-            - ${{ if and(parameters.AgentPool.X64Cet, eq(sb.BuildPlatform, 'x64')) }}:
-              - pwsh: |
-                  ./.ado/scripts/stage-cet-tests.ps1 -RepoRoot "$(Build.SourcesDirectory)" `
-                      -Destination "$(Agent.TempDirectory)/cet-tests" -Sandbox `
-                      -Archive "$(Build.StagingDirectory)/cet-tests/cet-tests.tar"
-                displayName: Stage sandbox CET runtime payload
-
-            - ${{ if eq(sb.BuildPlatform, 'x64') }}:
-              - pwsh: |
-                  # Untraced, as the suites above: this step starts sandbox workers too.
-                  Get-ChildItem env:CODEQL_* | Where-Object Name -notin 'CODEQL_DIST', 'CODEQL_PLATFORM' | Remove-Item
-                  .\tests\run-worker.ps1
-                displayName: Sandbox worker coverage (unsigned build outputs)
-                workingDirectory: $(Build.SourcesDirectory)
 
               # Cross-architecture qualification. Compile-only is not evidence: each
               # scenario runs. A second payload build (different stamped version) is
@@ -690,6 +634,53 @@ extends:
                 condition: succeededOrFailed()
                 workingDirectory: $(Build.SourcesDirectory)
 
+            - ${{ if ne(sb.BuildPlatform, 'x86') }}:
+              - pwsh: |
+                  $ErrorActionPreference = 'Stop'
+                  $root = "$(Build.SourcesDirectory)"
+                  $stage = "$(Agent.TempDirectory)/sandbox-tests-stage"
+                  $publish = "$(Build.StagingDirectory)/sandbox-tests"
+                  foreach ($directory in $stage, $publish) {
+                    if ((Test-Path $directory) -and (Get-ChildItem $directory -Force)) { throw "Sandbox test directory must be empty: $directory" }
+                  }
+                  New-Item -ItemType Directory -Force $stage, $publish | Out-Null
+                  function Copy-Required([string] $relative) {
+                    $source = Join-Path $root $relative
+                    if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw "Required sandbox test input missing: $relative" }
+                    $target = Join-Path $stage $relative
+                    New-Item -ItemType Directory -Force (Split-Path $target) | Out-Null
+                    Copy-Item -LiteralPath $source -Destination $target
+                  }
+                  $sandbox = '${{ sb.SboxOutDir }}'
+                  foreach ($file in 'sbox.exe', 'v8sbhost.dll', 'v8jsi2sb.dll', 'v8sbhost_client_tests.exe', 'v8sbhost_broker_tests.exe') {
+                    Copy-Required "$sandbox/$file"
+                  }
+                  Get-ChildItem (Join-Path $root $sandbox) -File |
+                    Where-Object {
+                      $_.Extension -notin '.pdb', '.lib' -and
+                      $_.Name -notin 'v8jsi2.dll', 'args.gn' -and
+                      $_.Name -notlike '*.ninja*'
+                    } |
+                    ForEach-Object { Copy-Required "$sandbox/$($_.Name)" }
+                  if ('${{ sb.BuildPlatform }}' -eq 'x64') {
+                    $engine = 'deps/nodejs/out/Release'
+                    foreach ($file in 'mkv8snapshot.exe', 'v8jsi2sb.dll', 'v8jsi_test.exe', 'node_api_tests.exe', 'node_lite.exe', 'cetrun.exe') {
+                      Copy-Required "$engine/$file"
+                    }
+                    $inventory = & {
+                      . "$root/.ado/scripts/stage-cet-tests.ps1" -RepoRoot $root -Destination unused -Archive unused
+                      Get-NodeApiTestInventory $root
+                    }
+                    foreach ($file in $inventory.Addons + $inventory.Fixtures) {
+                      Copy-Required "$engine/$file"
+                    }
+                  }
+                  # Publish only the archive; test binaries never ship.
+                  & tar.exe -cf "$publish/sandbox-tests.tar" -C $stage .
+                  if ($LASTEXITCODE -ne 0) { throw "Sandbox test tar failed (exit $LASTEXITCODE)" }
+                displayName: Archive sandbox test payload
+                workingDirectory: $(Build.SourcesDirectory)
+
               # Shipped build: the release trust policy (no SBOX_DEV_ALLOW_UNSIGNED,
               # so unsigned payloads and non-architecture layouts fail closed),
               # built beside the developer build the suites above ran against.
@@ -731,17 +722,11 @@ extends:
               }
               if ($native -and (Test-Path "$eng\v8jsi2sb.dll")) { Copy-Item "$eng\v8jsi2sb.dll" $dst }
               if ($native -and (Test-Path "$eng\v8jsi2sb.dll.pdb")) { Copy-Item "$eng\v8jsi2sb.dll.pdb" $dst }
-              # mkv8snapshot.exe: the offline snapshot builder (vcbuild output,
-              # same dir as the engine — it links no V8). Ships per-RID beside
-              # the engine it LoadLibrary's. PDB renamed to <exe>.pdb for the glob.
-              if (Test-Path "$eng\mkv8snapshot.exe") { Copy-Item "$eng\mkv8snapshot.exe" $dst }
-              if (Test-Path "$eng\mkv8snapshot.exe.pdb") { Copy-Item "$eng\mkv8snapshot.exe.pdb" $dst }
-              elseif (Test-Path "$eng\mkv8snapshot.pdb") { Copy-Item "$eng\mkv8snapshot.pdb" (Join-Path $dst 'mkv8snapshot.exe.pdb') }
             displayName: Stage sandbox binaries (build/native/${{ sb.Rid }})
             workingDirectory: $(Build.SourcesDirectory)
 
               # Sign the SHIPPED sandbox binaries (v8jsi2sb.dll, sbox.exe,
-              # v8sbhost.dll, mkv8snapshot.exe) only on CI builds of main.
+              # v8sbhost.dll) only on CI builds of main.
               # Test executables are never staged or signed.
           - ${{ if and(eq(parameters.sign, true), eq(parameters.fakeBuild, false)) }}:
             - template: /.ado/templates/esrp-codesign-binaries.yml@self
@@ -752,13 +737,104 @@ extends:
                   **\v8jsi2sb.dll
                   **\sbox.exe
                   **\v8sbhost.dll
-                  **\mkv8snapshot.exe
+
+      - ${{ each sb in parameters.SandboxMatrix }}:
+        - ${{ if and(ne(sb.BuildPlatform, 'x86'), eq(parameters.fakeBuild, false)) }}:
+          - job: V8JsiSandboxTests_${{ sb.Name }}
+            displayName: Sandbox follow-on tests (${{ sb.Rid }})
+            dependsOn:
+            - V8JsiBuildSandbox_${{ sb.Name }}
+            - ${{ if eq(sb.BuildPlatform, 'arm64') }}:
+              - V8JsiBuildNew_Desktop_ARM64_Release
+            - ${{ else }}:
+              - V8JsiBuildNew_Desktop_x64_Release
+            timeoutInMinutes: 60
+            ${{ if eq(sb.BuildPlatform, 'arm64') }}:
+              pool:
+                name: ${{ coalesce(parameters.AgentPool.Arm64Light, parameters.AgentPool.Arm64Build) }}
+                image: windows-2025-1espt-arm64
+                os: windows
+                hostArchitecture: arm64
+            ${{ else }}:
+              pool:
+                name: ${{ parameters.AgentPool.X64Light }}
+                demands: ImageOverride -equals windows-2025-1espt
+            templateContext:
+              sdl:
+                codeql:
+                  compiled:
+                    enabled: false
+              ${{ if and(parameters.AgentPool.X64Cet, eq(sb.BuildPlatform, 'x64')) }}:
+                outputs:
+                - output: pipelineArtifact
+                  artifactName: cet-tests-sandbox-${{ sb.Rid }}
+                  targetPath: $(Build.StagingDirectory)/cet-tests
+            steps:
+            - checkout: self
+              lfs: false
+            - task: UseNode@1
+              displayName: Use Node.js 24.x
+              inputs:
+                version: '24.x'
+            - task: DownloadPipelineArtifact@2
+              inputs:
+                buildType: current
+                artifactName: sandbox-tests-${{ sb.Rid }}
+                targetPath: $(Agent.TempDirectory)/sandbox-tests-download
+            - pwsh: |
+                $ErrorActionPreference = 'Stop'
+                $download = "$(Agent.TempDirectory)/sandbox-tests-download"
+                $files = @(Get-ChildItem $download -Recurse -File)
+                if ($files.Count -ne 1 -or $files[0].Name -ne 'sandbox-tests.tar') { throw 'Expected exactly one sandbox-tests.tar' }
+                & tar.exe -xf $files[0].FullName -C "$(Build.SourcesDirectory)"
+                if ($LASTEXITCODE -ne 0) { throw "Sandbox test extraction failed (exit $LASTEXITCODE)" }
+                $sandboxOut = "$(Build.SourcesDirectory)/${{ sb.SboxOutDir }}"
+                & icacls.exe $sandboxOut /grant '*S-1-15-2-1:(OI)(CI)(RX)' '*S-1-15-2-2:(OI)(CI)(RX)' /T /Q
+                if ($LASTEXITCODE -ne 0) { throw "Sandbox test permissions failed (exit $LASTEXITCODE)" }
+              displayName: Extract sandbox test payload on sources volume
+            - task: DownloadPipelineArtifact@2
+              inputs:
+                buildType: current
+                ${{ if eq(sb.BuildPlatform, 'arm64') }}:
+                  artifactName: Desktop_ARM64_Release-new
+                ${{ else }}:
+                  artifactName: Desktop_x64_Release-new
+                patterns: '**/v8jsi2.dll'
+                targetPath: $(Agent.TempDirectory)/sandbox-engine-download
+            - pwsh: |
+                $ErrorActionPreference = 'Stop'
+                $engines = @(Get-ChildItem "$(Agent.TempDirectory)/sandbox-engine-download" -Recurse -File -Filter v8jsi2.dll)
+                if ($engines.Count -ne 1) { throw 'Expected exactly one v8jsi2.dll' }
+                Copy-Item -LiteralPath $engines[0].FullName -Destination "$(Build.SourcesDirectory)/${{ sb.SboxOutDir }}/v8jsi2.dll"
+              displayName: Place Release engine beside sandbox plugin
+            - pwsh: |
+                Get-ChildItem env:CODEQL_* | Where-Object Name -notin 'CODEQL_DIST', 'CODEQL_PLATFORM' | Remove-Item
+                $sandboxOut = "$(Build.SourcesDirectory)/${{ sb.SboxOutDir }}"
+                foreach ($suite in 'v8sbhost_client_tests', 'v8sbhost_broker_tests') {
+                  & "$sandboxOut/$suite.exe" --all
+                  if ($LASTEXITCODE -ne 0) { throw "$suite FAILED (exit $LASTEXITCODE)" }
+                }
+              displayName: Sandbox client and broker suites (--all)
+              workingDirectory: $(Build.SourcesDirectory)
+            - ${{ if eq(sb.BuildPlatform, 'x64') }}:
+              - pwsh: |
+                  Get-ChildItem env:CODEQL_* | Where-Object Name -notin 'CODEQL_DIST', 'CODEQL_PLATFORM' | Remove-Item
+                  .\tests\run-worker.ps1 -SandboxOut "$(Build.SourcesDirectory)/${{ sb.SboxOutDir }}" `
+                      -EngineOut "$(Build.SourcesDirectory)/deps/nodejs/out/Release"
+                displayName: Sandbox worker coverage (build outputs)
+                workingDirectory: $(Build.SourcesDirectory)
+            - ${{ if and(parameters.AgentPool.X64Cet, eq(sb.BuildPlatform, 'x64')) }}:
+              - pwsh: |
+                  ./.ado/scripts/stage-cet-tests.ps1 -RepoRoot "$(Build.SourcesDirectory)" `
+                      -Destination "$(Agent.TempDirectory)/cet-tests" -Sandbox `
+                      -Archive "$(Build.StagingDirectory)/cet-tests/cet-tests.tar"
+                displayName: Stage sandbox CET runtime payload
 
       - ${{ each sb in parameters.SandboxMatrix }}:
         - ${{ if and(parameters.AgentPool.X64Cet, eq(sb.BuildPlatform, 'x64'), eq(parameters.fakeBuild, false)) }}:
           - job: V8JsiCetServerSandbox_${{ sb.Name }}
             displayName: Windows Server CET (sandbox Release)
-            dependsOn: V8JsiBuildSandbox_${{ sb.Name }}
+            dependsOn: V8JsiSandboxTests_${{ sb.Name }}
             timeoutInMinutes: 60
             pool: ${{ parameters.AgentPool.X64Cet }}
             steps:
@@ -840,6 +916,8 @@ extends:
           # packages.
         - ${{ each sb in parameters.SandboxMatrix }}:
           - V8JsiBuildSandbox_${{ sb.Name }}
+          - ${{ if and(ne(sb.BuildPlatform, 'x86'), eq(parameters.fakeBuild, false)) }}:
+            - V8JsiSandboxTests_${{ sb.Name }}
           # scripts/build.ts --pack reads config.json.v8jsi_version for the
           # package version, so wait for the computed config.json and overlay it.
         - V8JsiComputeVersion
@@ -954,7 +1032,7 @@ extends:
         dependsOn:
         - V8JsiComputeVersion
         - ${{ each matrix in parameters.BuildMatrix }}:
-          - V8JsiBuildLegacy_${{ matrix.Name }}
+          - V8JsiBuildNew_${{ matrix.Name }}
         variables:
         - name: Packaging.EnableSBOMSigning
           value: ${{ startsWith(variables['System.CollectionUri'], 'https://dev.azure.com/microsoft') }}
