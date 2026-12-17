@@ -83,6 +83,7 @@ const options = {
   "check-size": { type: "boolean" as const, default: false },
   "count-exports": { type: "boolean" as const, default: false },
   "build-v8jsisb": { type: "boolean" as const, default: false },
+  "with-legacy": { type: "boolean" as const, default: false },
   "clean-all": { type: "boolean" as const, default: false },
   "clean-build": { type: "boolean" as const, default: false },
   "clean-pkg": { type: "boolean" as const, default: false },
@@ -301,6 +302,8 @@ Boolean flags (all support --no- prefix):
   --check-crt         Report v8jsi2.dll's C/C++ runtime imports (Hybrid CRT check)
   --check-size        Enforce the binary-size budget (v8jsi2sb.dll <= 18 MiB)
   --count-exports     Report v8jsi2.dll's exported symbol counts by API family
+  --with-legacy       Build v8jsi.dll alongside v8jsi2.dll; --test checks both.
+                      Cannot be combined with --build-v8jsisb.
   --build-v8jsisb     Build the sandbox variant v8jsi2sb.dll (V8 in-process sandbox
                       + pointer-compression shared cage + build-time jitless/lite)
                       instead of the mainline full-JIT v8jsi2.dll.
@@ -362,6 +365,14 @@ async function runBuild(
     "no-nop",
     "no-overlapped-checker",
   ];
+  if (args["with-legacy"]) {
+    const sourceLink = path.join(repoRoot, "out/legacy/source_link_gen.json");
+    ensureDir(path.dirname(sourceLink));
+    run(`"${process.execPath}"`, [
+      `"${path.join(srcDir, "generate_source_link.ts")}"`, "--output", `"${sourceLink}"`,
+    ]);
+    vcbuildArgs.push("v8jsilegacy");
+  }
 
   if (args["file-version"]) {
     // Pass file version as environment variable for the GYP version_gen action
@@ -1186,6 +1197,10 @@ async function main(): Promise<void> {
     return;
   }
 
+  if (args["with-legacy"] && args["build-v8jsisb"]) {
+    throw new Error("--with-legacy cannot be combined with --build-v8jsisb");
+  }
+
   if (args["test-cet-runtime"] !== undefined) {
     runCetTests(path.resolve(args["test-cet-runtime"]), args["build-v8jsisb"], true);
     return;
@@ -1246,6 +1261,17 @@ async function main(): Promise<void> {
       }
       if (args.test) {
         runTests(platform, configuration);
+        if (args["with-legacy"]) {
+          const cross = isCrossPlatformBuild(platform);
+          if (cross) {
+            console.log(`Skipping legacy tests for cross-platform build (${platform} on ${process.arch} host); running legacy checks`);
+          }
+          run(`"${process.execPath}"`, [
+            `"${path.join(repoRoot, "scripts/legacy-build.ts")}"`,
+            "--platform", platform, "--configuration", configuration,
+            "--no-build", "--check", ...(cross ? [] : ["--test"]),
+          ]);
+        }
       }
       if (args.binskim) {
         await runBinSkim(platform, configuration, toolsPath);

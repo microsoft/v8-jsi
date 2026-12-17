@@ -7,10 +7,108 @@ import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { spawnSync } from "node:child_process";
 import { test } from "node:test";
+import { runInNewContext } from "node:vm";
+import { fileURLToPath } from "node:url";
 
 const read = (file: string) => readFileSync(new URL("../" + file, import.meta.url), "utf8").replaceAll("\r\n", "\n");
 const jobs = read(".ado/build-template.yml");
 const job = (name: string) => jobs.split(`- job: ${name}\n`)[1]?.split(/\n\s*- job:/)[0] ?? "";
+const runPowerShell = (script: string, env = {}) => spawnSync("pwsh", ["-NoProfile", "-NonInteractive", "-Command", script],
+  { encoding: "utf8", timeout: 30_000, env: { ...process.env, ...env } });
+
+test("combined build option is documented and rejects the sandbox engine", () => {
+  const cli = new URL("./build.ts", import.meta.url);
+  const invoke = (...args: string[]) => spawnSync(process.execPath, [fileURLToPath(cli), ...args],
+    { encoding: "utf8", timeout: 30_000 });
+  const help = invoke("--help");
+  assert.equal(help.status, 0, help.stderr);
+  assert.match(help.stdout, /--with-legacy/);
+  const rejected = invoke("--with-legacy", "--build-v8jsisb", "--no-build", "--no-test");
+  assert.notEqual(rejected.status, 0);
+  assert.match(rejected.stderr, /--with-legacy cannot be combined with --build-v8jsisb/);
+  const configure = read("deps/nodejs/configure.py");
+  assert.match(configure, /if options\.build_v8jsi_legacy and options\.build_v8jsisb:\s+parser\.error/);
+  assert.doesNotMatch(configure, /if options\.build_v8jsi_legacy and .*options\.build_v8jsi\b/);
+  const legacyGyp = read("src/legacy/v8jsi_legacy.gyp");
+  assert.doesNotMatch(legacyGyp, /<\(v8jsi_source_link_json\)/);
+  assert.match(legacyGyp, /pdbstream:sourcelink=<\(v8jsi_legacy_source_link_json\)/);
+  assert.match(configure, /output\['variables'\]\['v8jsi_legacy_source_link_json'\]/);
+});
+
+test("six combined build cells retain both artifact contracts and downstream gates", () => {
+  const cells = [...jobs.matchAll(/- Name: (Desktop_\w+)\n\s+BuildConfiguration: (\w+)\n\s+BuildPlatform: (\w+)/g)];
+  assert.equal(cells.length, 6);
+  assert.doesNotMatch(jobs, /V8JsiBuildLegacy_/);
+  const build = job("V8JsiBuildNew_${{ matrix.Name }}");
+  assert.match(build, /displayName: Build v8jsi\.dll \+ v8jsi2\.dll/);
+  assert.match(build, /artifactName: \$\{\{ matrix\.Name \}\}-legacy\n\s+targetPath: \$\(Build\.StagingDirectory\)\\out/);
+  assert.match(build, /artifactName: \$\{\{ matrix\.Name \}\}-new/);
+  assert.match(build, /artifactName: cet-tests-\$\{\{ matrix\.Name \}\}/);
+  assert.match(build, /if ne\(parameters\.pipelineKind, 'msPR'\)[\s\S]*?NuGetAuthenticate@1/);
+  assert.match(job("V8JsiCreateNugetLegacy"), /each matrix in parameters\.BuildMatrix[\s\S]*?V8JsiBuildNew_\$\{\{ matrix\.Name \}\}/);
+  assert.match(job("V8JsiCetServer_${{ matrix.Name }}"), /dependsOn:\s+- V8JsiBuildNew_\$\{\{ matrix\.Name \}\}\s+timeoutInMinutes/);
+  for (const [host, platforms] of [["x64host", ["x64", "x86"]], ["ARM64", ["ARM64"]]] as const) {
+    const acceptance = job(`V8JsiAcceptanceLegacy_${host}`);
+    assert.match(acceptance, /- V8JsiCreateNugetLegacy/);
+    for (const platform of platforms) assert.ok(acceptance.includes(`- V8JsiBuildNew_Desktop_${platform}_Release`));
+  }
+  const order = ["build-v8jsi.yml@self", "Stage x64 CET runtime payload", "esrp-codesign-binaries.yml@self",
+    "build-v8jsi-legacy.yml@self", "Stage legacy CET startup payload"].map(label => build.indexOf(label));
+  assert.ok(order.every((index, i) => index >= 0 && (i === 0 || index > order[i - 1])));
+  const steps = read(".ado/templates/build-v8jsi.yml");
+  assert.equal((steps.match(/overlay-version-config/g) ?? []).length, 1);
+  assert.doesNotMatch(build + steps, /withLegacy/);
+  assert.match(steps, /^\s+--with-legacy$/m);
+  assert.ok(steps.indexOf("--with-legacy") < steps.indexOf("--no-build --test"));
+  const stepOrder = ["--with-legacy", "--no-build --test", "--no-build --no-test --pack", "--no-build --no-test --test-e2e"]
+    .map(label => steps.indexOf(label));
+  assert.ok(stepOrder.every((index, i) => index >= 0 && (i === 0 || index > stepOrder[i - 1])));
+});
+
+test("fake builds create empty legacy output and skip legacy suites staging and signing", () => {
+  const steps = read(".ado/templates/build-v8jsi-legacy.yml");
+  assert.doesNotMatch(steps, /overlay-version-config/);
+  const [setup, guarded] = steps.split("- ${{ if eq(parameters.fakeBuild, false) }}:\n");
+  assert.ok(guarded);
+  assert.ok(guarded.split("\n").every(line => !line.trim() || line.startsWith("  ")));
+  assert.equal((guarded.match(/--no-build --test --check/g) ?? []).length, 1);
+  assert.match(guarded, /--no-build --stage/);
+  assert.match(guarded, /if eq\(parameters\.sign, true\)[\s\S]*?esrp-codesign-binaries/);
+  assert.match(guarded, /displayName: CodeSign legacy binaries/);
+  for (const command of guarded.matchAll(/node scripts\/legacy-build\.ts ([^\n]+)/g)) assert.match(command[1], /^--no-build /);
+  const build = job("V8JsiBuildNew_${{ matrix.Name }}");
+  assert.match(build, /build-v8jsi-legacy\.yml@self[\s\S]*?fakeBuild: \$\{\{ parameters\.fakeBuild \}\}/);
+  // Both fakeBuild values must prepare the same artifact root without staging any fake binaries.
+  for (const fakeBuild of [false, true]) {
+    const expanded = fakeBuild ? setup : setup + guarded;
+    assert.equal((expanded.match(/node scripts\/legacy-build\.ts/g) ?? []).length, fakeBuild ? 0 : 2);
+    assert.equal(expanded.includes("esrp-codesign-binaries"), !fakeBuild);
+    const root = mkdtempSync(path.join(tmpdir(), "legacy-output-"));
+    try {
+      const script = setup.match(/- pwsh: \|\n([\s\S]*?)\n  displayName:/)![1].replaceAll("$(Build.StagingDirectory)", root);
+      assert.equal(runPowerShell(script).status, 0, `fakeBuild=${fakeBuild}`);
+      assert.equal(globSync("**/*", { cwd: path.join(root, "out") }).length, 0);
+    } finally { rmSync(root, { recursive: true, force: true }); }
+  }
+});
+
+test("compiled CodeQL traces only x64 and x86 Release combined cells", () => {
+  const build = job("V8JsiBuildNew_${{ matrix.Name }}");
+  const expression = build.match(/\$\{\{ if ([^\n]+) \}\}:\n\s+sdl:\n\s+codeql:\n\s+compiled:\n\s+enabled: false/)?.[1];
+  assert.ok(expression);
+  const traced = [];
+  // Expand all six matrix cells so changes to either architecture or configuration affect scan coverage.
+  for (const [, name, configuration, platform] of jobs.matchAll(/- Name: (Desktop_\w+)\n\s+BuildConfiguration: (\w+)\n\s+BuildPlatform: (\w+)/g)) {
+    const disabled = runInNewContext(expression, {
+      matrix: { BuildPlatform: platform, BuildConfiguration: configuration },
+      or: (...values: boolean[]) => values.some(Boolean),
+      notIn: (value: string, ...values: string[]) => !values.includes(value),
+      ne: (left: string, right: string) => left !== right,
+    });
+    if (!disabled) traced.push(name);
+  }
+  assert.deepEqual(traced, ["Desktop_x64_Release", "Desktop_x86_Release"]);
+});
 
 test("only the CI pipeline names the AcesShared pool", () => {
   const references = globSync(["**/*.yml", "**/*.yaml"], { cwd: new URL("../.ado/", import.meta.url) })
@@ -107,8 +205,6 @@ test("legacy Guardian receives adjacent PDBs only after packaging", () => {
 
 const release = read(".ado/release-pipeline.yml");
 const releaseJob = (name: string) => release.split(`- job: ${name}\n`)[1]?.split(/\n\s*- job:/)[0] ?? "";
-const runPowerShell = (script: string, env = {}) => spawnSync("pwsh", ["-NoProfile", "-NonInteractive", "-Command", script],
-  { encoding: "utf8", timeout: 30_000, env: { ...process.env, ...env } });
 
 test("snapshot tools ship and sign from the Release build cells only", () => {
   const sandbox = job("V8JsiBuildSandbox_${{ sb.Name }}");

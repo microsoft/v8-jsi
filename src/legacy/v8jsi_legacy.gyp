@@ -3,6 +3,7 @@
 {
   'includes': ['../v8jsi_settings.gypi', 'node-api/test/node_api_tests.gyp'],
   'variables': {
+    'v8jsi_legacy_source_link_json%': '<(v8jsi_root)/out/legacy/source_link_gen.json',
     'v8jsi_root': '../..',
     'legacy_include_dirs': ['<(v8jsi_root)/deps/nodejs/deps/v8/include', '<(v8jsi_root)/src/legacy',
                        '<(v8jsi_root)/src/legacy/public', '<(v8jsi_root)/src/legacy/jsi',
@@ -34,9 +35,9 @@
       'actions': [{
         'action_name': 'source_link',
         'inputs': ['<(v8jsi_root)/src/generate_source_link.ts'],
-        'outputs': ['<(v8jsi_source_link_json)'],
+        'outputs': ['<(v8jsi_legacy_source_link_json)'],
         'action': ['node', '<(v8jsi_root)/src/generate_source_link.ts',
-                   '--output', '<(v8jsi_source_link_json)'],
+                   '--output', '<(v8jsi_legacy_source_link_json)'],
       }],
     },
     {
@@ -70,7 +71,7 @@
           'ImportLibrary': '$(OutDir)$(TargetName)$(TargetExt).lib',
           'ProgramDatabaseFile': '$(OutDir)$(TargetName)$(TargetExt).pdb',
           'AdditionalDependencies': ['dbghelp.lib', 'bcrypt.lib', 'shlwapi.lib', 'winmm.lib', 'ws2_32.lib'],
-          'AdditionalOptions': ['/DEBUG:FULL', '/pdbstream:sourcelink=<(v8jsi_source_link_json)'],
+          'AdditionalOptions': ['/DEBUG:FULL', '/pdbstream:sourcelink=<(v8jsi_legacy_source_link_json)'],
         },
       },
     },

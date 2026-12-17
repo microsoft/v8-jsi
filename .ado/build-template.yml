@@ -197,66 +197,9 @@ extends:
           workingDirectory: $(Build.SourcesDirectory)
 
 
-      # Legacy uses isolated agents/output directories, including Debug artifacts.
-      - ${{ each matrix in parameters.BuildMatrix }}:
-        - job: V8JsiBuildLegacy_${{ matrix.Name }}
-          displayName: Build legacy V8-JSI ${{ matrix.Name }}
-          dependsOn: V8JsiComputeVersion
-          timeoutInMinutes: 1200
-          ${{ if eq(matrix.BuildPlatform, 'arm64') }}:
-            pool:
-              name: ${{ parameters.AgentPool.Arm64Build }}
-              image: windows-2025-1espt-arm64
-              os: windows
-              hostArchitecture: arm64
-          ${{ else }}:
-            pool:
-              name: ${{ parameters.AgentPool.X64Build }}
-              demands: ImageOverride -equals windows-2025-1espt
-          variables:
-          - name: Packaging.EnableSBOMSigning
-            value: ${{ startsWith(variables['System.CollectionUri'], 'https://dev.azure.com/microsoft') }}
-          templateContext:
-            # On main, CodeQL traces each job at most once every 72 hours, and a
-            # traced legacy job takes 4.5 to 14.5 hours (the Debug cells run out of
-            # memory). Only the x64 Release cell is traced: it analyzes the legacy
-            # sources, and the V8-JSI (Node.js source) and Windows LibNode jobs
-            # analyze V8. CodeQL can't trace the ARM64 agents anyway.
-            ${{ if or(ne(matrix.BuildPlatform, 'x64'), ne(matrix.BuildConfiguration, 'Release')) }}:
-              sdl:
-                codeql:
-                  compiled:
-                    enabled: false
-            outputs:
-            - output: pipelineArtifact
-              artifactName: ${{ matrix.Name }}-legacy
-              targetPath: $(Build.StagingDirectory)\out
-          steps:
-          - task: UseNode@1
-            inputs:
-              version: '24.x'
-          - task: NuGetToolInstaller@1
-            inputs:
-              versionSpec: ">=4.6.0"
-          - ${{ if ne(parameters.pipelineKind, 'msPR') }}:
-            - task: NuGetAuthenticate@1
-              displayName: Authenticate NuGet (BinSkim feed)
-          - template: /.ado/templates/build-v8jsi-legacy.yml@self
-            parameters:
-              buildPlatform: ${{ matrix.BuildPlatform }}
-              buildConfiguration: ${{ matrix.BuildConfiguration }}
-              sign: ${{ parameters.sign }}
-          - ${{ if and(parameters.AgentPool.X64Cet, eq(matrix.BuildPlatform, 'x64'), eq(parameters.fakeBuild, false)) }}:
-            - pwsh: |
-                ./.ado/scripts/stage-cet-tests.ps1 -RepoRoot "$(Build.SourcesDirectory)" `
-                    -Destination "$(Agent.TempDirectory)/cet-startup" -Legacy `
-                    -Configuration ${{ matrix.BuildConfiguration }} `
-                    -Archive "$(Build.StagingDirectory)/out/cet-startup.tar"
-              displayName: Stage legacy CET startup payload
-
       - ${{ each matrix in parameters.BuildMatrix }}:
         - job: V8JsiBuildNew_${{ matrix.Name }}
-          displayName: Build V8-JSI (Node.js source) ${{ matrix.Name }}
+          displayName: Build v8jsi.dll + v8jsi2.dll (${{ matrix.Name }})
 
           # Wait for the computed config.json (overlaid in templates/build-v8jsi.yml).
           dependsOn: V8JsiComputeVersion
@@ -285,10 +228,20 @@ extends:
             value: ${{ startsWith(variables['System.CollectionUri'], 'https://dev.azure.com/microsoft') }}
 
           templateContext:
+            # Main traces take hours, at most once per 72h; v8jsi2 Debug is not packaged and ARM64 cannot trace.
+            # Legacy Debug ships the same sources as Release; earlier traced Debug cells were memory-bound.
+            ${{ if or(notIn(matrix.BuildPlatform, 'x64', 'x86'), ne(matrix.BuildConfiguration, 'Release')) }}:
+              sdl:
+                codeql:
+                  compiled:
+                    enabled: false
             outputs:
+            - output: pipelineArtifact
+              artifactName: ${{ matrix.Name }}-legacy
+              targetPath: $(Build.StagingDirectory)\out
               # Only Release cells stage a NuGet artifact: build.ts --pack lays
               # out-new/pkg-staging for the V8JsiCreateNugetNew aggregator. Debug
-              # cells do not ship a NuGet package. Publishing only pkg-staging (not
+              # v8jsi2 DLLs are not packaged. Publishing only pkg-staging (not
               # the whole out-new) keeps the per-cell artifact to the binaries +
               # headers the aggregator needs — it omits the unused per-cell .nupkg.
             - ${{ if eq(matrix.BuildConfiguration, 'Release') }}:
@@ -312,6 +265,10 @@ extends:
             displayName: Install NuGet tools
             inputs:
               versionSpec: ">=4.6.0"
+
+          - ${{ if ne(parameters.pipelineKind, 'msPR') }}:
+            - task: NuGetAuthenticate@1
+              displayName: Authenticate NuGet (BinSkim feed)
 
           - template: /.ado/templates/build-v8jsi.yml@self
             parameters:
@@ -343,6 +300,20 @@ extends:
                   **\v8jsi2.dll
                   **\mkv8snapshot.exe
 
+          - template: /.ado/templates/build-v8jsi-legacy.yml@self
+            parameters:
+              buildPlatform: ${{ matrix.BuildPlatform }}
+              buildConfiguration: ${{ matrix.BuildConfiguration }}
+              sign: ${{ parameters.sign }}
+              fakeBuild: ${{ parameters.fakeBuild }}
+          - ${{ if and(parameters.AgentPool.X64Cet, eq(matrix.BuildPlatform, 'x64'), eq(parameters.fakeBuild, false)) }}:
+            - pwsh: |
+                ./.ado/scripts/stage-cet-tests.ps1 -RepoRoot "$(Build.SourcesDirectory)" `
+                    -Destination "$(Agent.TempDirectory)/cet-startup" -Legacy `
+                    -Configuration ${{ matrix.BuildConfiguration }} `
+                    -Archive "$(Build.StagingDirectory)/out/cet-startup.tar"
+              displayName: Stage legacy CET startup payload
+
       # x64 build agents lack user-mode CET. When they have it, remove:
       # - the deferCetTests input of templates/build-v8jsi.yml and both V8JSI_CET_TESTS_DEFERRED env entries;
       # - the AgentPool.X64Cet default and its gates;
@@ -363,7 +334,6 @@ extends:
             displayName: Windows Server CET (${{ matrix.BuildConfiguration }})
             dependsOn:
             - V8JsiBuildNew_${{ matrix.Name }}
-            - V8JsiBuildLegacy_${{ matrix.Name }}
             timeoutInMinutes: 60
             pool: ${{ parameters.AgentPool.X64Cet }}
             steps:
@@ -920,7 +890,7 @@ extends:
         dependsOn:
         - V8JsiComputeVersion
         - ${{ each matrix in parameters.BuildMatrix }}:
-          - V8JsiBuildLegacy_${{ matrix.Name }}
+          - V8JsiBuildNew_${{ matrix.Name }}
         variables:
         - name: Packaging.EnableSBOMSigning
           value: ${{ startsWith(variables['System.CollectionUri'], 'https://dev.azure.com/microsoft') }}

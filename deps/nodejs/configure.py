@@ -1339,9 +1339,9 @@ parser.add_argument('--use-ccache-win',
 
 (options, args) = parser.parse_known_args()
 
-# v8-jsi: legacy and ABI-backed engines cannot share build settings.
-if options.build_v8jsi_legacy and (options.build_v8jsi or options.build_v8jsisb):
-  parser.error('--build-v8jsi-legacy is exclusive with --build-v8jsi/--build-v8jsisb')
+# v8-jsi: JIT engines share settings; the sandbox engine needs a separate build.
+if options.build_v8jsi_legacy and options.build_v8jsisb:
+  parser.error('--build-v8jsi-legacy cannot be combined with --build-v8jsisb')
 
 # Keep the narrow engine build independent of Rust and Node's SEA tooling.
 if options.build_v8jsi or options.build_v8jsisb or options.build_v8jsi_legacy:
@@ -2416,7 +2416,7 @@ def configure_v8(o, configs):
     o['variables']['v8_enable_external_code_space'] = compressed
     o['variables']['v8_enable_31bit_smis_on_64bit_arch'] = compressed
     o['variables']['v8_enable_sandbox'] = 0
-    if options.build_v8jsi_legacy and o['variables']['target_arch'] == 'arm64':
+    if o['variables']['target_arch'] == 'arm64':
       # Match the legacy ARM64 STL ABI in engine, host tools, and DLL.
       configs['Debug'].setdefault('defines', []).append('_HAS_ITERATOR_DEBUGGING=0')
   # v8-jsi: Enable CET shadow stacks for Windows x64 engines and libnode.
@@ -3207,7 +3207,7 @@ if options.build_v8jsi or options.build_v8jsisb:
 # v8-jsi: emit the legacy selector and map only for the direct-runtime build.
 if options.build_v8jsi_legacy:
   output['variables']['build_v8jsi_legacy'] = 1
-  output['variables']['v8jsi_source_link_json'] = os.path.join(
+  output['variables']['v8jsi_legacy_source_link_json'] = os.path.join(
       os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
       'out', 'legacy', 'source_link_gen.json')
 
