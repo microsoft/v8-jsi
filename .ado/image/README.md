@@ -57,7 +57,8 @@ Most artifacts accept parameters; the managed-image build passes each JSON
 Both Windows images install VS 2026 Enterprise via `windows-visualstudio-bootstrapper`
 (`VSBootstrapperURL: https://aka.ms/vs/18/stable/vs_Enterprise.exe` — VS "18" is
 the 2026 product line), with the **same** workload string ending in
-`--includeRecommended --includeOptional`:
+`--includeRecommended --includeOptional`; the x64 string then removes the
+Incredibuild components (see [Incredibuild](#incredibuild)):
 
 | Component(s) | Why |
 |--------------|-----|
@@ -98,6 +99,7 @@ come before the artifacts that depend on them.
 | `windows-visualstudio-bootstrapper` | VS 2026 Enterprise + the workload above |
 | `windows-install-public-rust-toolchain` | Public Rust `stable` (`minimal` profile) through rustup into `%SystemDrive%\Rust`, with the x64, x86, ARM64 and ARM64EC standard libraries; see [Rust note](#rust) |
 | `Windows-NodeJS` | Node.js `24.x` (`UseARM` selects the architecture) |
+| `windows-nuget-cli` | Latest NuGet CLI (`nuget.exe`) in `%ProgramFiles%\NuGet`, added to the machine `PATH` |
 | `windows-1es-starter-install-python` | Latest Python `3.13.*` x64 build in the Azure Pipelines tool cache; see [Python note](#python) |
 | `windows-1es-starter-install-python` (`3.14.*`) | **x64 only** — latest Python `3.14.*` x64 build in the tool cache, the build scripts' fallback; see [Python note](#python) |
 | `windows-install-python` | Latest native python.org build on `PATH`; see [Python note](#python) |
@@ -120,6 +122,7 @@ Everything else is identical; only these entries differ between the two Windows 
 | winget | not provisioned separately | `windows-1es-install-winget` added |
 | NASM | installed through `windows-chocolatey` | not installed separately |
 | PowerShell | `Channel: lts` (x64 by default) | `Channel: lts`, `InstallARM64: true` |
+| Incredibuild | removed from the VS workload string; see [Incredibuild](#incredibuild) | not part of the ARM64 install |
 | `Windows-NodeJS` | `Version: 24.x`, `UseARM: false` | `Version: 24.x`, `UseARM: true` |
 | Tool-cache Python 3.13 | x64 | x64 (runs under emulation) |
 | Latest Python on `PATH` | `Architecture: x64` | `Architecture: arm64` (native) |
@@ -366,6 +369,16 @@ Setup policy hive and the non-policy Setup hive. This prevents the Visual
 Studio Installer background updater from contacting the Microsoft CDN during a
 build, which would violate pipeline network isolation. Both registry locations
 are set because Visual Studio setup components can consult either location.
+
+### Incredibuild
+
+`--includeOptional` adds the optional Incredibuild components of the C++
+desktop workload. None of the builds on these images use them, and Visual Studio
+setup downloads their installer from IncrediBuild's site rather than from
+Microsoft's Visual Studio download servers, so a change to that installer can
+fail the whole Visual Studio step. The x64 workload string therefore ends with
+`--remove Component.IncredibuildMenu --remove Component.Incredibuild`. The ARM64
+install doesn't include these components.
 
 ### Windows SDKs are kept side by side
 

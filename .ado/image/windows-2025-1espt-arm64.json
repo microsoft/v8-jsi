@@ -76,6 +76,9 @@
             }
         },
         {
+            "name": "windows-nuget-cli"
+        },
+        {
             "name": "windows-1es-starter-install-python",
             "parameters": {
                 "versions": "3.13.*"
