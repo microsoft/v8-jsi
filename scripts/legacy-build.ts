@@ -200,9 +200,9 @@ if (args.check) {
   if (!imports.some(line => /api-ms-win-crt|ucrtbase/i.test(line)) || imports.some(line => /(?:msvcp|vcruntime)\d/i.test(line))) {
     throw new Error("Legacy Hybrid CRT import mismatch");
   }
-  // V8 archives retain MD5 records, buffer-less thunks lack GS metadata, and
-  // clang-cl cannot emit x86 SafeSEH. Non-x64 has no CET shadow stacks.
-  const residuals = new Set(["BA2004", "BA2014", "BA2018"]);
+  // Buffer-less thunks lack GS metadata, and clang-cl cannot emit x86 SafeSEH.
+  // Non-x64 has no CET shadow stacks.
+  const residuals = new Set(["BA2014", "BA2018"]);
   if (args.platform !== "x64") residuals.add("BA2025");
   const binskim = process.env.BINSKIM_EXE ?? await ensureBinSkimExe(path.join(repoRoot, "out/tools"));
   if (!analyzeBinSkim(binskim, [dll], path.join(output, "v8jsi.binskim.sarif"), "legacy engine", residuals)) {

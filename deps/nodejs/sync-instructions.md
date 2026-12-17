@@ -131,6 +131,14 @@ the API, compiler phase, or default that our patch originally extended.
   `../../src/libnode.gyp` with the libnode target's `libnode_stela_gen` and
   `libnode_source_link_gen` dependencies (the embedded API manifest and the
   GitHub Source Link map in libnode.pdb).
+- **v8jsi source checksums:** common.gypi's top-level Windows condition for
+  non-shared builds with `build_v8jsi==1` or `build_v8jsi_legacy==1` adds
+  `/ZH:SHA_256` through `target_defaults.msvs_settings.VCCLCompilerTool`.
+  Keep this at the graph-wide include so dependencies, host tools, and tests
+  inherit SHA-256 source checksums in their PDBs, including the sandbox engine
+  and legacy profiles. This condition supplies only the checksum option;
+  it does not propagate the engine's CRT, linker, or CET settings.
+  Shared builds continue to use the separate libnode settings below.
 - **libnode settings:** common.gypi's include of
   `../../src/libnode_settings.gypi` for every shared build. That file sets the
   Windows Hybrid CRT and hardening, links libstdc++, libgcc, and libatomic

@@ -90,9 +90,8 @@
     'msvs_settings': {
       'VCCLCompilerTool': {
         # /guard:cf -- Control Flow Guard (BA2008).
-        # /ZH:SHA_256 -- secure source hashing (BA2004). clang-cl defaults to
-        #               MD5 in CodeView; this switches to SHA-256. (Vendored V8
-        #               libs stay MD5 -- a sub-threshold BA2004 Note, not error.)
+        # /ZH:SHA_256 -- SHA-256 source checksums in PDBs, also inherited by
+        # dependencies from common.gypi for non-shared v8jsi builds.
         'AdditionalOptions': [ '/guard:cf', '/ZH:SHA_256' ],
         # /GS -- buffer security cookies (BA2011). Already true via
         # common.gypi globally; pinned here for clarity.
