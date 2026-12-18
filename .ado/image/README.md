@@ -13,8 +13,8 @@ image to produce the VM image the build agents run on.
 | [`azurelinux3-1espt-arm64.json`](./azurelinux3-1espt-arm64.json) | ARM64 (native) | `azurelinux3-1espt-arm64` |
 
 Both Windows definitions request one toolchain — **Visual Studio 2026 Enterprise + Clang,
-Windows SDK 28000 (with 26100 and 22621 retained), Node.js 24, Python 3.13 in the Azure Pipelines tool cache,
-the latest Python on `PATH`, a native Python 3.14 off `PATH`, .NET 10, and NuGet on `PATH`** —
+Windows SDK 28000 (with 26100 and 22621 retained), Node.js 24, native Python 3.13 and 3.14 in the Azure Pipelines tool cache,
+the latest native Python on `PATH`, .NET 10, and NuGet on `PATH`** —
 so x64, x86, and ARM64 all build and test with the same tools once the images
 are rebuilt. The two JSONs are intentionally kept as close to
 identical as possible; they differ only where the architecture forces it (see
@@ -93,7 +93,7 @@ come before the artifacts that depend on them.
 | `windows-powershell-core` | PowerShell 7 LTS (`Channel: lts`), native on both images; see [PowerShell](#powershell) |
 | `windows-1es-install-winget` | **ARM64 only** — provision winget (all-users, sysprep-safe) into the shipped image |
 | `windows-AzPipeline-7zip` | **x64 only** — install 7-zip through Chocolatey; see [7-zip note](#7-zip) |
-| `windows-powershell-invokecommand` ([`install-winget-packages.ps1`](./install-winget-packages.ps1)) | **ARM64 only** — install the latest native 7-zip and native Python `3.14.x` (off `PATH`) through winget; see [7-zip note](#7-zip) and [Python note](#python) |
+| `windows-powershell-invokecommand` ([`install-winget-packages.ps1`](./install-winget-packages.ps1)) | **ARM64 only** — install the latest native 7-Zip through winget; see [7-zip note](#7-zip) |
 | `windows-add-to-path` | Add the 7-zip installation directory to the machine `PATH` |
 | `windows-chocolatey` (`nasm`) | **x64 only** — install NASM for native builds |
 | `windows-visualstudio-bootstrapper` | VS 2026 Enterprise + the workload above |
@@ -101,8 +101,8 @@ come before the artifacts that depend on them.
 | `windows-install-public-rust-toolchain` | Public Rust `stable` (`minimal` profile) through rustup into `%SystemDrive%\Rust`, with the x64, x86, ARM64 and ARM64EC standard libraries; see [Rust note](#rust) |
 | `Windows-NodeJS` | Node.js `24.x` (`UseARM` selects the architecture) |
 | `windows-nuget-cli` | Latest NuGet CLI (`nuget.exe`) in `%ProgramFiles%\NuGet`, added to the machine `PATH` |
-| `windows-1es-starter-install-python` | Latest Python `3.13.*` x64 build in the Azure Pipelines tool cache; see [Python note](#python) |
-| `windows-1es-starter-install-python` (`3.14.*`) | **x64 only** — latest Python `3.14.*` x64 build in the tool cache, the build scripts' fallback; see [Python note](#python) |
+| `windows-1es-starter-install-python` (`3.13.*`) | Latest native Python `3.13.*` build in the Azure Pipelines tool cache; see [Python note](#python) |
+| `windows-1es-starter-install-python` (`3.14.*`) | Latest native Python `3.14.*` build in the tool cache, the build scripts' fallback; see [Python note](#python) |
 | `windows-install-python` | Latest native python.org build on `PATH`; see [Python note](#python) |
 | `windows-chrome` | Google Chrome (UI/WinAppDriver tests) |
 | `windows-AzPipeline-WinAppDriver` | WinAppDriver |
@@ -125,9 +125,7 @@ Everything else is identical; only these entries differ between the two Windows 
 | PowerShell | `Channel: lts` (x64 by default) | `Channel: lts`, `InstallARM64: true` |
 | Incredibuild | removed from the VS workload string; see [Incredibuild](#incredibuild) | not part of the ARM64 install |
 | `Windows-NodeJS` | `Version: 24.x`, `UseARM: false` | `Version: 24.x`, `UseARM: true` |
-| Tool-cache Python 3.13 | x64 | x64 (runs under emulation) |
 | Latest Python on `PATH` | `Architecture: x64` | `Architecture: arm64` (native) |
-| Native Python `3.14.x` off `PATH` | tool cache, through a second `windows-1es-starter-install-python` (`versions: 3.14.*`) | through winget ([`install-winget-packages.ps1`](./install-winget-packages.ps1)); the tool-cache artifact installs only x64 builds |
 | `.NET` | one `windows-dotnetcore-sdk` (native) | **two** — explicit `Architecture: arm64` **plus** an x64 SDK under `%ProgramFiles%\dotnet\x64` + `DOTNET_ROOT_X64` |
 
 ## Key decisions
@@ -142,51 +140,41 @@ sets `InstallARM64: true` for a native installation; x64 is the default.
 
 ### Python
 
-The images install Python twice because the artifacts serve different consumers:
+The images install Python through two artifacts that serve different consumers:
 
 1. `windows-1es-starter-install-python` installs the latest matching Python
-   `3.13.*` x64 release into the Azure Pipelines hosted tool cache. Tasks such as
+   `3.13.*` and `3.14.*` releases into the Azure Pipelines hosted tool cache, using
+   one entry per minor version. Both entries install the OS architecture:
+   native x64 on the x64 image and native arm64 on the ARM64 image. Tasks such as
    `UsePythonVersion@0`, including tasks invoked by SDL tooling, resolve Python
-   only from this cache. The factory artifact currently publishes x64 Python, so
-   the ARM64 image runs this cached copy under emulation when a task requests it.
+   only from this cache.
 2. `windows-install-python` (`Version: latest`) then installs the newest stable
    native python.org release to `C:\Python` and adds it to the machine `PATH`.
    Direct build scripts that invoke `python` continue to use this floating,
    architecture-native installation.
 
-Keep the tool-cache artifact before the `latest` artifact. The second install
-remains the default on `PATH` while the pinned minor version remains available
+Keep both tool-cache entries before the `latest` artifact. The latest install
+remains the default on `PATH` while the pinned minor versions remain available
 to Azure Pipelines tasks.
 
 The floating `PATH` Python can be newer than the vendored Node.js `configure`
-accepts (Python 3.15.0 was rejected by Node.js 24's 3.9–3.14 range).
-`scripts/build.ts` and `scripts/sbox-build.ts` handle this without pinning the
-`PATH` Python: they read the accepted versions from `deps/nodejs/configure`. If
-the `PATH` Python is outside that range, they put the best accepted Python
-found in the registry (PEP 514) or the Azure Pipelines tool cache first on
-`PATH` for the build, preferring a native interpreter over an emulated one,
-then the newest version.
+accepts (for example, Python 3.15.0 before the vendored Node.js accepted it).
+The build scripts (`scripts/build.ts`, `scripts/sbox-build.ts`,
+`scripts/libnode-build.ts`, and `scripts/legacy-build.ts`) handle this without
+pinning the `PATH` Python: they read the accepted versions from
+`deps/nodejs/configure`. If the first `PATH` Python is accepted, they keep it.
+Otherwise, they search `PATH`, the registry (PEP 514), and the Azure Pipelines
+tool cache and put the best accepted Python first on `PATH` for the build,
+preferring a native interpreter, then the newest version.
 
-- x64 image: a second `windows-1es-starter-install-python` entry
-  (`versions: 3.14.*`) adds native Python 3.14 to the tool cache, so the build
-  uses the newest version Node.js accepts; the tool-cache 3.13 remains a native
-  fallback. Keep the `3.13.*` entry, which the CodeQL step and the 1ES
-  prerequisites artifact use.
-- ARM64 image: `windows-1es-starter-install-python` installs only x64 builds
-  (the tool cache holds `…\Python\<version>\x64`), so a `3.14.*` entry there
-  would add another emulated copy. Windows does not set
-  `PROCESSOR_ARCHITEW6432` for emulated x64 processes, so `configure` would see
-  an x64 host and cross-compile arm64 with emulated host tools. The ARM64 image
-  therefore installs native Python `3.14.x` through winget
-  (`Python.Python.3.14`) instead. It is registered under
-  `HKLM\SOFTWARE\Python\PythonCore` but kept off `PATH`, without the `py`
-  launcher or file associations. The manifest's machine installer defaults to
-  `PrependPath=1`, so the script overrides its arguments.
+Both images provide native Python 3.14 in the tool cache as a fallback when
+the `PATH` Python is not accepted. Keep the `3.13.*` entry, which the CodeQL
+step and the 1ES prerequisites artifact use.
 
-Both 3.14 installs float on 3.14 servicing releases. Raise the minor version
+The `3.14.*` entries float on 3.14 servicing releases. Raise the minor version
 only when the vendored Node.js drops 3.14 from `acceptable_pythons`.
 
-Do not remove the tool-cache artifact, and do not pin `windows-install-python`
+Do not remove the tool-cache entries, and do not pin `windows-install-python`
 to work around a new Python release.
 
 ### 1ES Pipeline Template prerequisites
