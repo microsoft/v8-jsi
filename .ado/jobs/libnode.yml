@@ -78,13 +78,6 @@ jobs:
         inputs:
           version: '24.x'
 
-        # BinSkim (run by --check) installs from the react-native-public ADO
-        # feed through nuget.exe.
-      - task: NuGetToolInstaller@1
-        displayName: Install NuGet tools
-        inputs:
-          versionSpec: ">=4.6.0"
-
         # The ms PR pipeline skips NuGet authentication and uses the image's public Rust.
       - ${{ if ne(parameters.pipelineKind, 'msPR') }}:
         - task: NuGetAuthenticate@1
@@ -271,11 +264,6 @@ jobs:
     displayName: Use Node.js 24.x
     inputs:
       version: '24.x'
-
-  - task: NuGetToolInstaller@1
-    displayName: Install NuGet tools
-    inputs:
-      versionSpec: ">=4.6.0"
 
   - ${{ each p in parameters.platforms }}:
     - task: DownloadPipelineArtifact@2

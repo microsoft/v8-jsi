@@ -106,6 +106,7 @@ export function packLegacy(stage: string, output: string, diagnostic: boolean): 
   const nuspec = path.join(repoRoot, "ReactNative.V8Jsi.Windows.nuspec");
   const repository = /<projectUrl>([^<]+)<\/projectUrl>/.exec(fs.readFileSync(nuspec, "utf8"))![1];
   const nuget = execFileSync("where.exe", ["nuget.exe"], { encoding: "utf8" }).trim().split(/\r?\n/)[0];
+  console.log(`Using nuget.exe: ${nuget}`);
   fs.mkdirSync(output, { recursive: true });
   const versionDetails = legacyVersionDetails(fs.readFileSync(path.join(repoRoot, "deps/nodejs/deps/v8/include/v8-version.h"), "utf8"));
   const properties = `nugetroot=${path.resolve(stage)};Version=${version};VersionDetails=${versionDetails};RepoUri=${repository};CommitId=${revision}`;
