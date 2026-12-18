@@ -2,7 +2,7 @@
 // Licensed under the MIT license.
 
 import assert from "node:assert/strict";
-import { globSync, readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, statSync } from "node:fs";
+import { copyFileSync, globSync, readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -242,7 +242,8 @@ test("Sandbox follow-on jobs join Release cells on light native hosts and gate p
   assert.match(sandboxTests, /codeql:\s+compiled:\s+enabled: false/);
   assert.match(sandboxTests, /checkout: self\s+lfs: false/);
   assert.match(sandboxTests, /version: '24.x'/);
-  assert.equal((sandboxTests.match(/patterns:/g) ?? []).length, 1);
+  assert.equal((sandboxTests.match(/patterns:/g) ?? []).length, 2);
+  assert.match(sandboxTests, /artifactName: sandbox-tests-\$\{\{ sb.Rid \}\}\s+patterns: '\*\*\/sandbox-tests.tar'/);
   assert.match(sandboxTests, /patterns: '\*\*\/v8jsi2.dll'/);
   const extraction = psStep(sandboxTests, "Extract sandbox test payload on sources volume");
   assert.match(extraction, /icacls.exe \$sandboxOut \/grant '\*S-1-15-2-1:\(OI\)\(CI\)\(RX\)' '\*S-1-15-2-2:\(OI\)\(CI\)\(RX\)' \/T \/Q/);
@@ -254,6 +255,42 @@ test("Sandbox follow-on jobs join Release cells on light native hosts and gate p
   assert.ok(job("V8JsiCreateNugetNew").includes(`if ${guard} }}:\n            - V8JsiSandboxTests_`));
   assert.match(sandbox, /if eq\(parameters.fakeBuild, false\)[\s\S]*?if ne\(sb.BuildPlatform, 'x86'\)[\s\S]*?displayName: Archive sandbox test payload/);
   assert.ok(sandboxTests.includes("${{ if and(parameters.AgentPool.X64Cet, eq(sb.BuildPlatform, 'x64')) }}:\n                outputs:\n                - output: pipelineArtifact"));
+});
+
+test("Sandbox test download excludes SBOM manifests and extracts the archive", () => {
+  const download = sandboxTests.split(/\n\s*- /).find(block =>
+    /^task: DownloadPipelineArtifact@2\n/.test(block) &&
+    /^\s+artifactName: sandbox-tests-\$\{\{ sb\.Rid \}\}$/m.test(block));
+  assert.ok(download, "Sandbox test artifact download must exist");
+  const pattern = download.match(/patterns: '([^']+)'/)?.[1];
+  assert.ok(pattern, "Sandbox test download must filter the artifact");
+  const root = mkdtempSync(path.join(tmpdir(), "sandbox-sbom-"));
+  const put = (file: string, content: string) => { mkdirSync(path.dirname(file), { recursive: true }); writeFileSync(file, content); };
+  try {
+    const payload = "deps/chromium/out/sandbox-x64/v8sbhost.dll";
+    put(`${root}/payload/${payload}`, "sandbox-plugin");
+    mkdirSync(`${root}/artifact`);
+    const archive = spawnSync("tar.exe", ["-cf", `${root}/artifact/sandbox-tests.tar`, "-C", `${root}/payload`, "deps"],
+      { encoding: "utf8", timeout: 30_000 });
+    assert.equal(archive.status, 0, archive.stderr);
+    // Tiny manifests cover both SBOM layouts without checked-in fixtures.
+    for (const version of ["2.2", "3.0"]) put(`${root}/artifact/_manifest/spdx_${version}/manifest.spdx.json`, "{}");
+    const files = globSync("**/*", { cwd: `${root}/artifact`, withFileTypes: true }).filter(file => file.isFile())
+      .map(file => path.relative(`${root}/artifact`, path.join(file.parentPath, file.name)).replaceAll("\\", "/"));
+    assert.equal(files.length, 3);
+    const selected = files.filter(file => path.matchesGlob(file, pattern));
+    assert.deepEqual(selected, ["sandbox-tests.tar"]);
+    mkdirSync(`${root}/temp/sandbox-tests-download`, { recursive: true });
+    for (const file of selected) copyFileSync(`${root}/artifact/${file}`, `${root}/temp/sandbox-tests-download/${file}`);
+    mkdirSync(`${root}/sources`);
+    const extract = psStep(sandboxTests, "Extract sandbox test payload on sources volume")
+      .replaceAll("$(Build.SourcesDirectory)", `${root}/sources`)
+      .replaceAll("$(Agent.TempDirectory)", `${root}/temp`)
+      .replaceAll("${{ sb.SboxOutDir }}", "deps/chromium/out/sandbox-x64");
+    const restored = runPowerShell(extract);
+    assert.equal(restored.status, 0, restored.stderr);
+    assert.equal(readFileSync(`${root}/sources/${payload}`, "utf8"), "sandbox-plugin");
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
 test("Sandbox tar handoff restores only required repo-relative files and rejects incomplete inputs", () => {
