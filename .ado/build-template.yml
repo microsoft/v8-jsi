@@ -270,6 +270,14 @@ extends:
             - task: NuGetAuthenticate@1
               displayName: Authenticate NuGet (BinSkim feed)
 
+          - ${{ if and(eq(matrix.BuildPlatform, 'arm64'), eq(matrix.BuildConfiguration, 'Release')) }}:
+            - task: UsePythonVersion@0
+              displayName: Use tool-cache Python 3.14 (arm64)
+              inputs:
+                versionSpec: '3.14'
+                architecture: arm64
+                disableDownloadFromRegistry: true
+
           - template: /.ado/templates/build-v8jsi.yml@self
             parameters:
               outputPath: $(Build.StagingDirectory)\out-new
