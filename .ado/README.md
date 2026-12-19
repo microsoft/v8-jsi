@@ -49,7 +49,42 @@ Windows LibNode jobs do). `UseDotNet@2` installs only the host architecture, so
 the CI `osx-x64` smoke test installs the latest x64 .NET 10 SDK with Microsoft's
 `dotnet-install.sh` and runs its x64 consumers under Rosetta 2.
 
-[`release-pipeline.yml`](release-pipeline.yml) uses the Office CI `X64Light`
-pool, `ogx-d4ads-v5-oss-pool-trusted`.
+## Prepare Release
+
+The `microsoft.v8-jsi.prepare-release` definition in `office/ISS` uses
+[`prepare-release-pipeline.yml`](prepare-release-pipeline.yml). It batches pushes
+to `main` and uses the OGX Prepare Release template from `refs/tags/release`.
+The build job installs the pinned Beachball tool and prepares the version changes
+and notes. A separate writer job updates the release branch and PR.
+
+### Setup
+
+1. Make sure every package in `scripts/package-lock.json` is available from the npm
+   registry configured in `scripts/`.
+2. Create the `release` label in `microsoft/v8-jsi`.
+3. Set up the definition with the YAML above and authorize the template resource.
+   Use a different GitHub connection for the definition's source and triggers
+   than for the writer.
+   Authorize the GitHub writer connection `v8-jsi-prepare-release` only for this
+   definition. The connection must have write access to contents, pull requests,
+   and issues. Configure Branch control for `refs/heads/main`, `refs/tags/release`,
+   and the Office template refs.
+4. Apply the [Prepare Release branch rules](repo-rules/README.md#restrict-prepare-release-branches).
+
+Run with `dryRun: true` when `main` has change files to validate the candidate
+without updating GitHub.
+
+## Release
+
+Successful main runs of [`ci-pipeline.yml`](ci-pipeline.yml) trigger
+[`release-pipeline.yml`](release-pipeline.yml), which uses the Office CI
+`X64Light` pool (`ogx-d4ads-v5-oss-pool-trusted`). Its checkout-free gate
+reads the `version-config` artifact from the selected CI run and publishes only
+the package families listed for a validated release commit on main. Other
+successful gate runs are named `Skipped - …`. The `forceRelease` parameter
+only labels the run.
+
+CI artifacts are named per package family: `nuget-v8`, `nuget-legacy`, and
+`nuget-libnode`. LibNode build artifacts use `libnode-binaries-<rid>`.
 
 See [VM images](image/README.md) for image details.

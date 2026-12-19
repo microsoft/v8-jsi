@@ -19,8 +19,8 @@ trigger:
 pr: none
 
 # Monthly keep-alive run so ADO does not disable the pipeline for inactivity.
-# It is not used for real releases and its time is not significant. A successful
-# run still triggers release-pipeline.yml, which skips versions already published.
+# In auto mode, a scheduled CI run is never a release build, so the
+# Release run it triggers is skipped.
 schedules:
 - cron: '0 9 1 * *'
   displayName: Monthly keep-alive
@@ -28,6 +28,16 @@ schedules:
     include:
     - main
   always: true
+
+parameters:
+  - name: isReleaseBuild
+    displayName: Release build detection
+    type: string
+    default: auto
+    values:
+    - auto
+    - 'true'
+    - 'false'
 
 variables:
   - name: tags
@@ -44,6 +54,7 @@ extends:
   template: build-template.yml@self
   parameters:
     pipelineKind: officeCI
+    isReleaseBuild: ${{ parameters.isReleaseBuild }}
     AgentPool:
       X64Light: ogx-d4ads-v5-oss-pool-trusted
       X64Build: ogx-d16as-v4-oss-pool-trusted

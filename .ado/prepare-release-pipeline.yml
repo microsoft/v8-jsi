@@ -1,0 +1,47 @@
+trigger:
+  batch: true
+  branches:
+    include:
+    - main
+
+pr: none
+
+parameters:
+  - name: dryRun
+    type: boolean
+    default: false
+
+resources:
+  repositories:
+  - repository: ogx-oss-templates
+    type: git
+    name: ISS/ogx-oss-templates
+    ref: refs/tags/release
+  - repository: writer
+    type: github
+    name: microsoft/v8-jsi
+    endpoint: v8-jsi-prepare-release
+    ref: refs/heads/main
+
+extends:
+  template: /v1/pipelines/prepare-release.yml@ogx-oss-templates
+  parameters:
+    repository: microsoft/v8-jsi
+    writerRepository: writer
+    targetBranch: main
+    marker: V8JSI-Release-Branch
+    titleFormat: 'RELEASE: {versions} ({target})'
+    packageDisplayNames:
+      microsoft.javascript.v8: V8
+      reactnative.v8jsi.windows: Legacy
+    nodeVersion: 24
+    installSteps:
+      - pwsh: npm ci --ignore-scripts
+        displayName: Install Beachball
+        workingDirectory: $(prepareRelease.repoDir)/scripts
+    bumpCommand: npm run beachball -- bump --branch origin/main --yes
+    dryRun: ${{ parameters.dryRun }}
+    pool:
+      name: ogx-d4ads-v5-oss-pool-trusted
+      image: windows-2025-1espt
+      os: windows

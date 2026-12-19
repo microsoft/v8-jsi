@@ -85,16 +85,18 @@ test("only the CI pipeline names the AcesShared pool", () => {
   assert.deepEqual(references, ["ci-pipeline.yml"]);
 });
 
-test("PR, CI, and Release reference existing local templates and .ado scripts", () => {
-  const pending = [".ado/pr-pipeline.yml", ".ado/ci-pipeline.yml", ".ado/release-pipeline.yml"];
+const templateReferences = (yaml: string) =>
+  [...yaml.matchAll(/^[ \t]*(?:-[ \t]+)?['"]?template['"]?[ \t]*:[ \t]+['"]?([^\s'"]+)/gm)].map(([, reference]) => reference);
+
+function* localPipelineFiles(...pending: string[]) {
   const visited = new Set<string>();
   while (pending.length) {
     const file = pending.pop()!;
     if (visited.has(file)) continue;
     visited.add(file);
     const text = read(file);
-    const templates = [...text.matchAll(/^[ \t]*(?:-[ \t]+)?template:[ \t]+['"]?([^\s'"]+)/gm)]
-      .map(([, reference]) => reference.split("@"))
+    const templates = templateReferences(text)
+      .map(reference => reference.split("@"))
       .filter(([, repository]) => !repository || repository === "self")
       .map(([target]) => target.startsWith("/") ? target.slice(1) :
         target.startsWith(".ado/") ? target : path.posix.join(path.posix.dirname(file), target));
@@ -104,7 +106,72 @@ test("PR, CI, and Release reference existing local templates and .ado scripts", 
         `${file} references missing file ${target}`);
     }
     pending.push(...templates);
+    yield { file, text };
   }
+}
+
+test("PR, CI, and Release reference existing local templates and .ado scripts", () => {
+  for (const _ of localPipelineFiles(".ado/pr-pipeline.yml", ".ado/ci-pipeline.yml", ".ado/release-pipeline.yml")) {
+    // Visiting each file checks its local references.
+  }
+});
+
+const officeTemplateRepository = /(?:^|[{,])[ \t]*(?:-[ \t]+)?['"]?(?:repository|name)['"]?[ \t]*:[ \t]*['"]?(?:[^'"\s,{}]+\/)?OfficePipelineTemplates(?=['"\s,}]|$)/im;
+
+test("PR validation does not declare Office templates or load Prepare Release or OGX templates", () => {
+  for (const { file, text } of localPipelineFiles(".ado/pr-pipeline.yml")) {
+    assert.doesNotMatch(text, /ogx-oss-templates|prepare-release-pipeline\.yml/i, file);
+    assert.doesNotMatch(text, officeTemplateRepository, file);
+  }
+});
+
+const prepareRelease = read(".ado/prepare-release-pipeline.yml");
+
+test("Prepare Release batches pushes to main and is not triggered by pull requests", () => {
+  const trigger = prepareRelease.match(/^trigger:\n((?: +.*(?:\n|$)|\n)*)/m)?.[1];
+  assert.equal(trigger?.trimEnd(), "  batch: true\n  branches:\n    include:\n    - main");
+  assert.match(prepareRelease, /^pr: none$/m);
+  assert.match(prepareRelease, /^parameters:\n  - name: dryRun\n    type: boolean\n    default: false$/m);
+});
+
+test("Prepare Release uses the promoted OGX template and a separate writer resource", () => {
+  assert.deepEqual(templateReferences(prepareRelease), ["/v1/pipelines/prepare-release.yml@ogx-oss-templates"]);
+  assert.doesNotMatch(prepareRelease, officeTemplateRepository);
+  assert.doesNotMatch(prepareRelease, /(?:^|[{,])[ \t]*['"]?pipelines['"]?[ \t]*:/m);
+  const repositories = prepareRelease.match(/^resources:\n  repositories:\n((?:  (?:- |  ).*(?:\n|$)|\n)*)/m)?.[1];
+  assert.ok(repositories);
+  assert.match(repositories,
+    /^  - repository: ogx-oss-templates\n    type: git\n    name: ISS\/ogx-oss-templates\n    ref: refs\/tags\/release$/m);
+  assert.match(repositories,
+    /^  - repository: writer\n    type: github\n    name: microsoft\/v8-jsi\n    endpoint: v8-jsi-prepare-release\n    ref: refs\/heads\/main$/m);
+
+  const parameters = prepareRelease.match(/^extends:\n  template: \S+\n  parameters:\n((?: {4}.*(?:\n|$)|\n)*)/m)?.[1];
+  assert.ok(parameters);
+  assert.match(parameters, /^    repository: microsoft\/v8-jsi\n    writerRepository: writer\n    targetBranch: main$/m);
+  assert.match(parameters, /^    marker: V8JSI-Release-Branch$/m);
+  assert.match(parameters, /^    installSteps:\n      - pwsh: npm ci --ignore-scripts\n        displayName: Install Beachball\n        workingDirectory: \$\(prepareRelease\.repoDir\)\/scripts$/m);
+  assert.match(parameters, /^    bumpCommand: npm run beachball -- bump --branch origin\/main --yes$/m);
+  assert.match(parameters, /^    dryRun: \$\{\{ parameters\.dryRun \}\}$/m);
+});
+
+test("Prepare Release branch ruleset JSON matches the namespace and main review configuration", () => {
+  const ruleset = (name: string) => JSON.parse(read(`.ado/repo-rules/${name}-ruleset.json`));
+  const namespace = ruleset("branch-namespace");
+  const head = ruleset("prepare-release-branch");
+  const pr = ruleset("pr-validation");
+  const target = "refs/heads/prepare-release/**/*";
+  assert.ok(namespace.conditions.ref_name.exclude.includes(target));
+  assert.deepEqual(head.conditions.ref_name, { include: [target], exclude: [] });
+  assert.equal(head.target, "branch");
+  assert.equal(head.enforcement, "active");
+  assert.deepEqual(head.bypass_actors, [{ actor_id: 9426, actor_type: "Integration", bypass_mode: "always" }]);
+  assert.deepEqual(head.rules, [{ type: "creation" }, { type: "update" }, { type: "deletion" }]);
+
+  assert.equal(pr.enforcement, "active");
+  assert.ok(pr.conditions.ref_name.include.includes("~DEFAULT_BRANCH"));
+  const review = pr.rules.find((rule: { type: string }) => rule.type === "pull_request")?.parameters;
+  assert.ok(review?.required_approving_review_count >= 1);
+  assert.equal(review.require_last_push_approval, true);
 });
 
 test("pipeline pool maps and job references use the same host roles", () => {
@@ -173,7 +240,7 @@ test("legacy Guardian receives adjacent PDBs only after packaging", () => {
 });
 
 const release = read(".ado/release-pipeline.yml");
-const releaseJob = (name: string) => release.split(`- job: ${name}\n`)[1]?.split(/\n\s*- job:/)[0] ?? "";
+const releaseJob = (name: string) => release.split(`- job: ${name}\n`)[1]?.split(/\n\s*- (?:job|stage):/)[0] ?? "";
 
 test("snapshot tools ship and sign from the Release build cells only", () => {
   const sandbox = job("V8JsiBuildSandbox_${{ sb.Name }}");
@@ -333,17 +400,204 @@ function section(text: string, indent: number, key: string) {
 const fields = (text: string, indent: number) => Object.fromEntries(
   [...text.matchAll(new RegExp(`^ {${indent}}(\\w+): (.+)$`, "gm"))].map(([, key, value]) => [key, value]));
 
-test("release gate rejects non-main and unresolved branches", () => {
-  const publish = release.split("    - stage: publish_nugets\n")[1]?.split("\n    - stage: ")[0] ?? "";
-  assert.match(publish, /^      dependsOn: gate$/m);
-  assert.match(publish, /^      condition: and\(succeeded\(\), eq\(dependencies\.gate\.outputs\['evaluate\.gate\.shouldRelease'\], 'True'\)\)$/m);
-  const gate = release.match(/- pwsh: \|\n([\s\S]*?)\n          name: gate/)![1];
-  // Exercise resolved, non-main, missing, and unresolved resource branches against the real gate script.
-  for (const branch of ["refs/heads/main", "refs/heads/legacy/test", "", "$(resources.pipeline.microsoft.v8-jsi.ci.sourceBranch)"]) {
-    const result = runPowerShell(gate, { CI_SOURCE_BRANCH: branch, CI_RUN_NAME: "123 - 0.79.44", BUILD_BUILDNUMBER: "v8jsi_release_0.0.1" });
-    assert.equal(result.status, 0, result.stderr);
-    assert.ok(result.stdout.includes(`variable=shouldRelease;isOutput=true]${branch === "refs/heads/main" ? "True" : "False"}`));
-    if (branch === "refs/heads/main") assert.match(result.stdout, /variable=version;isOutput=true\]0\.79\.44\b/);
+test("the checkout-free gate reads selected CI metadata and guards every publishing job by family", () => {
+  const gateJob = releaseJob("evaluate");
+  assert.deepEqual(gateJob.match(/^\s*- checkout: .*$/gm), ["        - checkout: none"]);
+  const context = section(gateJob, 8, "templateContext");
+  assert.doesNotMatch(context, /\b(?:releaseJob|outputs):|\btype:/);
+  assert.deepEqual(listItems(section(context, 10, "inputs"), 10).map(input => fields(input, 12)), [{
+    input: "pipelineArtifact", pipeline: "microsoft.v8-jsi.ci", artifactName: "version-config",
+    targetPath: String.raw`$(Pipeline.Workspace)\version-config`,
+  }]);
+  assert.deepEqual(fields(section(gateJob, 10, "env"), 12), {
+    CI_SOURCE_BRANCH: "$(resources.pipeline.microsoft.v8-jsi.ci.sourceBranch)",
+    CI_SOURCE_COMMIT: "$(resources.pipeline.microsoft.v8-jsi.ci.sourceCommit)",
+    VERSION_CONFIG: String.raw`$(Pipeline.Workspace)\version-config`,
+    BUILD_BUILDNUMBER: "$(Build.BuildNumber)",
+    FORCE_RELEASE: "${{ parameters.forceRelease }}",
+  });
+  assert.match(release, /^- name: forceRelease\n  displayName: [^\n]+\n  type: boolean\n  default: false$/m);
+  const stageBodies = Object.fromEntries(release.split(/^    - stage: /m).slice(1).map(stage => {
+    const end = stage.indexOf("\n");
+    return [stage.slice(0, end), stage.slice(end + 1)];
+  }));
+  assert.deepEqual(Object.keys(stageBodies).sort(), ["gate", "publish_legacy", "publish_libnode", "publish_nugets"]);
+  const stageJobs = (stage: string) => [...stageBodies[stage].matchAll(/^      - job: (\w+)$/gm)].map(([, name]) => name);
+  assert.deepEqual(stageJobs("gate"), ["evaluate"]);
+  for (const [stage, output, expectedJobs] of [
+    ["publish_nugets", "publishV8", ["validate_packages_new", "ms_react_native_nuget_job_new", "office_nuget_job_new", "publish_symbols_job_new"]],
+    ["publish_legacy", "publishLegacy", ["ms_react_native_nuget_job_legacy", "office_nuget_job_legacy", "publish_symbols_job_legacy"]],
+    ["publish_libnode", "publishV8", ["ms_react_native_nuget_job_libnode", "publish_symbols_job_libnode", "nuget_org_job_libnode"]],
+  ] as const) {
+    assert.deepEqual(stageJobs(stage), expectedJobs);
+    const values = fields(stageBodies[stage], 6);
+    assert.equal(values.dependsOn, "gate");
+    assert.equal(values.condition, `and(succeeded(), eq(dependencies.gate.outputs['evaluate.gate.${output}'], 'True'))`);
+    for (const name of expectedJobs) {
+      const body = releaseJob(name);
+      assert.equal(fields(section(body, 8, "templateContext"), 10).type, "releaseJob");
+      assert.doesNotMatch(body, /^\s*(?:-\s*)?(?:outputs|checkout):/m);
+    }
+  }
+});
+
+const releaseCommit = "a".repeat(40);
+const otherCommit = "b".repeat(40);
+type ReleaseFamily = "v8" | "legacy";
+function releaseInfo(families: ReleaseFamily[] = ["v8", "legacy"]) {
+  return {
+    schema: 1, commit: releaseCommit, isReleaseBuild: true, versionCommit: releaseCommit, families,
+    versions: {
+      v8: families.includes("v8") ? "26.3.32" : "26.3.33-gaaaaaaaa",
+      legacy: families.includes("legacy") ? "0.79.103" : "0.79.104-gaaaaaaaa",
+    },
+  };
+}
+
+function runReleaseGate(json: string | undefined, env: Record<string, string> = {}) {
+  const root = mkdtempSync(path.join(tmpdir(), "release-gate-"));
+  try {
+    if (json !== undefined) writeFileSync(path.join(root, "release-info.json"), json);
+    const script = releaseJob("evaluate").match(/- pwsh: \|\n([\s\S]*?)\n          name: gate/)![1];
+    return runPowerShell(script, {
+      VERSION_CONFIG: root, CI_SOURCE_BRANCH: "refs/heads/main", CI_SOURCE_COMMIT: releaseCommit,
+      BUILD_BUILDNUMBER: "v8jsi_release_0.0.2612.18001", FORCE_RELEASE: "False", ...env,
+    });
+  } finally { rmSync(root, { recursive: true, force: true }); }
+}
+
+function assertReleaseGate(result: ReturnType<typeof runPowerShell>, runName: string, families: ReleaseFamily[], label: string, skipReason?: string) {
+  assert.equal(result.status, 0, `${label}: ${result.stderr}`);
+  assert.deepEqual(result.stdout.trimEnd().split(/\r?\n/), [
+    ...(skipReason ? [`Skipping release: ${skipReason}`] : []),
+    `##vso[build.updatebuildnumber]${runName} - 2612.18001`,
+    `##vso[task.setvariable variable=publishV8;isOutput=true]${families.includes("v8") ? "True" : "False"}`,
+    `##vso[task.setvariable variable=publishLegacy;isOutput=true]${families.includes("legacy") ? "True" : "False"}`,
+    `##vso[task.setvariable variable=v8Version;isOutput=true]${families.includes("v8") ? "26.3.32" : ""}`,
+  ], label);
+}
+
+test("release gate emits clean versions only for the selected families", () => {
+  // Both singleton cases distinguish the V8/LibNode line from legacy.
+  for (const [families, title] of [
+    [["v8"], "Release v8 26.3.32"],
+    [["legacy"], "Release legacy 0.79.103"],
+    [["v8", "legacy"], "Release v8 26.3.32, legacy 0.79.103"],
+  ] satisfies [ReleaseFamily[], string][]) {
+    assertReleaseGate(runReleaseGate(JSON.stringify(releaseInfo(families))), title, families, title);
+  }
+});
+
+test("release gate skips missing metadata and runs without a matching main release commit", () => {
+  const info = releaseInfo();
+  // Vary each eligibility check independently, with ordinary CI metadata as a separate case.
+  for (const [label, metadata, env, reason] of [
+    ["missing file", undefined, {}, "Release metadata file is missing."],
+    ["ordinary CI", { ...releaseInfo([]), isReleaseBuild: false, versionCommit: null }, {}, "CI run is not a release build."],
+    ["false flag", { ...info, isReleaseBuild: false }, {}, "CI run is not a release build."],
+    ["empty families", releaseInfo([]), {}, "No package families are listed."],
+    ["not a version commit", { ...info, versionCommit: otherCommit }, {}, "Built commit is not the version commit."],
+    ["no version commit", { ...info, versionCommit: null }, {}, "Built commit is not the version commit."],
+    ["different source commit", info, { CI_SOURCE_COMMIT: otherCommit }, "Built commit does not match the CI source commit."],
+    ["unresolved commit", info, { CI_SOURCE_COMMIT: "$(resources.pipeline.microsoft.v8-jsi.ci.sourceCommit)" }, "Built commit does not match the CI source commit."],
+    ["non-main branch", info, { CI_SOURCE_BRANCH: "refs/heads/test" }, "CI source branch is not main."],
+    ["case-variant branch", info, { CI_SOURCE_BRANCH: "refs/heads/Main" }, "CI source branch is not main."],
+    ["unresolved branch", info, { CI_SOURCE_BRANCH: "$(resources.pipeline.microsoft.v8-jsi.ci.sourceBranch)" }, "CI source branch is not main."],
+  ] satisfies [string, unknown, Record<string, string>, string][]) {
+    assertReleaseGate(runReleaseGate(JSON.stringify(metadata), env), "Skipped", [], label, reason);
+  }
+});
+
+test("forceRelease labels the run without changing release eligibility", () => {
+  // Compare identical eligibility inputs with and without the label, for each outcome.
+  for (const families of [[], ["v8"]] satisfies ReleaseFamily[][]) {
+    const json = JSON.stringify(releaseInfo(families));
+    const ordinary = runReleaseGate(json);
+    const forced = runReleaseGate(json, { FORCE_RELEASE: "True" });
+    assertReleaseGate(ordinary, families.length ? "Release v8 26.3.32" : "Skipped", families, "without label",
+      families.length ? undefined : "No package families are listed.");
+    assert.equal(forced.status, 0, forced.stderr);
+    assert.equal(forced.stdout, ordinary.stdout.replace("2612.18001", "2612.18001 (forced)"));
+  }
+});
+
+test("release gate fails on malformed metadata before emitting any outputs, even on a non-main run", () => {
+  const info = releaseInfo();
+  // Both formats must reject leading zeros in every component, including a zero-valued major.
+  const leadingZeros = ([
+    ["v8", "026.3.32"], ["v8", "26.03.32"], ["v8", "26.3.032"], ["legacy", "00.79.103"],
+  ] as const).flatMap(([family, version]) => [true, false].map(listed => {
+    const metadata = releaseInfo(listed ? [family] : [family === "v8" ? "legacy" : "v8"]);
+    metadata.versions[family] = listed ? version : `${version}-gaaaaaaaa`;
+    return [`${family} ${metadata.versions[family]}`, metadata, /Invalid release metadata: versions/] as const;
+  }));
+  const dev = { ...releaseInfo([]), isReleaseBuild: false, versionCommit: null };
+  // Each mutation exercises a schema check without relying on the branch or release-flag checks.
+  for (const [label, metadata, error] of [
+    ["root", [info]],
+    ["schema", { ...info, schema: 2 }],
+    ["schema type", { ...info, schema: "1" }],
+    ["commit", { ...info, commit: "a".repeat(39) }],
+    ["versionCommit", { ...info, versionCommit: `${releaseCommit}\n` }],
+    ["missing versionCommit", { ...info, versionCommit: undefined }],
+    ["flag type", { ...info, isReleaseBuild: "false" }],
+    ["family array type", { ...info, families: "v8" }],
+    ["family value type", { ...info, families: [null] }],
+    ["unknown family", { ...info, families: ["libnode"] }],
+    ["duplicate family", { ...info, families: ["v8", "v8"] }],
+    ["version record", { ...info, versions: { v8: "26.3.32" } }],
+    ["version type", { ...info, versions: { ...info.versions, v8: ["26.3.32"] } }],
+    ["listed prerelease version", { ...info, versions: { ...info.versions, legacy: "0.79.103-gaaaaaaaa" } }],
+    ["unlisted version", { ...releaseInfo(["v8"]), versions: { ...info.versions, legacy: "0.79.104-gbbbbbbbb" } }],
+    ...leadingZeros,
+    ["dev version with a leading zero", { ...dev, versions: { ...dev.versions, v8: "26.3.033-gaaaaaaaa" } },
+      /Invalid release metadata: versions/],
+  ] as const) {
+    const result = runReleaseGate(JSON.stringify(metadata), { CI_SOURCE_BRANCH: "refs/heads/test", FORCE_RELEASE: "True" });
+    assert.notEqual(result.status, 0, label);
+    assert.match(result.stderr, error ?? /Invalid release metadata:/, label);
+    assert.equal(result.stdout, "", label);
+  }
+  const invalidJson = runReleaseGate("{");
+  assert.notEqual(invalidJson.status, 0);
+  assert.match(invalidJson.stderr, /Invalid release metadata: expected JSON/);
+  assert.equal(invalidJson.stdout, "");
+  const duplicateKey = runReleaseGate(JSON.stringify(info).replace('"schema":1', '"schema":2,"schema":1'));
+  assert.notEqual(duplicateKey.status, 0);
+  assert.match(duplicateKey.stderr, /Invalid release metadata: root/);
+  assert.equal(duplicateKey.stdout, "");
+});
+
+test("renamed release artifacts have matching producers and consumers", () => {
+  const retired = new Set(["published-packages-new", "published-packages-legacy", "libnode-packages",
+    "libnode-win-x64", "libnode-win-arm64", "libnode-${{ p.Rid }}"]);
+  const artifactValues = (text: string, key = "artifactName|artifact") =>
+    [...text.matchAll(new RegExp(`^[ \\t]*(?:-[ \\t]*)?["']?(?:${key})["']?[ \\t]*:[ \\t]*([^\\r\\n]+)`, "gm"))]
+    .map(([, value]) => value.split(/\s+#/, 1)[0].trim().replace(/^['"]|['"]$/g, ""));
+  for (const file of globSync(["**/*.yml", "**/*.yaml"], { cwd: new URL("../.ado/", import.meta.url) })) {
+    for (const name of artifactValues(read(`.ado/${file}`))) {
+      assert.ok(!retired.has(name), `${file}: unexpected artifact ${name}`);
+    }
+  }
+  const libnode = read(".ado/jobs/libnode.yml");
+  const acceptsLegacy = read(".ado/templates/test-legacy-acceptance.yml");
+  for (const [name, producer, consumer, releaseJobs] of [
+    ["nuget-v8", job("V8JsiCreateNugetNew"), jobs, ["validate_packages_new", "ms_react_native_nuget_job_new", "office_nuget_job_new"]],
+    ["nuget-legacy", job("V8JsiCreateNugetLegacy"), acceptsLegacy, ["ms_react_native_nuget_job_legacy", "office_nuget_job_legacy", "publish_symbols_job_legacy"]],
+    ["nuget-libnode", libnode, libnode, ["ms_react_native_nuget_job_libnode", "nuget_org_job_libnode"]],
+    ["libnode-binaries-${{ p.Rid }}", libnode, libnode, ["publish_symbols_job_libnode"]],
+  ] as const) {
+    const outputs = [...producer.matchAll(/^[ \t]*- output: pipelineArtifact\n((?:[ \t]+\w+: [^\n]+\n)+)/gm)]
+      .flatMap(([, output]) => artifactValues(output, "artifactName"));
+    assert.ok(outputs.includes(name), `CI produces ${name}`);
+    assert.ok(artifactValues(consumer, "artifact").includes(name), `CI consumes ${name}`);
+    const releaseNames = name.includes("${{ p.Rid }}") ?
+      ["win-x64", "win-arm64"].map(rid => name.replace("${{ p.Rid }}", rid)) : [name];
+    for (const releaseName of releaseNames) {
+      for (const releaseJobName of releaseJobs) {
+        assert.ok(artifactValues(releaseJob(releaseJobName)).includes(releaseName), `${releaseJobName} consumes ${releaseName}`);
+      }
+    }
   }
 });
 
@@ -470,15 +724,15 @@ test("only V8 feeds and symbols wait for validation of the selected CI artifacts
   const context = section(validation, 8, "templateContext");
   assert.deepEqual(fields(context, 10), { type: "releaseJob", isProduction: "true" });
   assert.equal(fields(section(validation, 8, "variables"), 10).V8JsiPackageVersion,
-    "$[ stageDependencies.gate.evaluate.outputs['gate.version'] ]");
+    "$[ stageDependencies.gate.evaluate.outputs['gate.v8Version'] ]");
   const artifactPath = (artifact: string) => "$(Pipeline.Workspace)\\" + artifact;
   assert.deepEqual(new Set(listItems(section(context, 10, "inputs"), 10).map(input => fields(input, 12))),
-    new Set(["validation-tools", "published-packages-new"].map(artifactName =>
+    new Set(["validation-tools", "nuget-v8"].map(artifactName =>
       ({ input: "pipelineArtifact", pipeline: "microsoft.v8-jsi.ci", artifactName, targetPath: artifactPath(artifactName) }))));
   const steps = listItems(section(validation, 8, "steps"), 8);
   assert.deepEqual(steps.map(step => fields(step, 10)), [{ template: validationCall }]);
   assert.deepEqual(fields(section(steps[0], 10, "parameters"), 12), { phase: "signed", toolsPath: artifactPath("validation-tools"),
-    packagesPath: artifactPath("published-packages-new"), expectedVersion: version, scriptSigner,
+    packagesPath: artifactPath("nuget-v8"), expectedVersion: version, scriptSigner,
     expectedCommit: "$(resources.pipeline.microsoft.v8-jsi.ci.sourceCommit)" });
   assert.doesNotMatch(validation, /checkout:|serviceConnection|connectedService|credentials|endpoint/i);
   const dependentJobs = ["ms_react_native_nuget_job_new", "office_nuget_job_new", "publish_symbols_job_new"];
@@ -500,12 +754,12 @@ test("legacy packages publish only to internal feeds and nuget.org stays LibNode
       [`.ado/templates/publish-nuget-to-${prefix === "office_nuget" ? "office" : "ado"}-feed.yml@self`]);
     assert.deepEqual([...body.matchAll(/nugetFeedUrl: ['"]?([^'"\n]+)/g)].map(match => match[1].trim()),
       prefix === "office_nuget" ? [] : ["https://pkgs.dev.azure.com/ms/react-native/_packaging/react-native-public/nuget/v3/index.json"]);
-    assert.doesNotMatch(body, /nuget\.org|EsrpRelease|libnode-packages/);
+    assert.doesNotMatch(body, /nuget\.org|EsrpRelease|nuget-libnode/);
   }
   const publicJobs = release.split(/\n      - job: /).slice(1).filter(body => /nuget\.org|EsrpRelease@/.test(body));
   assert.equal(publicJobs.length, 1);
   assert.match(publicJobs[0], /Contents: 'Microsoft\.JavaScript\.LibNode\.\*\.nupkg'/);
-  assert.doesNotMatch(publicJobs[0], /ReactNative\.V8Jsi\.Windows|published-packages-legacy/);
+  assert.doesNotMatch(publicJobs[0], /ReactNative\.V8Jsi\.Windows|nuget-legacy/);
 });
 
 test("legacy symbols compare every cell with the packed package and reject absent or differing images", () => {

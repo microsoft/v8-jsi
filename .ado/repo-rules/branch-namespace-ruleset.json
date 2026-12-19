@@ -12,6 +12,7 @@
         "refs/heads/dependabot/**/*",
         "refs/heads/copilot/**/*",
         "refs/heads/release/**/*",
+        "refs/heads/prepare-release/**/*",
         "refs/heads/revert-*",
         "refs/heads/revert-*/**/*"
       ]
