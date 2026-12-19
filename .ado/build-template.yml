@@ -147,6 +147,38 @@ extends:
     stages:
     - stage: main
       jobs:
+      - ${{ if ne(parameters.pipelineKind, 'officeCI') }}:
+        - job: V8JsiCheckChanges
+          displayName: Check Beachball change files
+          condition: and(succeeded(), eq(variables['Build.Reason'], 'PullRequest'))
+          steps:
+          - checkout: self
+            fetchDepth: 0
+            fetchTags: false
+
+          - task: UseNode@1
+            displayName: Use Node.js 24.x
+            inputs:
+              version: '24.x'
+
+          - pwsh: |
+              $ErrorActionPreference = 'Stop'
+              $source = $env:SYSTEM_PULLREQUEST_SOURCEBRANCH -creplace '^refs/heads/', ''
+              if ($env:SYSTEM_PULLREQUEST_ISFORK -eq 'False' -and $source -cmatch '^prepare-release/.+') {
+                Write-Host 'Change files are not required for release PRs.'
+                exit 0
+              }
+
+              $target = $env:SYSTEM_PULLREQUEST_TARGETBRANCH -creplace '^refs/heads/', ''
+              if (-not $target) { throw 'The pull request target branch is missing.' }
+
+              npm --prefix scripts ci --ignore-scripts
+              if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+              npm run beachball -- check --branch "origin/$target" --changehint "Run 'npm run change'"
+              exit $LASTEXITCODE
+            displayName: Validate change files
+            workingDirectory: $(Build.SourcesDirectory)
+
       # =====================================================================
       # Only the version job needs first-parent history. Other jobs consume
       # its version-config artifact from a shallow checkout.

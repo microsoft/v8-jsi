@@ -1,4 +1,8 @@
 {
   "name": "microsoft.javascript.v8",
-  "version": "26.3.31"
+  "version": "26.3.31",
+  "scripts": {
+    "change": "node scripts/node_modules/beachball/bin/beachball.js change",
+    "beachball": "node scripts/node_modules/beachball/bin/beachball.js"
+  }
 }
