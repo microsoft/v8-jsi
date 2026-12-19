@@ -14,8 +14,8 @@ sources, not the Node.js 24.x runtime used to run build tools.
 | Component | Meaning | Bump trigger |
 |---|---|---|
 | `MAJOR` | Node.js major LTS the build is on. | v8-jsi switches to a new Node.js major (e.g. v24 → v26). |
-| `MINOR` | API / Node-minor checkpoint. | (a) v8-jsi-side API change (JSI / JSI-ABI / public C surface), or (b) Node.js minor-version sync (v26.M → v26.M+1). |
-| `PATCH` | Node.js patch sync or bug-fix-only release. | Node.js patch-version sync without API change, or a v8-jsi bug-fix release on the current Node.js minor. |
+| `MINOR` | API / Node-minor checkpoint. | Use `minor` for v8-jsi features, API changes, or a Node.js minor-version sync (v26.M → v26.M+1). |
+| `PATCH` | Node.js patch sync or bug-fix-only release. | Use `patch` for a Node.js patch-version sync without API changes or a v8-jsi bug fix. |
 
 ## Version sources and CI
 
@@ -36,7 +36,12 @@ families selected for release.
 ## Releasing
 
 Include a Beachball [change file](CONTRIBUTING.md#change-files) with each PR
-that changes a shipped package. Pushes to `main` trigger
+that changes a shipped package. Use `none` if a change file is required but
+the change doesn't ship. For a Node.js major sync, set the root `package.json`
+version to `X.0.0-0` in the sync PR and add a `patch` change file. Beachball
+bumps that version to `X.0.0`; `major` change files aren't allowed.
+
+Pushes to `main` trigger
 [Prepare Release](../.ado/prepare-release-pipeline.yml), which batches the
 pending change files. Beachball consumes the files, updates the committed
 versions and `config.json`, and generates release notes. The pipeline opens or

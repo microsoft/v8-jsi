@@ -127,57 +127,31 @@ test("PR validation does not declare Office templates or load Prepare Release or
 
 const prepareRelease = read(".ado/prepare-release-pipeline.yml");
 
-// The build tooling gate runs without installing scripts/node_modules.
-const pipelineBlock = (key: string, text?: string) => {
-  const start = new RegExp(`^(${text === undefined ? "" : " *"})['"]?${key}['"]?[ \\t]*:[ \\t]*(?:#.*)?$`, "m")
-    .exec(text ?? prepareRelease);
-  assert.ok(start, `Missing ${key}`);
-  return (text ?? prepareRelease).slice(start.index + start[0].length)
-    .split(new RegExp(`\\n {0,${start[1].length}}[^ \\t#\\n-]`), 1)[0];
-};
-const pipelineFields = (text: string) => Object.fromEntries([...text.matchAll(
-  /^[ \t]*(?:-[ \t]+)?['"]?(\w+)['"]?[ \t]*:[ \t]*(.*\S)[ \t]*$/gm,
-)].map(([, key, value]) => [key, value.replace(/[ \t]+#.*$/, "").trimEnd().replace(/^(['"])(.*)\1$/, "$2")]));
-
 test("Prepare Release batches pushes to main and is not triggered by pull requests", () => {
-  const trigger = pipelineBlock("trigger").split("\n")
-    .map(line => line.replace(/(?:^|[ \t]+)#.*$/, "").trim()).filter(Boolean);
-  const batch = /^['"]?batch['"]?[ \t]*:[ \t]*true$/;
-  assert.equal(trigger.filter(line => batch.test(line)).length, 1);
-  assert.match(trigger.filter(line => !batch.test(line)).join("\n"),
-    /^['"]?branches['"]?[ \t]*:\n['"]?include['"]?[ \t]*:(?:\n-[ \t]+['"]?main['"]?|[ \t]*\[[ \t]*['"]?main['"]?[ \t]*\])$/);
-  assert.match(prepareRelease, /^['"]?pr['"]?[ \t]*:[ \t]*['"]?none['"]?[ \t]*(?:#.*)?$/m);
-  const parameters = pipelineBlock("parameters").split(/^[ \t]*-[ \t]+/m).map(pipelineFields);
-  assert.deepEqual(parameters.find(parameter => parameter.name === "dryRun"),
-    { name: "dryRun", type: "boolean", default: "false" });
-  assert.equal(pipelineFields(pipelineBlock("extends")).dryRun, "${{ parameters.dryRun }}");
+  const trigger = prepareRelease.match(/^trigger:\n((?: +.*(?:\n|$)|\n)*)/m)?.[1];
+  assert.equal(trigger?.trimEnd(), "  batch: true\n  branches:\n    include:\n    - main");
+  assert.match(prepareRelease, /^pr: none$/m);
+  assert.match(prepareRelease, /^parameters:\n  - name: dryRun\n    type: boolean\n    default: false$/m);
 });
 
 test("Prepare Release uses the promoted OGX template and a separate writer resource", () => {
   assert.deepEqual(templateReferences(prepareRelease), ["/v1/pipelines/prepare-release.yml@ogx-oss-templates"]);
-  const resources = pipelineBlock("resources");
-  assert.doesNotMatch(resources, officeTemplateRepository);
-  assert.doesNotMatch(resources, /(?:^|[{,])[ \t]*['"]?pipelines['"]?[ \t]*:/m);
-  const repositories = pipelineBlock("repositories", resources).split(/^[ \t]*-[ \t]+/m).map(pipelineFields);
-  assert.partialDeepStrictEqual(repositories.find(repository => repository.repository === "ogx-oss-templates"), {
-    type: "git", name: "ISS/ogx-oss-templates", ref: "refs/tags/release",
-  });
-  assert.partialDeepStrictEqual(repositories.find(repository => repository.repository === "writer"), {
-    type: "github", name: "microsoft/v8-jsi", endpoint: "v8-jsi-prepare-release", ref: "refs/heads/main",
-  });
-  const parameters = pipelineBlock("parameters", pipelineBlock("extends"));
-  assert.partialDeepStrictEqual(pipelineFields(parameters), {
-    repository: "microsoft/v8-jsi",
-    writerRepository: "writer",
-    targetBranch: "main",
-    marker: "V8JSI-Release-Branch",
-    bumpCommand: "npm run beachball -- bump --branch origin/main --yes",
-  });
-  assert.partialDeepStrictEqual(pipelineFields(pipelineBlock("installSteps", parameters)), {
-    pwsh: "npm ci --ignore-scripts",
-    displayName: "Install Beachball",
-    workingDirectory: "$(prepareRelease.repoDir)/scripts",
-  });
+  assert.doesNotMatch(prepareRelease, officeTemplateRepository);
+  assert.doesNotMatch(prepareRelease, /(?:^|[{,])[ \t]*['"]?pipelines['"]?[ \t]*:/m);
+  const repositories = prepareRelease.match(/^resources:\n  repositories:\n((?:  (?:- |  ).*(?:\n|$)|\n)*)/m)?.[1];
+  assert.ok(repositories);
+  assert.match(repositories,
+    /^  - repository: ogx-oss-templates\n    type: git\n    name: ISS\/ogx-oss-templates\n    ref: refs\/tags\/release$/m);
+  assert.match(repositories,
+    /^  - repository: writer\n    type: github\n    name: microsoft\/v8-jsi\n    endpoint: v8-jsi-prepare-release\n    ref: refs\/heads\/main$/m);
+
+  const parameters = prepareRelease.match(/^extends:\n  template: \S+\n  parameters:\n((?: {4}.*(?:\n|$)|\n)*)/m)?.[1];
+  assert.ok(parameters);
+  assert.match(parameters, /^    repository: microsoft\/v8-jsi\n    writerRepository: writer\n    targetBranch: main$/m);
+  assert.match(parameters, /^    marker: V8JSI-Release-Branch$/m);
+  assert.match(parameters, /^    installSteps:\n      - pwsh: npm ci --ignore-scripts\n        displayName: Install Beachball\n        workingDirectory: \$\(prepareRelease\.repoDir\)\/scripts$/m);
+  assert.match(parameters, /^    bumpCommand: npm run beachball -- bump --branch origin\/main --yes$/m);
+  assert.match(parameters, /^    dryRun: \$\{\{ parameters\.dryRun \}\}$/m);
 });
 
 test("Prepare Release branch ruleset JSON matches the namespace and main review configuration", () => {

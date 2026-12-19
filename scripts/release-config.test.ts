@@ -113,12 +113,16 @@ for (const dir of ["tests/fixture", "tests/.fixtures/.nested/[fixture]", ".tools
   });
 }
 
-test("documentation, tooling manifests, lockfiles, and baseline edits need no change file", t => {
+test("documentation, hidden metadata, tooling manifests, lockfiles, and baselines need no change file", t => {
   const repo = fixture(t);
   repo.write("docs/usage.md", "# Usage\n");
+  repo.write("docs/.markdownlint.yml", "{}\n");
+  repo.write("docs/.hidden/meta.yml", "{}\n");
   repo.write("AGENTS.md", "# Guide\n");
   repo.write("CODEOWNERS", "# Owners\n");
   repo.write(".config/1espt/pipeline.yml", "name: example\n");
+  repo.write(".config/1espt/.meta.yml", "{}\n");
+  repo.write(".config/1espt/.hidden/meta.yml", "{}\n");
   repo.write(".ado/guardian/sdl/.gdnbaselines", "{}");
   repo.write("scripts/package-lock.json", "{}");
   const unrelatedManifest = '{"name":"unrelated","version":"1.0.0"}';
@@ -130,22 +134,13 @@ test("documentation, tooling manifests, lockfiles, and baseline edits need no ch
   assert.equal(result.status, 0, result.output);
 });
 
-// Excluded subtrees must ignore both dotfiles and files below hidden directories.
-for (const file of [
-  "docs/.markdownlint.yml",
-  "docs/.hidden/meta.yml",
-  "docs/.hidden/metadata/.nested/meta.yml",
-  ".config/1espt/.meta.yml",
-  ".config/1espt/.hidden/meta.yml",
-]) {
-  test(`${file} needs no change file`, t => {
-    const repo = fixture(t);
-    repo.write(file, "{}\n");
-    repo.commit("Update metadata");
-    const result = repo.cli("check");
-    assert.equal(result.status, 0, result.output);
-  });
-}
+test("metadata below multiple hidden directories in docs needs no change file", t => {
+  const repo = fixture(t);
+  repo.write("docs/.hidden/metadata/.nested/meta.yml", "{}\n");
+  repo.commit("Update metadata");
+  const result = repo.cli("check");
+  assert.equal(result.status, 0, result.output);
+});
 
 // Cover the common rules and the extra legacy restriction using hand-written fragments.
 for (const [packageName, type] of [[v8, "major"], [v8, "prerelease"], [v8, "premajor"], [legacy, "minor"]]) {
@@ -185,7 +180,7 @@ test("bump stamps both carrier versions and writes release notes in each package
   }
 });
 
-test("the PR job runs the change check for forks even when the head uses the release branch prefix", () => {
+test("the PR job installs Beachball and runs release configuration tests and the change check for non-exempt PRs", () => {
   const yaml = readFileSync(new URL("../.ado/build-template.yml", import.meta.url), "utf8").replaceAll("\r\n", "\n");
   const job = yaml.match(/^ {6}- \$\{\{ if ne\(parameters\.pipelineKind, 'officeCI'\) \}\}:\n {8}- job: V8JsiCheckChanges\n((?: {10}.*\n|\n)+)/m)?.[1];
   assert.ok(job, "The change check must be included in PR pipeline kinds");
@@ -194,6 +189,10 @@ test("the PR job runs the change check for forks even when the head uses the rel
   assert.ok(step);
   assert.match(step, /npm run beachball -- check/);
   const script = `function npm {
+    Write-Output ($args -join ' ')
+    $global:LASTEXITCODE = 0
+  }
+  function node {
     Write-Output ($args -join ' ')
     $global:LASTEXITCODE = 0
   }\n${step}`;
@@ -220,6 +219,7 @@ test("the PR job runs the change check for forks even when the head uses the rel
     } else {
       assert.deepEqual(result.stdout.trim().split(/\r?\n/), [
         "--prefix scripts ci --ignore-scripts",
+        "--test scripts/release-config.test.ts",
         "run beachball check --branch origin/release/test --changehint Run 'npm run change'",
       ]);
     }

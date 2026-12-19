@@ -59,8 +59,8 @@ and notes. A separate writer job updates the release branch and PR.
 
 ### Setup
 
-1. Make sure the pinned Beachball dependencies are available from the npm registry
-   configured in `scripts/`.
+1. Make sure every package in `scripts/package-lock.json` is available from the npm
+   registry configured in `scripts/`.
 2. Create the `release` label in `microsoft/v8-jsi`.
 3. Set up the definition with the YAML above and authorize the template resource.
    Use a different GitHub connection for the definition's source and triggers

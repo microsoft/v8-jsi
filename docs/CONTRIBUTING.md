@@ -18,7 +18,10 @@ Install the tooling with `npm ci` in `scripts/`. From the repository root, stage
 and run `npm run change -- --no-commit` to generate and stage a Beachball change file. If your
 fork's default branch is not your PR target, pass `--branch upstream/main` (or the matching
 remote and branch). Commit the generated file with your changes. Use `none` for changes that
-don't affect a shipped package; documentation and lockfile-only changes do not need a file.
+don't affect a shipped package, `patch` for fixes, and `minor` for features. The legacy package
+doesn't allow `minor`. `major` isn't allowed; see the [Node.js major sync
+procedure](versioning.md#releasing). Changes limited to paths ignored by
+[`beachball.config.js`](../beachball.config.js), such as `docs/` and lockfiles, don't need a file.
 
 Beachball assigns changes under `src/legacy/` to `reactnative.v8jsi.windows` and other code to
 `microsoft.javascript.v8` (V8 and LibNode). For shared code that also affects the legacy
