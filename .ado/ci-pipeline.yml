@@ -19,7 +19,8 @@ trigger:
 pr: none
 
 # Monthly keep-alive run so ADO does not disable the pipeline for inactivity.
-# A successful run still triggers release-pipeline.yml.
+# A successful run still triggers release-pipeline.yml, which publishes only
+# when the selected CI commit is a release commit.
 schedules:
 - cron: '0 9 1 * *'
   displayName: Monthly keep-alive

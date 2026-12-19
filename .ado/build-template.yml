@@ -883,7 +883,7 @@ extends:
         # per-RID pkg-staging that each Release V8JsiBuildNew_* cell uploaded and
         # runs scripts/build.ts --pack to emit the 4-pack (3 per-RID
         # Microsoft.JavaScript.V8.<rid>.nupkg + 1 meta Microsoft.JavaScript.V8.nupkg).
-        # It publishes the published-packages-new and validation-tools artifacts
+        # It publishes the nuget-v8 and validation-tools artifacts
         # for the release pipeline's package validation job.
         # =====================================================================
       - job: V8JsiCreateNugetNew
@@ -906,7 +906,7 @@ extends:
           outputs:
           - output: pipelineArtifact
             targetPath: $(Build.StagingDirectory)\out\pkg
-            artifactName: published-packages-new
+            artifactName: nuget-v8
           - output: pipelineArtifact
             targetPath: $(Build.StagingDirectory)\validation-tools
             artifactName: validation-tools
@@ -1013,7 +1013,7 @@ extends:
         templateContext:
           outputs:
           - output: pipelineArtifact
-            artifactName: published-packages-legacy
+            artifactName: nuget-legacy
             targetPath: $(Build.StagingDirectory)\out\pkg
         steps:
         - template: /.ado/templates/overlay-version-config.yml@self
@@ -1125,9 +1125,9 @@ extends:
 
               # The final signed 4-pack (3 per-RID + meta) from the aggregator.
             - task: DownloadPipelineArtifact@2
-              displayName: Download published-packages-new
+              displayName: Download nuget-v8
               inputs:
-                artifact: published-packages-new
+                artifact: nuget-v8
                 path: $(Build.StagingDirectory)\acceptance\pkg
 
               # Restore the signed per-RID package as a real consumer and run the
