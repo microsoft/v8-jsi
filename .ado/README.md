@@ -49,7 +49,17 @@ Windows LibNode jobs do). `UseDotNet@2` installs only the host architecture, so
 the CI `osx-x64` smoke test installs the latest x64 .NET 10 SDK with Microsoft's
 `dotnet-install.sh` and runs its x64 consumers under Rosetta 2.
 
-[`release-pipeline.yml`](release-pipeline.yml) uses the Office CI `X64Light`
-pool, `ogx-d4ads-v5-oss-pool-trusted`.
+## Release
+
+Successful main runs of [`ci-pipeline.yml`](ci-pipeline.yml) trigger
+[`release-pipeline.yml`](release-pipeline.yml), which uses the Office CI
+`X64Light` pool (`ogx-d4ads-v5-oss-pool-trusted`). Its checkout-free gate
+reads the `version-config` artifact from the selected CI run and publishes only
+the package families listed for a validated release commit on main. Other
+successful gate runs are named `Skipped - …`. The `forceRelease` parameter
+only labels the run.
+
+CI artifacts are named per package family: `nuget-v8`, `nuget-legacy`, and
+`nuget-libnode`. LibNode build artifacts use `libnode-binaries-<rid>`.
 
 See [VM images](image/README.md) for image details.

@@ -10,7 +10,7 @@ steps:
     version: '24.x'
 - task: DownloadPipelineArtifact@2
   inputs:
-    artifact: published-packages-legacy
+    artifact: nuget-legacy
     path: $(Build.StagingDirectory)\legacy-acceptance\pkg
 - ${{ if eq(parameters.sign, true) }}:
   - pwsh: |

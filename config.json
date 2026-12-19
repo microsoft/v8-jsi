@@ -1,7 +1,7 @@
 {
-    "version":  "0.79.8",
+    "version":  "0.79.102",
     "v8ref":  "refs/branch-heads/12.1",
     "buildNumber":  "285",
-    "v8jsi_version":  "26.3.0",
+    "v8jsi_version":  "26.3.31",
     "nodejs_version":  "26.15.0"
 }

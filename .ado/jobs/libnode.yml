@@ -62,7 +62,7 @@ jobs:
               enabled: false
       outputs:
       - output: pipelineArtifact
-        artifactName: libnode-${{ p.Rid }}
+        artifactName: libnode-binaries-${{ p.Rid }}
         targetPath: $(Build.StagingDirectory)/libnode/${{ p.Rid }}
       - ${{ if and(parameters.AgentPool.X64Cet, eq(p.Rid, 'win-x64')) }}:
         - output: pipelineArtifact
@@ -253,7 +253,7 @@ jobs:
   templateContext:
     outputs:
     - output: pipelineArtifact
-      artifactName: libnode-packages
+      artifactName: nuget-libnode
       targetPath: $(Build.StagingDirectory)\libnode-packages
 
   steps:
@@ -267,9 +267,9 @@ jobs:
 
   - ${{ each p in parameters.platforms }}:
     - task: DownloadPipelineArtifact@2
-      displayName: Download libnode-${{ p.Rid }}
+      displayName: Download libnode-binaries-${{ p.Rid }}
       inputs:
-        artifact: libnode-${{ p.Rid }}
+        artifact: libnode-binaries-${{ p.Rid }}
         path: $(Build.StagingDirectory)\libnode-stage\${{ p.Rid }}
 
     # --pack also leaves its staging folder in the output folder, so only the
@@ -326,9 +326,9 @@ jobs:
             checkLatest: true
 
     - task: DownloadPipelineArtifact@2
-      displayName: Download libnode-packages
+      displayName: Download nuget-libnode
       inputs:
-        artifact: libnode-packages
+        artifact: nuget-libnode
         path: $(Build.StagingDirectory)/libnode-packages
 
     - ${{ if eq(p.Os, 'win') }}:
