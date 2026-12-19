@@ -8,12 +8,8 @@ import { parseArgs } from "node:util";
 import { repoRoot } from "./build-common.ts";
 
 const carriers = {
-  v8: { file: "package.json", packageId: "Microsoft.JavaScript.V8" },
-  legacy: { file: "src/legacy/package.json", packageId: "ReactNative.V8Jsi.Windows" },
-} as const;
-const configFieldByPackageId = {
-  "Microsoft.JavaScript.V8": "v8jsi_version",
-  "ReactNative.V8Jsi.Windows": "version",
+  v8: { file: "package.json", packageId: "Microsoft.JavaScript.V8", configField: "v8jsi_version" },
+  legacy: { file: "src/legacy/package.json", packageId: "ReactNative.V8Jsi.Windows", configField: "version" },
 } as const;
 type Family = keyof typeof carriers;
 type VersionChange = { family: Family; before: string; after: string };
@@ -30,26 +26,24 @@ interface ReleaseInfo {
   versions: Record<Family, string>;
 }
 
-class GitRepo {
-  readonly dir: string;
+function git(...args: string[]): string {
+  return execFileSync("git", args, { cwd: repoRoot, encoding: "utf8" });
+}
 
-  constructor(dir: string) {
-    this.dir = dir;
+function versionAt(commit: string, file: string, strict = false): string | undefined {
+  if (!git("ls-tree", commit, "--", file)) return undefined;
+  const text = git("show", `${commit}:${file}`);
+  try {
+    return parseCarrier(text, file);
+  } catch (error) {
+    if (strict) throw error;
+    return undefined;
   }
+}
 
-  run(...args: string[]): string {
-    return execFileSync("git", args, { cwd: this.dir, encoding: "utf8" });
-  }
-
-  versionAt(commit: string, file: string): string | undefined {
-    if (!this.run("ls-tree", commit, "--", file)) return undefined;
-    return parseCarrier(this.run("show", `${commit}:${file}`), file);
-  }
-
-  logFirstParent(start: string, ...files: string[]): string[] {
-    return this.run("log", "--first-parent", "--format=%H", start, "--", ...files)
-      .split(/\r?\n/).filter(Boolean);
-  }
+function logFirstParent(start: string, ...files: string[]): string[] {
+  return git("log", "--first-parent", "--format=%H", start, "--", ...files)
+    .split(/\r?\n/).filter(Boolean);
 }
 
 function parseCarrier(text: string, file: string): string {
@@ -69,14 +63,14 @@ function isVersionIncrease(before: string, after: string): boolean {
   return previous[4] === "-0" && next[4] === undefined;
 }
 
-function findVersionCommit(repo: GitRepo): { commit: string | null; changed: VersionChange[] } {
-  for (const commit of repo.logFirstParent("HEAD", ...families.map(family => carriers[family].file))) {
-    const [, parent] = repo.run("rev-list", "--parents", "-n", "1", commit).trim().split(" ");
+function findVersionCommit(): { commit: string | null; changed: VersionChange[] } {
+  for (const commit of logFirstParent("HEAD", ...families.map(family => carriers[family].file))) {
+    const [, parent] = git("rev-list", "--parents", "-n", "1", commit).trim().split(" ");
     if (!parent) continue;
     const changed = families.flatMap(family => {
       const { file } = carriers[family];
-      const before = repo.versionAt(parent, file);
-      const after = repo.versionAt(commit, file);
+      const before = versionAt(parent, file);
+      const after = versionAt(commit, file);
       return before !== undefined && after !== undefined && before !== after ?
         [{ family, before, after }] : [];
     });
@@ -85,24 +79,25 @@ function findVersionCommit(repo: GitRepo): { commit: string | null; changed: Ver
   return { commit: null, changed: [] };
 }
 
-function computeVersion(repo: GitRepo, releaseMode: string): ReleaseInfo {
-  if (repo.run("rev-parse", "--is-shallow-repository").trim() === "true") {
+function computeVersion(releaseMode: string): ReleaseInfo {
+  if (git("rev-parse", "--is-shallow-repository").trim() === "true") {
     throw new Error("Computing versions requires the full first-parent Git history");
   }
-  const commit = repo.run("rev-parse", "HEAD").trim();
+  const commit = git("rev-parse", "HEAD").trim();
   const branch = (process.env.BUILD_SOURCEBRANCH ||
-    repo.run("rev-parse", "--abbrev-ref", "HEAD").trim()).replace(/^refs\/heads\//, "");
-  const markers = repo.run("show", "-s", "--format=%b", commit)
+    git("rev-parse", "--abbrev-ref", "HEAD").trim()).replace(/^refs\/heads\//, "");
+  const markers = git("show", "-s", "--format=%b", commit)
     .split(/\r?\n/).filter(line => line.startsWith(marker));
   const isReleaseBuild = branch === "main" && (releaseMode === "true" ||
-    (releaseMode === "auto" && markers.length === 1 && markers[0] === `${marker} ${branch}`));
-  const latest = findVersionCommit(repo);
+    (releaseMode === "auto" && process.env.BUILD_REASON !== "Schedule" &&
+      markers.length === 1 && markers[0] === `${marker} ${branch}`));
+  const latest = findVersionCommit();
   const releaseChanges = isReleaseBuild && latest.commit === commit ? latest.changed : [];
   for (const { family, before, after } of releaseChanges) {
     const { file } = carriers[family];
     let highest = before;
-    for (const historicalCommit of repo.logFirstParent(`${commit}^`, file)) {
-      const version = repo.versionAt(historicalCommit, file);
+    for (const historicalCommit of logFirstParent(`${commit}^`, file)) {
+      const version = versionAt(historicalCommit, file);
       if (version !== undefined && isVersionIncrease(highest, version)) highest = version;
     }
     if (!isVersionIncrease(highest, after)) {
@@ -113,7 +108,7 @@ function computeVersion(repo: GitRepo, releaseMode: string): ReleaseInfo {
   const versions = {} as Record<Family, string>;
   for (const family of families) {
     const { file } = carriers[family];
-    const version = repo.versionAt(commit, file);
+    const version = versionAt(commit, file, true);
     if (version === undefined) throw new Error(`${file}: version carrier is missing from HEAD`);
     const [, major, minor, patch, seed] = versionPattern.exec(version)!;
     if (releaseFamilies.includes(family)) {
@@ -131,7 +126,7 @@ function computeVersion(repo: GitRepo, releaseMode: string): ReleaseInfo {
 function writeConfig(configPath: string, versions: ReleaseInfo["versions"]): void {
   let text = fs.readFileSync(configPath, "utf8");
   for (const family of families) {
-    const field = configFieldByPackageId[carriers[family].packageId];
+    const { configField: field } = carriers[family];
     const fieldPattern = new RegExp(`("${field}"\\s*:\\s*")[^"]*(")`);
     if (!fieldPattern.test(text)) {
       throw new Error(`config.json has no "${field}" field to update`);
@@ -169,7 +164,7 @@ function main(): void {
   if (!["auto", "true", "false"].includes(releaseMode)) {
     throw new Error("--is-release-build must be auto, true, or false");
   }
-  const info = computeVersion(new GitRepo(repoRoot), releaseMode);
+  const info = computeVersion(releaseMode);
   const json = JSON.stringify(info, null, 2);
   if (values.write) {
     const configPath = path.resolve(values.config ?? path.join(repoRoot, "config.json"));

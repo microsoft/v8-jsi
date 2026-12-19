@@ -16,6 +16,7 @@ function fixture(t: TestContext, introduce = true) {
   t.after(() => rmSync(cwd, { force: true, recursive: true }));
   const env = {
     ...process.env,
+    BUILD_REASON: undefined,
     BUILD_SOURCEBRANCH: undefined,
     BUILD_SOURCEBRANCHNAME: undefined,
     GIT_AUTHOR_NAME: "Version Test",
@@ -152,16 +153,6 @@ test("copied markers and forced flags do not release after a version commit", t 
   }
 });
 
-test("a marked commit cannot release a downgraded V8 version", t => {
-  const repo = fixture(t);
-  repo.carrier("v8", "26.3.30");
-  repo.commit("Lower the V8 version", marker);
-  const result = repo.cli(["--json", "--write"]);
-  assert.equal(result.status, 1, result.stderr);
-  assert.match(result.stderr, /package\.json: release version 26\.3\.30 must be greater than the highest previous version 26\.3\.31/);
-  assert.equal(repo.read("config.json"), config);
-});
-
 test("a marked commit cannot reuse an older legacy release version after an unmarked downgrade", t => {
   const repo = fixture(t);
   repo.carrier("legacy", "0.79.103");
@@ -218,6 +209,47 @@ test("a release must exceed a version merged without a release marker", t => {
   assert.match(result.stderr, /release version 26\.3\.32 must be greater than the highest previous version 26\.3\.32/);
 });
 
+test("correcting an invalid carrier restores builds without lowering the release high-water mark", t => {
+  const repo = fixture(t);
+  repo.carrier("v8", "26.3.34");
+  const versionCommit = repo.commit("Release V8", marker);
+  assert.equal(repo.compute().versions.v8, "26.3.34");
+
+  // Both noncanonical numbers and unsupported suffixes must fail at HEAD.
+  for (const version of ["26.3.032", "26.3.99+build.7"]) {
+    repo.carrier("v8", version);
+    repo.commit("Set an invalid V8 version");
+    const invalid = repo.cli(["--json"]);
+    assert.equal(invalid.status, 1, invalid.stderr);
+    assert.match(invalid.stderr, /package\.json: expected a version of the form X\.Y\.Z or X\.Y\.Z-0/);
+  }
+  repo.write("package.json", "{");
+  repo.commit("Set an invalid carrier document");
+  assert.equal(repo.cli(["--json"]).status, 1);
+  repo.carrier("v8", "26.3.31");
+  const correction = repo.commit("Correct the V8 carrier");
+  assert.deepEqual(repo.compute(), {
+    schema: 1, commit: correction, isReleaseBuild: false, versionCommit, families: [],
+    versions: { v8: `26.3.32-g${correction.slice(0, 8)}`, legacy: `0.79.103-g${correction.slice(0, 8)}` },
+  });
+
+  // A release below or equal to the earlier valid version must still fail.
+  for (const version of ["26.3.32", "26.3.34"]) {
+    repo.carrier("v8", version);
+    repo.commit("Bump V8 without exceeding the previous release", marker);
+    const rejected = repo.cli(["--json"]);
+    assert.equal(rejected.status, 1, rejected.stderr);
+    const message = `package.json: release version ${version} must be greater than the highest previous version 26.3.34`;
+    assert.ok(rejected.stderr.includes(message), rejected.stderr);
+  }
+  repo.carrier("v8", "26.3.35");
+  const release = repo.commit("Release a newer V8 version", marker);
+  const info = repo.compute();
+  assert.equal(info.versionCommit, release);
+  assert.deepEqual(info.families, ["v8"]);
+  assert.equal(info.versions.v8, "26.3.35");
+});
+
 test("a major-line seed uses its own patch for dev builds and can advance to stable", t => {
   const repo = fixture(t);
   repo.carrier("v8", "28.0.0-0");
@@ -233,28 +265,30 @@ test("a major-line seed uses its own patch for dev builds and can advance to sta
   assert.equal(repo.compute().versions.v8, "28.0.0");
 });
 
-test("a non-main checkout does not recognize a main marker unless CI identifies it as main", t => {
+test("non-main and detached builds release only when CI identifies the branch as main", t => {
   const repo = fixture(t);
   repo.git("switch", "-c", "topic");
   repo.carrier("v8", "26.3.32");
-  repo.commit("Bump V8", marker);
-  assert.deepEqual(repo.compute().families, []);
-  repo.git("switch", "--detach");
-  assert.deepEqual(repo.compute([], { BUILD_SOURCEBRANCHNAME: "main" }).families, []);
-  assert.deepEqual(repo.compute([], { BUILD_SOURCEBRANCH: "refs/pull/42/merge" }).families, []);
-  assert.deepEqual(repo.compute([], { BUILD_SOURCEBRANCH: "refs/heads/main" }).families, ["v8"]);
-});
-
-test("only main can compute clean versions, even when release mode is forced", t => {
-  const repo = fixture(t);
-  repo.git("switch", "-c", "topic");
-  repo.carrier("v8", "26.3.32");
-  const commit = repo.commit("Bump V8", "V8JSI-Release-Branch: topic");
-  for (const args of [[], ["--is-release-build", "true"]]) {
-    const info = repo.compute(args);
-    assert.equal(info.isReleaseBuild, false);
-    assert.deepEqual(info.families, []);
-    assert.equal(info.versions.v8, `26.3.33-g${commit.slice(0, 8)}`);
+  const mainMarker = repo.commit("Bump V8", marker);
+  repo.git("branch", "topic-main-marker");
+  repo.carrier("v8", "26.3.33");
+  const topicMarker = repo.commit("Bump V8 on topic", "V8JSI-Release-Branch: topic");
+  // Distinguish the checkout, the CI ref, and the short branch name.
+  for (const [label, checkout, args, env, releases] of [
+    ["topic marker on topic", ["topic"], [], {}, false],
+    ["forced on topic", ["topic"], ["--is-release-build", "true"], {}, false],
+    ["main marker on topic", ["topic-main-marker"], [], {}, false],
+    ["detached with short name", ["--detach", mainMarker], [], { BUILD_SOURCEBRANCHNAME: "main" }, false],
+    ["detached PR", ["--detach", mainMarker], [], { BUILD_SOURCEBRANCH: "refs/pull/42/merge" }, false],
+    ["detached main", ["--detach", mainMarker], [], { BUILD_SOURCEBRANCH: "refs/heads/main" }, true],
+  ] satisfies [string, string[], string[], NodeJS.ProcessEnv, boolean][]) {
+    repo.git("switch", ...checkout);
+    const onTopic = checkout[0] === "topic";
+    const info = repo.compute(args, env);
+    assert.equal(info.isReleaseBuild, releases, label);
+    assert.deepEqual(info.families, releases ? ["v8"] : [], label);
+    assert.equal(info.versions.v8, releases ? "26.3.32" :
+      onTopic ? `26.3.34-g${topicMarker.slice(0, 8)}` : `26.3.33-g${mainMarker.slice(0, 8)}`, label);
   }
 });
 
@@ -279,19 +313,20 @@ test("CI stages versions and enables tag jobs only for selected families on main
   const step = /- pwsh: \|\r?\n([\s\S]*?)\s+name: versions/.exec(versionJob);
   assert.ok(step);
   const script = step[1].replace("$(Build.StagingDirectory)\\version-config", "stage/version-config");
-  const invoke = (commit: string, branch: string, mode: string) =>
+  const invoke = (commit: string, branch: string, mode: string, reason?: string) =>
     spawnSync("pwsh", ["-NoProfile", "-NonInteractive", "-Command", script], {
       cwd: repo.cwd, encoding: "utf8", timeout: 30_000,
       env: {
         ...repo.env,
         BUILD_BUILDNUMBER: "ci_123",
+        BUILD_REASON: reason,
         BUILD_SOURCEBRANCH: branch,
         BUILD_SOURCEVERSION: commit,
         RELEASE_MODE: mode,
       },
     });
-  const run = (commit: string, branch: string, mode: string, v8: boolean, legacy: boolean) => {
-    const result = invoke(commit, branch, mode);
+  const run = (commit: string, branch: string, mode: string, v8: boolean, legacy: boolean, reason?: string) => {
+    const result = invoke(commit, branch, mode, reason);
     assert.equal(result.status, 0, result.stderr);
     const info = JSON.parse(repo.read("stage/version-config/release-info.json"));
     const staged = JSON.parse(repo.read("stage/version-config/config.json"));
@@ -302,11 +337,17 @@ test("CI stages versions and enables tag jobs only for selected families on main
     assert.ok(result.stdout.includes(`##vso[task.setvariable variable=tagV8;isOutput=true]${adoBool(v8)}`));
     assert.ok(result.stdout.includes(`##vso[task.setvariable variable=tagLegacy;isOutput=true]${adoBool(legacy)}`));
     assert.ok(result.stdout.includes(`##vso[build.updatebuildnumber]ci_123 - ${info.versions.v8}`));
+    return info;
   };
   repo.carrier("legacy", "0.79.103");
   const release = repo.commit("Bump legacy", marker);
   run(release, "refs/heads/main", "auto", false, true);
-  run(release, "refs/heads/topic", "true", false, false);
+  const scheduled = run(release, "refs/heads/main", "auto", false, false, "Schedule");
+  assert.equal(scheduled.isReleaseBuild, false);
+  assert.deepEqual(scheduled.families, []);
+  assert.equal(scheduled.versions.legacy, `0.79.104-g${release.slice(0, 8)}`);
+  run(release, "refs/heads/main", "true", false, true, "Schedule");
+  run(release, "refs/heads/topic", "true", false, false, "Schedule");
   rmSync(path.join(repo.cwd, "stage"), { recursive: true });
   run(repo.commit("Ordinary merge"), "refs/heads/main", "true", false, false);
   rmSync(path.join(repo.cwd, "stage"), { recursive: true });
@@ -317,7 +358,8 @@ test("CI stages versions and enables tag jobs only for selected families on main
   const rejected = invoke(repo.commit("Release V8 below the baseline", marker), "refs/heads/main", "auto");
   assert.equal(rejected.status, 1, rejected.stderr);
   assert.match(rejected.stderr, /package\.json: release version 26\.3\.30 must be greater than the highest previous version 26\.3\.31/);
-  assert.doesNotMatch(rejected.stdout, /variable=tag(V8|Legacy)/);
+  assert.equal(rejected.stdout, "");
+  assert.equal(existsSync(path.join(repo.cwd, "stage/version-config/config.json")), false);
   assert.equal(existsSync(path.join(repo.cwd, "stage/version-config/release-info.json")), false);
   assert.match(jobs, /- job: V8JsiTagRelease\s+condition: and\(succeeded\(\), eq\(dependencies\.V8JsiComputeVersion\.outputs\['versions\.tagV8'\], 'True'\)\)\r?$/m);
   assert.match(jobs, /- job: V8JsiTagReleaseLegacy\s+condition: and\(succeeded\(\), eq\(dependencies\.V8JsiComputeVersion\.outputs\['versions\.tagLegacy'\], 'True'\)\)\r?$/m);

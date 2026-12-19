@@ -357,16 +357,15 @@ test("the checkout-free gate reads selected CI metadata and guards every publish
   assert.deepEqual(Object.keys(stageBodies).sort(), ["gate", "publish_legacy", "publish_libnode", "publish_nugets"]);
   const stageJobs = (stage: string) => [...stageBodies[stage].matchAll(/^      - job: (\w+)$/gm)].map(([, name]) => name);
   assert.deepEqual(stageJobs("gate"), ["evaluate"]);
-  for (const [stage, family, expectedJobs] of [
-    ["publish_nugets", "v8", ["validate_packages_new", "ms_react_native_nuget_job_new", "office_nuget_job_new", "publish_symbols_job_new"]],
-    ["publish_legacy", "legacy", ["ms_react_native_nuget_job_legacy", "office_nuget_job_legacy", "publish_symbols_job_legacy"]],
-    ["publish_libnode", "v8", ["ms_react_native_nuget_job_libnode", "publish_symbols_job_libnode", "nuget_org_job_libnode"]],
+  for (const [stage, output, expectedJobs] of [
+    ["publish_nugets", "publishV8", ["validate_packages_new", "ms_react_native_nuget_job_new", "office_nuget_job_new", "publish_symbols_job_new"]],
+    ["publish_legacy", "publishLegacy", ["ms_react_native_nuget_job_legacy", "office_nuget_job_legacy", "publish_symbols_job_legacy"]],
+    ["publish_libnode", "publishV8", ["ms_react_native_nuget_job_libnode", "publish_symbols_job_libnode", "nuget_org_job_libnode"]],
   ] as const) {
     assert.deepEqual(stageJobs(stage), expectedJobs);
     const values = fields(stageBodies[stage], 6);
     assert.equal(values.dependsOn, "gate");
-    assert.equal(values.condition, "and(succeeded(), eq(dependencies.gate.outputs['evaluate.gate.shouldRelease'], 'True'), " +
-      `containsValue(split(dependencies.gate.outputs['evaluate.gate.families'], ','), '${family}'))`);
+    assert.equal(values.condition, `and(succeeded(), eq(dependencies.gate.outputs['evaluate.gate.${output}'], 'True'))`);
     for (const name of expectedJobs) {
       const body = releaseJob(name);
       assert.equal(fields(section(body, 8, "templateContext"), 10).type, "releaseJob");
@@ -405,10 +404,9 @@ function assertReleaseGate(result: ReturnType<typeof runPowerShell>, runName: st
   assert.deepEqual(result.stdout.trimEnd().split(/\r?\n/), [
     ...(skipReason ? [`Skipping release: ${skipReason}`] : []),
     `##vso[build.updatebuildnumber]${runName} - 2612.18001`,
-    `##vso[task.setvariable variable=shouldRelease;isOutput=true]${families.length ? "True" : "False"}`,
-    `##vso[task.setvariable variable=families;isOutput=true]${families.join(",")}`,
+    `##vso[task.setvariable variable=publishV8;isOutput=true]${families.includes("v8") ? "True" : "False"}`,
+    `##vso[task.setvariable variable=publishLegacy;isOutput=true]${families.includes("legacy") ? "True" : "False"}`,
     `##vso[task.setvariable variable=v8Version;isOutput=true]${families.includes("v8") ? "26.3.32" : ""}`,
-    `##vso[task.setvariable variable=legacyVersion;isOutput=true]${families.includes("legacy") ? "0.79.103" : ""}`,
   ], label);
 }
 
@@ -458,8 +456,17 @@ test("forceRelease labels the run without changing release eligibility", () => {
 
 test("release gate fails on malformed metadata before emitting any outputs, even on a non-main run", () => {
   const info = releaseInfo();
+  // Both formats must reject leading zeros in every component, including a zero-valued major.
+  const leadingZeros = ([
+    ["v8", "026.3.32"], ["v8", "26.03.32"], ["v8", "26.3.032"], ["legacy", "00.79.103"],
+  ] as const).flatMap(([family, version]) => [true, false].map(listed => {
+    const metadata = releaseInfo(listed ? [family] : [family === "v8" ? "legacy" : "v8"]);
+    metadata.versions[family] = listed ? version : `${version}-gaaaaaaaa`;
+    return [`${family} ${metadata.versions[family]}`, metadata, /Invalid release metadata: versions/] as const;
+  }));
+  const dev = { ...releaseInfo([]), isReleaseBuild: false, versionCommit: null };
   // Each mutation exercises a schema check without relying on the branch or release-flag checks.
-  for (const [label, metadata] of [
+  for (const [label, metadata, error] of [
     ["root", [info]],
     ["schema", { ...info, schema: 2 }],
     ["schema type", { ...info, schema: "1" }],
@@ -475,10 +482,13 @@ test("release gate fails on malformed metadata before emitting any outputs, even
     ["version type", { ...info, versions: { ...info.versions, v8: ["26.3.32"] } }],
     ["listed prerelease version", { ...info, versions: { ...info.versions, legacy: "0.79.103-gaaaaaaaa" } }],
     ["unlisted version", { ...releaseInfo(["v8"]), versions: { ...info.versions, legacy: "0.79.104-gbbbbbbbb" } }],
+    ...leadingZeros,
+    ["dev version with a leading zero", { ...dev, versions: { ...dev.versions, v8: "26.3.033-gaaaaaaaa" } },
+      /Invalid release metadata: versions/],
   ] as const) {
     const result = runReleaseGate(JSON.stringify(metadata), { CI_SOURCE_BRANCH: "refs/heads/test", FORCE_RELEASE: "True" });
     assert.notEqual(result.status, 0, label);
-    assert.match(result.stderr, /Invalid release metadata:/, label);
+    assert.match(result.stderr, error ?? /Invalid release metadata:/, label);
     assert.equal(result.stdout, "", label);
   }
   const invalidJson = runReleaseGate("{");
@@ -489,26 +499,6 @@ test("release gate fails on malformed metadata before emitting any outputs, even
   assert.notEqual(duplicateKey.status, 0);
   assert.match(duplicateKey.stderr, /Invalid release metadata: root/);
   assert.equal(duplicateKey.stdout, "");
-});
-
-test("release gate rejects leading zeros in listed and unlisted family versions before emitting outputs", () => {
-  // Cover each component in both formats, including a zero-valued legacy major.
-  for (const [family, version] of [
-    ["v8", "026.3.32"],
-    ["v8", "26.03.32"],
-    ["v8", "26.3.032"],
-    ["legacy", "00.79.103"],
-  ] as const) {
-    for (const listed of [true, false]) {
-      const info = releaseInfo(listed ? [family] : [family === "v8" ? "legacy" : "v8"]);
-      info.versions[family] = listed ? version : `${version}-gaaaaaaaa`;
-      const label = `${family} ${info.versions[family]}`;
-      const result = runReleaseGate(JSON.stringify(info));
-      assert.notEqual(result.status, 0, label);
-      assert.match(result.stderr, /Invalid release metadata: versions/, label);
-      assert.equal(result.stdout, "", label);
-    }
-  }
 });
 
 test("renamed release artifacts have matching producers and consumers", () => {

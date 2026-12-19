@@ -40,7 +40,8 @@ previous versions, align `config.json`, and include exactly one
 `V8JSI-Release-Branch: main` line in the release commit body on main. If using a
 squash merge, put the line in the final squash commit body.
 
-CI's `isReleaseBuild` parameter defaults to `auto` (recognize the marker).
+CI's `isReleaseBuild` parameter defaults to `auto` (recognize the marker
+except on scheduled runs).
 `true` still requires a version change on the selected main commit; `false`
 builds prerelease versions. A successful main CI run triggers Release. The
 same commit must be both the built commit and the version commit, and Release
