@@ -85,16 +85,18 @@ test("only the CI pipeline names the AcesShared pool", () => {
   assert.deepEqual(references, ["ci-pipeline.yml"]);
 });
 
-test("PR, CI, and Release reference existing local templates and .ado scripts", () => {
-  const pending = [".ado/pr-pipeline.yml", ".ado/ci-pipeline.yml", ".ado/release-pipeline.yml"];
+const templateReferences = (yaml: string) =>
+  [...yaml.matchAll(/^[ \t]*(?:-[ \t]+)?['"]?template['"]?[ \t]*:[ \t]+['"]?([^\s'"]+)/gm)].map(([, reference]) => reference);
+
+function* localPipelineFiles(...pending: string[]) {
   const visited = new Set<string>();
   while (pending.length) {
     const file = pending.pop()!;
     if (visited.has(file)) continue;
     visited.add(file);
     const text = read(file);
-    const templates = [...text.matchAll(/^[ \t]*(?:-[ \t]+)?template:[ \t]+['"]?([^\s'"]+)/gm)]
-      .map(([, reference]) => reference.split("@"))
+    const templates = templateReferences(text)
+      .map(reference => reference.split("@"))
       .filter(([, repository]) => !repository || repository === "self")
       .map(([target]) => target.startsWith("/") ? target.slice(1) :
         target.startsWith(".ado/") ? target : path.posix.join(path.posix.dirname(file), target));
@@ -104,7 +106,98 @@ test("PR, CI, and Release reference existing local templates and .ado scripts", 
         `${file} references missing file ${target}`);
     }
     pending.push(...templates);
+    yield { file, text };
   }
+}
+
+test("PR, CI, and Release reference existing local templates and .ado scripts", () => {
+  for (const _ of localPipelineFiles(".ado/pr-pipeline.yml", ".ado/ci-pipeline.yml", ".ado/release-pipeline.yml")) {
+    // Visiting each file checks its local references.
+  }
+});
+
+const officeTemplateRepository = /(?:^|[{,])[ \t]*(?:-[ \t]+)?['"]?(?:repository|name)['"]?[ \t]*:[ \t]*['"]?(?:[^'"\s,{}]+\/)?OfficePipelineTemplates(?=['"\s,}]|$)/im;
+
+test("PR validation does not declare Office templates or load Prepare Release or OGX templates", () => {
+  for (const { file, text } of localPipelineFiles(".ado/pr-pipeline.yml")) {
+    assert.doesNotMatch(text, /ogx-oss-templates|prepare-release-pipeline\.yml/i, file);
+    assert.doesNotMatch(text, officeTemplateRepository, file);
+  }
+});
+
+const prepareRelease = read(".ado/prepare-release-pipeline.yml");
+
+// The build tooling gate runs without installing scripts/node_modules.
+const pipelineBlock = (key: string, text?: string) => {
+  const start = new RegExp(`^(${text === undefined ? "" : " *"})['"]?${key}['"]?[ \\t]*:[ \\t]*(?:#.*)?$`, "m")
+    .exec(text ?? prepareRelease);
+  assert.ok(start, `Missing ${key}`);
+  return (text ?? prepareRelease).slice(start.index + start[0].length)
+    .split(new RegExp(`\\n {0,${start[1].length}}[^ \\t#\\n-]`), 1)[0];
+};
+const pipelineFields = (text: string) => Object.fromEntries([...text.matchAll(
+  /^[ \t]*(?:-[ \t]+)?['"]?(\w+)['"]?[ \t]*:[ \t]*(.*\S)[ \t]*$/gm,
+)].map(([, key, value]) => [key, value.replace(/[ \t]+#.*$/, "").trimEnd().replace(/^(['"])(.*)\1$/, "$2")]));
+
+test("Prepare Release batches pushes to main and is not triggered by pull requests", () => {
+  const trigger = pipelineBlock("trigger").split("\n")
+    .map(line => line.replace(/(?:^|[ \t]+)#.*$/, "").trim()).filter(Boolean);
+  const batch = /^['"]?batch['"]?[ \t]*:[ \t]*true$/;
+  assert.equal(trigger.filter(line => batch.test(line)).length, 1);
+  assert.match(trigger.filter(line => !batch.test(line)).join("\n"),
+    /^['"]?branches['"]?[ \t]*:\n['"]?include['"]?[ \t]*:(?:\n-[ \t]+['"]?main['"]?|[ \t]*\[[ \t]*['"]?main['"]?[ \t]*\])$/);
+  assert.match(prepareRelease, /^['"]?pr['"]?[ \t]*:[ \t]*['"]?none['"]?[ \t]*(?:#.*)?$/m);
+  const parameters = pipelineBlock("parameters").split(/^[ \t]*-[ \t]+/m).map(pipelineFields);
+  assert.deepEqual(parameters.find(parameter => parameter.name === "dryRun"),
+    { name: "dryRun", type: "boolean", default: "false" });
+  assert.equal(pipelineFields(pipelineBlock("extends")).dryRun, "${{ parameters.dryRun }}");
+});
+
+test("Prepare Release uses the promoted OGX template and a separate writer resource", () => {
+  assert.deepEqual(templateReferences(prepareRelease), ["/v1/pipelines/prepare-release.yml@ogx-oss-templates"]);
+  const resources = pipelineBlock("resources");
+  assert.doesNotMatch(resources, officeTemplateRepository);
+  assert.doesNotMatch(resources, /(?:^|[{,])[ \t]*['"]?pipelines['"]?[ \t]*:/m);
+  const repositories = pipelineBlock("repositories", resources).split(/^[ \t]*-[ \t]+/m).map(pipelineFields);
+  assert.partialDeepStrictEqual(repositories.find(repository => repository.repository === "ogx-oss-templates"), {
+    type: "git", name: "ISS/ogx-oss-templates", ref: "refs/tags/release",
+  });
+  assert.partialDeepStrictEqual(repositories.find(repository => repository.repository === "writer"), {
+    type: "github", name: "microsoft/v8-jsi", endpoint: "v8-jsi-prepare-release", ref: "refs/heads/main",
+  });
+  const parameters = pipelineBlock("parameters", pipelineBlock("extends"));
+  assert.partialDeepStrictEqual(pipelineFields(parameters), {
+    repository: "microsoft/v8-jsi",
+    writerRepository: "writer",
+    targetBranch: "main",
+    marker: "V8JSI-Release-Branch",
+    bumpCommand: "npm run beachball -- bump --branch origin/main --yes",
+  });
+  assert.partialDeepStrictEqual(pipelineFields(pipelineBlock("installSteps", parameters)), {
+    pwsh: "npm ci --ignore-scripts",
+    displayName: "Install Beachball",
+    workingDirectory: "$(prepareRelease.repoDir)/scripts",
+  });
+});
+
+test("Prepare Release branch ruleset JSON matches the namespace and main review configuration", () => {
+  const ruleset = (name: string) => JSON.parse(read(`.ado/repo-rules/${name}-ruleset.json`));
+  const namespace = ruleset("branch-namespace");
+  const head = ruleset("prepare-release-branch");
+  const pr = ruleset("pr-validation");
+  const target = "refs/heads/prepare-release/**/*";
+  assert.ok(namespace.conditions.ref_name.exclude.includes(target));
+  assert.deepEqual(head.conditions.ref_name, { include: [target], exclude: [] });
+  assert.equal(head.target, "branch");
+  assert.equal(head.enforcement, "active");
+  assert.deepEqual(head.bypass_actors, [{ actor_id: 9426, actor_type: "Integration", bypass_mode: "always" }]);
+  assert.deepEqual(head.rules, [{ type: "creation" }, { type: "update" }, { type: "deletion" }]);
+
+  assert.equal(pr.enforcement, "active");
+  assert.ok(pr.conditions.ref_name.include.includes("~DEFAULT_BRANCH"));
+  const review = pr.rules.find((rule: { type: string }) => rule.type === "pull_request")?.parameters;
+  assert.ok(review?.required_approving_review_count >= 1);
+  assert.equal(review.require_last_push_approval, true);
 });
 
 test("pipeline pool maps and job references use the same host roles", () => {

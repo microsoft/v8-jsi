@@ -238,6 +238,14 @@ All three package families ship root `LICENSE` and `NOTICE.txt` files. The
 packers check their bytes and the nuspec legal metadata. `LICENSE.jsi.md` and
 `LICENSE.napi.md` remain repository license texts for vendored sources.
 
+## Prepare Release
+
+PRs that affect shipped packages include [Beachball change files](docs/CONTRIBUTING.md#change-files).
+The Office [Prepare Release pipeline](.ado/prepare-release-pipeline.yml) batches
+pushes to `main` and keeps one release PR current with version updates and notes.
+Approve it after the last push and preserve the release marker when squash-merging.
+See the [versioning policy](docs/versioning.md) for how CI and Release use it.
+
 ## LibNode
 
 `Microsoft.JavaScript.LibNode` packages Node.js from `deps/nodejs` built as a

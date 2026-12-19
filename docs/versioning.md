@@ -35,10 +35,17 @@ families selected for release.
 
 ## Releasing
 
-To release one or both families, raise their committed versions above their
-previous versions, align `config.json`, and include exactly one
-`V8JSI-Release-Branch: main` line in the release commit body on main. If using a
-squash merge, put the line in the final squash commit body.
+Include a Beachball [change file](CONTRIBUTING.md#change-files) with each PR
+that changes a shipped package. Pushes to `main` trigger
+[Prepare Release](../.ado/prepare-release-pipeline.yml), which batches the
+pending change files. Beachball consumes the files, updates the committed
+versions and `config.json`, and generates release notes. The pipeline opens or
+refreshes one `RELEASE: … (main)` PR from `prepare-release/main`.
+
+Approve the release PR after the bot's last push, then squash-merge it,
+preserving exactly one `V8JSI-Release-Branch: main` line in the final commit
+body. For a manually prepared release, the same marker is required: raise
+each family being released above its previous version and align `config.json`.
 
 CI's `isReleaseBuild` parameter defaults to `auto` (recognize the marker
 except on scheduled runs).
