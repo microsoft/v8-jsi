@@ -766,6 +766,7 @@ extends:
               inputs:
                 buildType: current
                 artifactName: sandbox-tests-${{ sb.Rid }}
+                patterns: '**/sandbox-tests.tar'
                 targetPath: $(Agent.TempDirectory)/sandbox-tests-download
             - pwsh: |
                 $ErrorActionPreference = 'Stop'
