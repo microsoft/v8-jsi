@@ -1,14 +1,7 @@
 # Overlays the CI-computed config.json onto the checked-out working tree.
 #
-# The V8JsiComputeVersion job derives each package's version from git height
-# (scripts/compute-version.ts), writes them into config.json, and publishes it
-# as the `version-config` pipeline artifact. Every job that stamps, packs, or
-# tags a version downloads that artifact and overlays it here, so build.ts, the
-# RC generators (src/generate_version_info.ts, src/generate_version_rc.ts), the
-# NuGet aggregators, and the tag job read the computed version with no code
-# change -- and without needing the full git history that the height
-# calculation requires (only the version job checks out deep; every other job
-# stays shallow and gets the versions through this artifact).
+# The V8JsiComputeVersion job publishes the stamped config.json and
+# release-info.json together as the `version-config` pipeline artifact.
 #
 # Prerequisites for the consuming job:
 #   * dependsOn: V8JsiComputeVersion  (so the artifact exists)

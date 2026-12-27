@@ -238,6 +238,14 @@ All three package families ship root `LICENSE` and `NOTICE.txt` files. The
 packers check their bytes and the nuspec legal metadata. `LICENSE.jsi.md` and
 `LICENSE.napi.md` remain repository license texts for vendored sources.
 
+## Prepare Release
+
+PRs that affect shipped packages include [Beachball change files](docs/CONTRIBUTING.md#change-files).
+The Office [Prepare Release pipeline](.ado/prepare-release-pipeline.yml) batches
+pushes to `main` and keeps one release PR current with version updates and notes.
+Approve it after the last push and preserve the release marker when squash-merging.
+See the [versioning policy](docs/versioning.md) for how CI and Release use it.
+
 ## LibNode
 
 `Microsoft.JavaScript.LibNode` packages Node.js from `deps/nodejs` built as a
@@ -323,10 +331,9 @@ node scripts\libnode-build.ts --smoke out\libnode\packages
 - The release pipeline (`.ado/release-pipeline.yml`) pushes the packages to
   ms/react-native-public and the libnode.dll symbols to the Symbol Server, and
   publishes the packages to nuget.org through ESRP Release, as hermes-windows
-  does. It runs after every successful CI run of main, so each main commit
-  publishes a new LibNode version there; nuget.org versions can't be replaced
-  or deleted. Its Gate stage releases only CI runs of main: a manual run that
-  picks another branch's CI run succeeds as "Skipped" and publishes nothing.
+  does. It runs after successful CI on main, but publishes LibNode only for a
+  release commit that lists the V8 package family. See
+  [versioning policy](docs/versioning.md).
 - The packages share `Microsoft.JavaScript.V8`'s version (`docs/versioning.md`):
   `--pack` reads `v8jsi_version` from `config.json`, which CI computes, unless
   `--semantic-version` overrides it.
