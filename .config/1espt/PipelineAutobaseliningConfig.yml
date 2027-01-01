@@ -56,3 +56,15 @@ pipelines:
         binskim:
           lastModifiedDate: 2026-05-18
     usedNonDefaultBranch: true
+  650:
+    retail:
+      source:
+        eslint:
+          lastModifiedDate: 2027-01-01
+        armory:
+          lastModifiedDate: 2027-01-01
+        accessibilityinsights:
+          lastModifiedDate: 2027-01-01
+      binary:
+        binskim:
+          lastModifiedDate: 2027-01-01
